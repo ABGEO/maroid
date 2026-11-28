@@ -475,7 +475,7 @@ attribution on each row: right after a change of source, at a column on every ro
 | 5   | `job.Lookup` and the limiter, with `PULSE-SC-055` to `PULSE-SC-062`, `PULSE-SC-066`, `PULSE-SC-067` first | `PULSE-FR-050` to `PULSE-FR-062`, `PULSE-NFR-003` to `PULSE-NFR-005` | [x]  |
 | 6   | `valueResponse`, `GET /sources`, `api.yaml`, with `PULSE-SC-063` first                                    | `PULSE-FR-063` to `PULSE-FR-066`                                     | [x]  |
 | 7   | The pages Data and History, and `Sources`                                                                 | `PULSE-FR-063` to `PULSE-FR-066`                                     | [x]  |
-| 8   | The build of the remote and the `.so` with `GOWORK=off`, then `PULSE-SC-068`                              | `PULSE-FR-063` to `PULSE-FR-066`                                     | [ ]  |
+| 8   | The build of the remote and the `.so` with `GOWORK=off`, then `PULSE-SC-068`                              | `PULSE-FR-063` to `PULSE-FR-066`                                     | [x]  |
 
 ## Retired identifiers
 
