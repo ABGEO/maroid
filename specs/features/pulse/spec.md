@@ -23,6 +23,8 @@ requirements: features/pulse/requirements.md
 | [`spec-widget.md`](spec-widget.md)                   | The widget of today, its decisions, scenarios, and plan   |
 | [`spec-place.md`](spec-place.md)                     | The place and the weather of a location, the job `lookup` |
 | [`spec-place-scenarios.md`](spec-place-scenarios.md) | The scenarios of the place and the weather                |
+| [`spec-map.md`](spec-map.md)                         | The map of the location values, and the page of one round |
+| [`spec-map-scenarios.md`](spec-map-scenarios.md)     | The scenarios of the map                                  |
 | [`api.yaml`](api.yaml)                               | The routes                                                |
 
 ## 1. Summary
