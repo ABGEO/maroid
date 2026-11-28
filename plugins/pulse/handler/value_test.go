@@ -14,9 +14,11 @@ import (
 )
 
 type value struct {
-	ID         string    `json:"id"`
-	OccurredAt time.Time `json:"occurred_at"`
-	Number     *float64  `json:"number"`
+	ID         string       `json:"id"`
+	OccurredAt time.Time    `json:"occurred_at"`
+	Number     *float64     `json:"number"`
+	Place      *placeBody   `json:"place"`
+	Weather    *weatherBody `json:"weather"`
 }
 
 type day struct {

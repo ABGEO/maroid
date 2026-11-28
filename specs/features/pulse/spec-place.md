@@ -77,9 +77,9 @@ Every path is under `plugins/pulse/`.
 | Path                                  | Change | Holds                                                                                                                              |
 | ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `config/config.go`                    | create | `Config`, `PlaceConfig`, `WeatherConfig`, with the keys of section 4.3                                                             |
-| `db/migrations/20261129100000_*`      | create | The three tables, the two triggers, and `question_values_location_idx`                                                             |
+| `db/migrations/20261129100000_*`      | create | The three tables, the two triggers, `question_values_location_idx`, and `question_values_user_id_key`                              |
 | `model/place.go`                      | create | `Place`, `DayWeather`, `Lookup`, `Cell`, the states, and the conditions                                                            |
-| `model/value.go`                      | change | `Value` gains `Place *PlaceView` and `Weather *WeatherView`, filled for a location                                                 |
+| `model/value.go`                      | change | `Value` embeds `Located`, the joined columns of its lookup, place, and day weather                                                 |
 | `repository/lookup.go`                | create | `Lookup.ListUnadopted`, `Insert`, `ListDuePlaces`, `ListDueWeathers`, `SetPlace`, `SetWeather`, `FailPlace`, `FailWeather`         |
 | `repository/place.go`                 | create | `Place.GetByCell`, `Place.Insert`, `DayWeather.GetByCellDay`, `DayWeather.Insert`                                                  |
 | `repository/value.go`                 | change | `valueColumns` and the `FROM` of `List`, `Latest`, `ListOfPrompts` join the lookup, the place, the weather                         |
@@ -118,7 +118,10 @@ erDiagram
 
 A cell is the coordinate rounded to two decimals. Each table follows the conventions
 of `spec-data.md`: `<scope>`, `created_at`, `updated_at`, the policy
-`<table>_user_isolation`, forced row level security, and `set_updated_at`.
+`<table>_user_isolation`, and forced row level security. Only `location_lookups`
+takes `set_updated_at`, because the other two refuse every update. The migration adds
+`question_values_user_id_key UNIQUE (user_id, id)`, which the reference of a lookup
+to its value needs.
 
 ```sql
 CREATE TABLE places (
@@ -455,13 +458,13 @@ attribution on each row: right after a change of source, at a column on every ro
 
 | #   | Step                                                                                                      | Realizes                                                             | Done |
 | --- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---- |
-| 1   | `config`, `New` decodes it, with `PULSE-SC-064` first                                                     | `PULSE-FR-067`                                                       | [ ]  |
-| 2   | The migration, the models, the repositories, with `PULSE-SC-069` first                                    | `PULSE-INV-005`, `PULSE-INV-007`                                     | [ ]  |
-| 3   | `zone.Finder`, with `PULSE-SC-057` first                                                                  | `PULSE-NFR-006`                                                      | [ ]  |
-| 4   | The two clients and their DTOs, with `PULSE-SC-065` first                                                 | `PULSE-FR-051`, `PULSE-FR-054`, `PULSE-FR-068`                       | [ ]  |
-| 5   | `job.Lookup` and the limiter, with `PULSE-SC-055` to `PULSE-SC-062`, `PULSE-SC-066`, `PULSE-SC-067` first | `PULSE-FR-050` to `PULSE-FR-062`, `PULSE-NFR-003` to `PULSE-NFR-005` | [ ]  |
-| 6   | `valueResponse`, `GET /sources`, `api.yaml`, with `PULSE-SC-063` first                                    | `PULSE-FR-063` to `PULSE-FR-066`                                     | [ ]  |
-| 7   | The pages Data and History, and `Sources`                                                                 | `PULSE-FR-063` to `PULSE-FR-066`                                     | [ ]  |
+| 1   | `config`, `New` decodes it, with `PULSE-SC-064` first                                                     | `PULSE-FR-067`                                                       | [x]  |
+| 2   | The migration, the models, the repositories, with `PULSE-SC-069` first                                    | `PULSE-INV-005`, `PULSE-INV-007`                                     | [x]  |
+| 3   | `zone.Finder`, with `PULSE-SC-057` first                                                                  | `PULSE-NFR-006`                                                      | [x]  |
+| 4   | The two clients and their DTOs, with `PULSE-SC-065` first                                                 | `PULSE-FR-051`, `PULSE-FR-054`, `PULSE-FR-068`                       | [x]  |
+| 5   | `job.Lookup` and the limiter, with `PULSE-SC-055` to `PULSE-SC-062`, `PULSE-SC-066`, `PULSE-SC-067` first | `PULSE-FR-050` to `PULSE-FR-062`, `PULSE-NFR-003` to `PULSE-NFR-005` | [x]  |
+| 6   | `valueResponse`, `GET /sources`, `api.yaml`, with `PULSE-SC-063` first                                    | `PULSE-FR-063` to `PULSE-FR-066`                                     | [x]  |
+| 7   | The pages Data and History, and `Sources`                                                                 | `PULSE-FR-063` to `PULSE-FR-066`                                     | [x]  |
 | 8   | The build of the remote and the `.so` with `GOWORK=off`, then `PULSE-SC-068`                              | `PULSE-FR-063` to `PULSE-FR-066`                                     | [ ]  |
 
 ## Retired identifiers

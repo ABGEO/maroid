@@ -89,7 +89,8 @@ of -2 hours. A value of 22:00 Tbilisi on 24 November in New York has the local d
 weather source answers.
 **When** `lookup` runs every hour.
 **Then** the day weather records on 25 November. The place retries at 1, 2, 4, 8, 16,
-then 24 hours, and is `unknown` at the first run on or after 00:05 on 2 December. Each
+then 24 hours, and is `unknown` at its first due run 7 days or more after the first
+failure, at 07:05 on 2 December. Each
 failure logs a warning with the value and the source, and no coordinate.
 
 ### `PULSE-SC-062`

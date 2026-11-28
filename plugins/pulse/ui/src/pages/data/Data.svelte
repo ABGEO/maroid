@@ -8,7 +8,8 @@
 	import OffPanel from '../../lib/OffPanel.svelte';
 	import { readAll } from '../../lib/pages';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
-	import { mapLink, TYPE_LABELS, valueText } from '../../lib/text';
+	import Sources from '../../lib/Sources.svelte';
+	import { mapLink, placeText, TYPE_LABELS, valueText, weatherText } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 	import DayChart from './DayChart.svelte';
 
@@ -190,7 +191,16 @@
 						{#each values.page?.items ?? [] as value (value.id)}
 							<li class="list-row items-center">
 								<span class="meta tabular-nums">{moment(value.occurred_at)}</span>
-								<span class="list-col-grow tabular-nums">{valueText(question, value)}</span>
+								{#if question.type === 'location'}
+									<span class="list-col-grow">
+										<span class="block">{placeText(value)}</span>
+										<span class="meta block tabular-nums">
+											{weatherText(value)} · {valueText(question, value)}
+										</span>
+									</span>
+								{:else}
+									<span class="list-col-grow tabular-nums">{valueText(question, value)}</span>
+								{/if}
 								{#if question.type === 'location'}
 									<a class="link" href={mapLink(value)} target="_blank" rel="noopener noreferrer">
 										Open the map
@@ -200,6 +210,9 @@
 						{/each}
 					</ul>
 					<Pagination pager={values} class="mt-4 ml-auto w-fit" />
+					{#if question.type === 'location'}
+						<Sources {api} />
+					{/if}
 				{/if}
 			</section>
 		{/if}

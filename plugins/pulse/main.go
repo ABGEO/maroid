@@ -9,18 +9,28 @@ import (
 	"slices"
 	"time"
 
+	"golang.org/x/time/rate"
+
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
+	"github.com/abgeo/maroid/libs/pluginconfig"
+	"github.com/abgeo/maroid/plugins/pulse/config"
 	"github.com/abgeo/maroid/plugins/pulse/db"
 	"github.com/abgeo/maroid/plugins/pulse/handler"
 	"github.com/abgeo/maroid/plugins/pulse/job"
 	"github.com/abgeo/maroid/plugins/pulse/permission"
 	"github.com/abgeo/maroid/plugins/pulse/round"
+	"github.com/abgeo/maroid/plugins/pulse/service"
 	"github.com/abgeo/maroid/plugins/pulse/settings"
 	"github.com/abgeo/maroid/plugins/pulse/telegram"
 	"github.com/abgeo/maroid/plugins/pulse/telegram/command"
 	"github.com/abgeo/maroid/plugins/pulse/widget"
+	"github.com/abgeo/maroid/plugins/pulse/zone"
 )
+
+// placeInterval spaces the place requests of the process. The usage policy of the
+// default place source allows a periodic script 4 requests a minute.
+const placeInterval = 15 * time.Second
 
 // Meta names the plugin. The hub reads it before it calls New.
 //
@@ -29,7 +39,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.pulse"),
 	Name:        "Pulse",
 	Description: "Check-ins that ask about your day on Telegram, and the values of the answers.",
-	Version:     "0.1.0",
+	Version:     "0.2.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -41,6 +51,8 @@ type PulsePlugin struct {
 	rounds   *round.Service
 	settings *settings.Service
 	receiver *telegram.Receiver
+	config   config.Config
+	lookup   *job.Lookup
 	now      func() time.Time
 }
 
@@ -55,11 +67,21 @@ var (
 	_ pluginapi.WidgetPlugin          = (*PulsePlugin)(nil)
 )
 
-// New creates a plugin instance. Pulse reads no configuration, because a tick slower
-// than one minute would delay a check-in.
+// New creates a plugin instance from the configuration of the place and the weather
+// sources.
 //
 //nolint:gochecknoglobals // the loader of the hub looks up the symbol New.
-var New pluginapi.Constructor = func(host pluginapi.Host, _ map[string]any) (pluginapi.Plugin, error) {
+var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (pluginapi.Plugin, error) {
+	var pluginConfig config.Config
+	if err := pluginconfig.DecodeAndValidateConfig(cfg, &pluginConfig); err != nil {
+		return nil, fmt.Errorf("decoding the configuration: %w", err)
+	}
+
+	zones, err := zone.NewFinder()
+	if err != nil {
+		return nil, fmt.Errorf("building the time zone finder: %w", err)
+	}
+
 	database, err := host.Database()
 	if err != nil {
 		return nil, fmt.Errorf("getting host database instance: %w", err)
@@ -75,7 +97,19 @@ var New pluginapi.Constructor = func(host pluginapi.Host, _ map[string]any) (plu
 		return nil, fmt.Errorf("getting host telegram bot instance: %w", err)
 	}
 
-	return newPlugin(host.Logger(), database, messenger, bot, time.Now), nil
+	plugin := newPlugin(host.Logger(), database, messenger, bot, time.Now)
+	plugin.config = pluginConfig
+	plugin.lookup = job.NewLookup(job.LookupDeps{
+		Logger:   host.Logger(),
+		DB:       database,
+		Zones:    zones,
+		Places:   service.NewPlaceClient(pluginConfig.Place, Meta.Version),
+		Weathers: service.NewWeatherClient(pluginConfig.Weather),
+		Limiter:  rate.NewLimiter(rate.Every(placeInterval), 1),
+		Now:      time.Now,
+	})
+
+	return plugin, nil
 }
 
 func newPlugin(
@@ -135,12 +169,14 @@ func (p *PulsePlugin) Routes() ([]pluginapi.Route, error) {
 		handler.NewValueHandler(p.logger, p.db).Routes(),
 		handler.NewRoundHandler(p.logger, p.db).Routes(),
 		handler.NewCheckinHandler(p.logger, p.db, p.now).Routes(),
+		handler.NewSourceHandler(p.config).Routes(),
 	), nil
 }
 
-// CronJobs returns the tick, which runs every minute for each active user.
+// CronJobs returns the tick, which runs every minute, and the lookup, which runs every
+// hour, each for each active user.
 func (p *PulsePlugin) CronJobs() ([]pluginapi.CronJob, error) {
-	return []pluginapi.CronJob{job.NewTick(p.db, p.rounds, p.now)}, nil
+	return []pluginapi.CronJob{job.NewTick(p.db, p.rounds, p.now), p.lookup}, nil
 }
 
 // Permissions returns the one permission that every route and command names.

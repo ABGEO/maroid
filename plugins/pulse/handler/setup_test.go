@@ -13,8 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
+	"github.com/abgeo/maroid/libs/pluginconfig"
 	"github.com/abgeo/maroid/libs/rest/address"
 	"github.com/abgeo/maroid/libs/rest/precondition"
+	"github.com/abgeo/maroid/plugins/pulse/config"
 	"github.com/abgeo/maroid/plugins/pulse/handler"
 	"github.com/abgeo/maroid/plugins/pulse/pulsetest"
 )
@@ -47,6 +49,7 @@ func (app *api) router(user string) http.Handler {
 		handler.NewValueHandler(logger, app.DB).Routes(),
 		handler.NewCheckinHandler(logger, app.DB, app.Clock.Now).Routes(),
 		handler.NewRoundHandler(logger, app.DB).Routes(),
+		handler.NewSourceHandler(defaultConfig()).Routes(),
 	)
 
 	router := chi.NewRouter()
@@ -71,6 +74,16 @@ func (app *api) router(user string) http.Handler {
 	}
 
 	return router
+}
+
+// defaultConfig answers the configuration of an installation that sets nothing.
+func defaultConfig() config.Config {
+	var cfg config.Config
+	if err := pluginconfig.DecodeAndValidateConfig(map[string]any{}, &cfg); err != nil {
+		panic(err)
+	}
+
+	return cfg
 }
 
 // send runs one request as the user and answers the recorder.

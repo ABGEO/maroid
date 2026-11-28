@@ -8,6 +8,8 @@ const SourceTelegram = "telegram"
 // Value is one answer to a question. The type of the question chooses the one
 // field that holds it.
 type Value struct {
+	Located
+
 	ID         string       `db:"id"`
 	QuestionID string       `db:"question_id"`
 	Type       QuestionType `db:"type"`
@@ -23,6 +25,27 @@ type Value struct {
 	Longitude  *float64     `db:"longitude"`
 	CreatedAt  time.Time    `db:"created_at"`
 	UpdatedAt  time.Time    `db:"updated_at"`
+}
+
+// Located holds the place and the day weather that the lookup of a location value
+// recorded. Every field is nil for a value with no lookup.
+type Located struct {
+	PlaceState      *LookupState `db:"place_state"`
+	PlaceFound      *bool        `db:"place_found"`
+	City            *string      `db:"city"`
+	Region          *string      `db:"region"`
+	Country         *string      `db:"country"`
+	CountryCode     *string      `db:"country_code"`
+	WeatherState    *LookupState `db:"weather_state"`
+	WeatherDate     *time.Time   `db:"weather_date"`
+	Condition       *Condition   `db:"condition"`
+	TemperatureMax  *float64     `db:"temperature_max"`
+	TemperatureMin  *float64     `db:"temperature_min"`
+	TemperatureMean *float64     `db:"temperature_mean"`
+	PrecipitationMM *float64     `db:"precipitation_mm"`
+	SnowfallCM      *float64     `db:"snowfall_cm"`
+	SunshineHours   *float64     `db:"sunshine_hours"`
+	WindSpeedMaxKMH *float64     `db:"wind_speed_max_kmh"`
 }
 
 // Day holds the values of one question on one local day. Mean, Min, and Max hold for

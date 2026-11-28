@@ -16,7 +16,8 @@
 	import OffPanel from '../../lib/OffPanel.svelte';
 	import { readAll } from '../../lib/pages';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
-	import { mapLink, valueText } from '../../lib/text';
+	import Sources from '../../lib/Sources.svelte';
+	import { mapLink, placeText, valueText, weatherText } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const STATES: Record<RoundState, { label: string; badge: string }> = {
@@ -54,6 +55,13 @@
 	}
 
 	let pager = $state(listRounds());
+	const showsLocation = $derived(
+		(pager.page?.items ?? []).some((round) =>
+			round.questions.some(
+				(asked) => asked.value && questions.get(asked.question_id)?.type === 'location'
+			)
+		)
+	);
 
 	async function loadReferences(): Promise<void> {
 		status = 'loading';
@@ -241,6 +249,9 @@
 											>
 												Open the map
 											</a>
+											<span class="meta block">
+												{placeText(asked.value)} · {weatherText(asked.value)}
+											</span>
 										{/if}
 									</span>
 								</li>
@@ -251,5 +262,8 @@
 			{/each}
 		</ul>
 		<Pagination {pager} class="mt-4 ml-auto w-fit" />
+		{#if showsLocation}
+			<Sources {api} />
+		{/if}
 	{/if}
 </div>

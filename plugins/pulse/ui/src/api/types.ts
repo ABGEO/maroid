@@ -48,6 +48,45 @@ export interface Value {
 	text?: string;
 	latitude?: number;
 	longitude?: number;
+	place?: Place;
+	weather?: DayWeather;
+}
+
+/** The place of a location value. The names are set when the state is known. */
+export interface Place {
+	state: 'not_yet' | 'known' | 'no_place' | 'unknown';
+	city?: string;
+	region?: string;
+	country?: string;
+	country_code?: string;
+}
+
+export type Condition =
+	'clear' | 'partly_cloudy' | 'overcast' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'thunderstorm';
+
+/** The weather of the local day of a location value, in °C, mm, cm, hours, and km/h. */
+export interface DayWeather {
+	state: 'not_yet' | 'known' | 'unknown';
+	date?: string;
+	condition?: Condition;
+	temperature_max?: number;
+	temperature_min?: number;
+	temperature_mean?: number;
+	precipitation?: number;
+	snowfall?: number;
+	sunshine?: number;
+	wind_speed_max?: number;
+}
+
+export interface Source {
+	attribution: string;
+	url: string;
+}
+
+/** The sources of the place and the weather data, whose licences demand the credit. */
+export interface Sources {
+	place: Source;
+	weather: Source;
 }
 
 export interface Question {
