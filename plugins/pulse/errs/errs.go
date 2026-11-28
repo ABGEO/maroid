@@ -83,3 +83,13 @@ func (e *QuestionUnusableError) Is(target error) bool {
 
 // ErrPulseOff is returned for a pause or a resume while pulse is off for the person.
 var ErrPulseOff = errors.New("settings: pulse is off")
+
+var (
+	// ErrPlaceSource is returned when the place source gives no answer that pulse reads.
+	ErrPlaceSource = errors.New("place: the place source failed")
+	// ErrWeatherSource is returned when the weather source gives no day weather that
+	// pulse reads.
+	ErrWeatherSource = errors.New("weather: the weather source failed")
+	// ErrNoPlace is returned when the place source finds no place at the cell.
+	ErrNoPlace = errors.New("place: the place source names no place")
+)

@@ -4,7 +4,7 @@ title: The check-ins of a person
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-24
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [PLG, DAT, OWN, JOB, TG, UI, RES, PERMS, TGMSG, BLD]
@@ -13,15 +13,17 @@ requirements: features/pulse/requirements.md
 
 # Specification: The check-ins of a person
 
-| File                                     | Holds                                                     |
-| ---------------------------------------- | --------------------------------------------------------- |
-| `spec.md`                                | The components, the declarations, the errors, the plan    |
-| [`spec-data.md`](spec-data.md)           | The tables of the schema `pulse`                          |
-| [`spec-schedule.md`](spec-schedule.md)   | The tick, the time math, the turn-on, and the pause       |
-| [`spec-round.md`](spec-round.md)         | The states of a round, its messages, a press, and a reply |
-| [`spec-scenarios.md`](spec-scenarios.md) | The scenarios                                             |
-| [`spec-widget.md`](spec-widget.md)       | The widget of today, its decisions, scenarios, and plan   |
-| [`api.yaml`](api.yaml)                   | The routes                                                |
+| File                                                 | Holds                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------- |
+| `spec.md`                                            | The components, the declarations, the errors, the plan    |
+| [`spec-data.md`](spec-data.md)                       | The tables of the schema `pulse`                          |
+| [`spec-schedule.md`](spec-schedule.md)               | The tick, the time math, the turn-on, and the pause       |
+| [`spec-round.md`](spec-round.md)                     | The states of a round, its messages, a press, and a reply |
+| [`spec-scenarios.md`](spec-scenarios.md)             | The scenarios                                             |
+| [`spec-widget.md`](spec-widget.md)                   | The widget of today, its decisions, scenarios, and plan   |
+| [`spec-place.md`](spec-place.md)                     | The place and the weather of a location, the job `lookup` |
+| [`spec-place-scenarios.md`](spec-place-scenarios.md) | The scenarios of the place and the weather                |
+| [`api.yaml`](api.yaml)                               | The routes                                                |
 
 ## 1. Summary
 
@@ -128,8 +130,8 @@ Every path is under `plugins/pulse/`, unless it says otherwise. Every file is ne
 | `go.work.example` (root)                  | `./plugins/pulse`                                                                                      |
 | `config.yaml`, `chart/values.yaml` (root) | The entry `pulse.so`, commented in the chart as jasmine is                                             |
 
-Pulse reads no configuration. A tick slower than one minute breaks `PULSE-NFR-001`,
-so its schedule is no setting. `round.Service` takes `message.Messenger` from
+Pulse reads the configuration of the two sources of `spec-place.md`. A tick slower
+than one minute breaks `PULSE-NFR-001`, so its schedule is no setting. `round.Service` takes `message.Messenger` from
 `Host.TelegramMessenger()`, and
 `now func() time.Time` so a test fixes the clock. `job.Tick` takes the same clock.
 
@@ -162,6 +164,8 @@ permission `checkins.use`. `api.yaml` holds the bodies and the status codes.
 | Identifier | Schedule    | Acts for  | Behavior                      | Realizes                                          |
 | ---------- | ----------- | --------- | ----------------------------- | ------------------------------------------------- |
 | `tick`     | `* * * * *` | Each user | Fires the latest due check-in | `PULSE-FR-005` to `PULSE-FR-010`, `PULSE-NFR-001` |
+
+`spec-place.md` declares the job `lookup`.
 
 **Telegram commands.** Scope: the private chat. Permission: `checkins.use`.
 

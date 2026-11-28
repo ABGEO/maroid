@@ -47,7 +47,7 @@ func TestTheZeroTagCreatesTheSettings(t *testing.T) {
 	)
 	require.Equal(t, http.StatusOK, on.Code, on.Body.String())
 	assert.True(t, decode[settingsBody](t, on).Enabled)
-	assert.Equal(t, 12, pulsetest.Count(t, app.DB, nina, "SELECT count(*) FROM questions"))
+	assert.Equal(t, 17, pulsetest.Count(t, app.DB, nina, "SELECT count(*) FROM questions"))
 
 	past := app.send(t, nina, http.MethodPut, "/settings",
 		`{"enabled":true,"paused_until":"2026-11-01T00:00:00Z"}`, on.Header().Get("ETag"))

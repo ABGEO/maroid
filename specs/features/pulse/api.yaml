@@ -579,6 +579,33 @@ paths:
         "404":
           $ref: "../../api/components.yaml#/components/responses/NotFound"
 
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/sources:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: getSources
+      summary: Read the attribution of the place source and of the weather source.
+      description: >
+        Realizes `PULSE-FR-066`. The values come from the configuration of the
+        installation. `PULSE-DD-033`. The permission is `checkins.use`.
+      responses:
+        "200":
+          description: The two sources.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sources"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
 components:
   parameters:
     Id:
@@ -895,7 +922,8 @@ components:
       description: >
         One value. The type of the question chooses the member that holds it:
         `number` for a scale and a number, `boolean` for a boolean, `choice_id` for
-        a choice, `text` for a text, `latitude` and `longitude` for a location.
+        a choice, `text` for a text, `latitude` and `longitude` for a location. A
+        location value also carries `place` and `weather`.
       required: [id, occurred_at, answered_at, source]
       properties:
         id:
@@ -926,6 +954,96 @@ components:
         longitude:
           type: number
           format: double
+        place:
+          $ref: "#/components/schemas/Place"
+        weather:
+          $ref: "#/components/schemas/DayWeather"
+
+    Place:
+      type: object
+      description: >
+        The place of a location value. Present on a location value only.
+        `PULSE-FR-063`, `PULSE-FR-065`. Each name is present when `state` is
+        `known` and the place source gave it.
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [not_yet, known, no_place, unknown]
+        city:
+          type: string
+        region:
+          type: string
+        country:
+          type: string
+        country_code:
+          type: string
+          pattern: "^[A-Z]{2}$"
+
+    DayWeather:
+      type: object
+      description: >
+        The weather of the local day at a location value. Present on a location
+        value only. `PULSE-FR-054`, `PULSE-FR-064`, `PULSE-FR-065`. Every other
+        member is present when `state` is `known`.
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [not_yet, known, unknown]
+        date:
+          type: string
+          format: date
+          description: The local day, in the time zone of the location.
+        condition:
+          type: string
+          enum: [clear, partly_cloudy, overcast, fog, drizzle, rain, snow, thunderstorm]
+        temperature_max:
+          type: number
+          description: Degrees Celsius.
+        temperature_min:
+          type: number
+          description: Degrees Celsius.
+        temperature_mean:
+          type: number
+          description: Degrees Celsius.
+        precipitation:
+          type: number
+          minimum: 0
+          description: Millimetres.
+        snowfall:
+          type: number
+          minimum: 0
+          description: Centimetres.
+        sunshine:
+          type: number
+          minimum: 0
+          maximum: 24
+          description: Hours.
+        wind_speed_max:
+          type: number
+          minimum: 0
+          description: Kilometres per hour.
+
+    Source:
+      type: object
+      required: [attribution, url]
+      properties:
+        attribution:
+          type: string
+          examples: ["© OpenStreetMap contributors"]
+        url:
+          type: string
+          format: uri
+
+    Sources:
+      type: object
+      required: [place, weather]
+      properties:
+        place:
+          $ref: "#/components/schemas/Source"
+        weather:
+          $ref: "#/components/schemas/Source"
 
     Day:
       type: object

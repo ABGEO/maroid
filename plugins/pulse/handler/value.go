@@ -179,20 +179,22 @@ func (h *ValueHandler) questionExists(w http.ResponseWriter, r *http.Request, id
 // valueResponse is a value on the wire. The type of the question chooses the member
 // that holds it.
 type valueResponse struct {
-	ID         string    `json:"id"`
-	OccurredAt time.Time `json:"occurred_at"`
-	AnsweredAt time.Time `json:"answered_at"`
-	Source     string    `json:"source"`
-	Number     *float64  `json:"number,omitempty"`
-	Boolean    *bool     `json:"boolean,omitempty"`
-	ChoiceID   *string   `json:"choice_id,omitempty"`
-	Text       *string   `json:"text,omitempty"`
-	Latitude   *float64  `json:"latitude,omitempty"`
-	Longitude  *float64  `json:"longitude,omitempty"`
+	ID         string           `json:"id"`
+	OccurredAt time.Time        `json:"occurred_at"`
+	AnsweredAt time.Time        `json:"answered_at"`
+	Source     string           `json:"source"`
+	Number     *float64         `json:"number,omitempty"`
+	Boolean    *bool            `json:"boolean,omitempty"`
+	ChoiceID   *string          `json:"choice_id,omitempty"`
+	Text       *string          `json:"text,omitempty"`
+	Latitude   *float64         `json:"latitude,omitempty"`
+	Longitude  *float64         `json:"longitude,omitempty"`
+	Place      *placeResponse   `json:"place,omitempty"`
+	Weather    *weatherResponse `json:"weather,omitempty"`
 }
 
 func newValueResponse(value model.Value) valueResponse {
-	return valueResponse{
+	response := valueResponse{
 		ID:         value.ID,
 		OccurredAt: value.OccurredAt,
 		AnsweredAt: value.AnsweredAt,
@@ -203,6 +205,88 @@ func newValueResponse(value model.Value) valueResponse {
 		Text:       value.Text,
 		Latitude:   value.Latitude,
 		Longitude:  value.Longitude,
+	}
+
+	if value.Type == model.QuestionTypeLocation {
+		response.Place = newPlaceResponse(value.Located)
+		response.Weather = newWeatherResponse(value.Located)
+	}
+
+	return response
+}
+
+// The states of a place or a day weather on the wire.
+const (
+	stateNotYet  = "not_yet"
+	stateKnown   = "known"
+	stateNoPlace = "no_place"
+	stateUnknown = "unknown"
+)
+
+// placeResponse is the place of a location value. The names hold when it is known.
+type placeResponse struct {
+	State       string  `json:"state"`
+	City        *string `json:"city,omitempty"`
+	Region      *string `json:"region,omitempty"`
+	Country     *string `json:"country,omitempty"`
+	CountryCode *string `json:"country_code,omitempty"`
+}
+
+func newPlaceResponse(located model.Located) *placeResponse {
+	switch {
+	case located.PlaceState == nil || *located.PlaceState == model.LookupPending:
+		return &placeResponse{State: stateNotYet}
+	case *located.PlaceState == model.LookupUnknown:
+		return &placeResponse{State: stateUnknown}
+	case located.PlaceFound == nil || !*located.PlaceFound:
+		return &placeResponse{State: stateNoPlace}
+	default:
+		return &placeResponse{
+			State:       stateKnown,
+			City:        located.City,
+			Region:      located.Region,
+			Country:     located.Country,
+			CountryCode: located.CountryCode,
+		}
+	}
+}
+
+// weatherResponse is the weather of the local day of a location value. Every value
+// holds when it is known.
+type weatherResponse struct {
+	State           string           `json:"state"`
+	Date            *string          `json:"date,omitempty"`
+	Condition       *model.Condition `json:"condition,omitempty"`
+	TemperatureMax  *float64         `json:"temperature_max,omitempty"`
+	TemperatureMin  *float64         `json:"temperature_min,omitempty"`
+	TemperatureMean *float64         `json:"temperature_mean,omitempty"`
+	Precipitation   *float64         `json:"precipitation,omitempty"`
+	Snowfall        *float64         `json:"snowfall,omitempty"`
+	Sunshine        *float64         `json:"sunshine,omitempty"`
+	WindSpeedMax    *float64         `json:"wind_speed_max,omitempty"`
+}
+
+func newWeatherResponse(located model.Located) *weatherResponse {
+	switch {
+	case located.WeatherState == nil || *located.WeatherState == model.LookupPending:
+		return &weatherResponse{State: stateNotYet}
+	case *located.WeatherState == model.LookupUnknown || located.WeatherDate == nil:
+		return &weatherResponse{State: stateUnknown}
+	default:
+		date := located.WeatherDate.Format(time.DateOnly)
+
+		return &weatherResponse{
+			State:           stateKnown,
+			Date:            &date,
+			Condition:       located.Condition,
+			TemperatureMax:  located.TemperatureMax,
+			TemperatureMin:  located.TemperatureMin,
+			TemperatureMean: located.TemperatureMean,
+			Precipitation:   located.PrecipitationMM,
+			Snowfall:        located.SnowfallCM,
+			Sunshine:        located.SunshineHours,
+			WindSpeedMax:    located.WindSpeedMaxKMH,
+		}
 	}
 }
 

@@ -4,7 +4,7 @@ title: The check-ins of a person, the widget of today
 type: requirements
 status: approved
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-24
 constrained_by: [OWN, UI]
@@ -103,10 +103,10 @@ count of the questions of the round in place of its state.
 
 **Examples:**
 
-- Normal case: Evening holds 7 questions, and Nina answered 3. The meta line reads
-  "22:00 · 3 of 7 answered".
+- Normal case: Evening holds 10 questions, and Nina answered 3. The meta line reads
+  "22:00 · 3 of 10 answered".
 - Limit case: Nina skipped one question and answered two. The meta line reads
-  "2 of 7 answered".
+  "2 of 10 answered".
 
 ### `PULSE-FR-045`
 

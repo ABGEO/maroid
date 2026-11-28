@@ -22,8 +22,8 @@ type roundItem struct {
 	} `json:"questions"`
 }
 
-// fireDay runs the day of PULSE-SC-042: Morning done with Weight skipped, Midday
-// expired by Afternoon, and Afternoon declined.
+// fireDay runs the day of PULSE-SC-042: Morning done with its last three questions
+// skipped, Midday expired by Afternoon, and Afternoon declined.
 func fireDay(t *testing.T, app *api) {
 	t.Helper()
 
@@ -33,7 +33,8 @@ func fireDay(t *testing.T, app *api) {
 		app.Press(t, pulsetest.At(24, 9, 1), app.Messenger.Last().ID, round.ValueStart),
 	)
 
-	for _, answer := range []string{"v:3", "v:7", "v:4", round.ValueSkip} {
+	answers := []string{"v:3", "v:7", "v:4", round.ValueSkip, round.ValueSkip, round.ValueSkip}
+	for _, answer := range answers {
 		require.Empty(t, app.Press(t, pulsetest.At(24, 9, 2), app.Messenger.Last().ID, answer))
 	}
 
@@ -73,12 +74,14 @@ func TestTheRoundsComeNewestFirstWithTheirQuestions(t *testing.T) {
 	assert.Equal(t, []string{"declined", "expired", "done"}, states)
 
 	morning := items[2].Questions
-	require.Len(t, morning, 4)
+	require.Len(t, morning, 6)
 
 	wanted := []string{
 		"How is your mood?",
 		"How many hours did you sleep?",
 		"How well did you sleep?",
+		"When did you go to bed last night?",
+		"Did you wake up by yourself?",
 		"Weight",
 	}
 	for index, prompt := range wanted {
@@ -91,8 +94,10 @@ func TestTheRoundsComeNewestFirstWithTheirQuestions(t *testing.T) {
 		assert.InDelta(t, number, *morning[index].Value.Number, 0)
 	}
 
-	assert.Equal(t, "skipped", morning[3].State)
-	assert.Nil(t, morning[3].Value)
+	for _, skipped := range morning[3:] {
+		assert.Equal(t, "skipped", skipped.State)
+		assert.Nil(t, skipped.Value)
+	}
 
 	require.Len(t, items[1].Questions, 1)
 	assert.Equal(t, "expired", items[1].Questions[0].State)

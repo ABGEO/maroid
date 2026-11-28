@@ -4,7 +4,7 @@ title: The check-ins of a person, the scenarios
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [TST, OWN, TRC]
@@ -33,8 +33,9 @@ stands for the copy of that default question of `spec-data.md` that Nina holds, 
 
 **When** Nina, with no row of settings, sends `PUT /settings` `{enabled: true}` with
 `If-Match: "0"`, then turns pulse off, then on again.
-**Then** Nina holds 5 check-ins and 12 questions after the first turn-on, and the
-same counts after the third request. `seeded_at` keeps its first value.
+**Then** Nina holds 5 check-ins, 17 questions, and 12 choices after the first
+turn-on, and the same counts after the third request. `seeded_at` keeps its first
+value.
 
 ### `PULSE-SC-002`
 
@@ -159,11 +160,11 @@ answers 2027-10-31T00:30:00Z. The check-in fires one time on 2027-10-31.
 **Verifies:** `PULSE-FR-010`
 **Layer:** integration
 
-**Given** "Morning" of 09:00 started, and its question `weight` waits as `m5` with a
+**Given** "Morning" of 09:00 started, and its question `weight` waits as `m7` with a
 claim.
 **When** `tick` runs at 13:00.
 **Then** the round of 09:00 and its prompts are expired, `m1` reads
-`Morning check-in: expired.`, `m5` reads `Weight (kg) expired`, the claim of `m5` is
+`Morning check-in: expired.`, `m7` reads `Weight (kg) expired`, the claim of `m7` is
 released, no value exists for the round, and "Midday" offers its start prompt.
 
 ### `PULSE-SC-015`
@@ -192,7 +193,7 @@ within two minutes after its time.
 
 **When** "Evening" fires, a check-in with one question fires, and a check-in whose
 every question is archived falls due.
-**Then** the first sends `Evening check-in, 7 questions.` with Start `start` and
+**Then** the first sends `Evening check-in, 10 questions.` with Start `start` and
 Decline `decline`. The second reads `1 question.` The third fires no round.
 
 ### `PULSE-SC-018`
@@ -210,7 +211,7 @@ records no other send.
 **Layer:** integration
 
 **When** Nina presses Start on `m1` at 09:05, then 4 on the question `m2` at 09:40.
-**Then** `m1` reads `Morning check-in, 4 questions. Started.`, `m2` asks
+**Then** `m1` reads `Morning check-in, 6 questions. Started.`, `m2` asks
 `How is your mood? (1 bad, 5 great)`, then reads `How is your mood? 4`, and `m3` asks
 `How many hours did you sleep? (h)`. One value holds the `mood` question, `scale`, 4, `occurred_at`
 09:00, `answered_at` 09:40, and the source `telegram`.
@@ -220,7 +221,7 @@ records no other send.
 **Verifies:** `PULSE-FR-015`, `PULSE-FR-016`
 **Layer:** integration
 
-**When** Nina starts "Morning" and presses Skip on each of the 4 questions.
+**When** Nina starts "Morning" and presses Skip on each of the 6 questions.
 **Then** each question reads `<prompt> skipped`, the round is done, `m1` reads
 `Morning check-in: done.`, no value exists, and no message follows the last edit.
 
@@ -261,7 +262,7 @@ records the text.
 **Verifies:** `PULSE-FR-020`
 **Layer:** integration
 
-**Given** `location` waits as `m8`, sent with the keyboard Send location and Skip.
+**Given** `location` waits as `m11`, sent with the keyboard Send location and Skip.
 **When** Nina sends "home", then shares 41.7151, 44.8271. On a second round, Nina
 sends the text "Skip".
 **Then** "home" sends `Share a location, or press Skip.`. The location records the
@@ -317,7 +318,7 @@ days ahead.
 **Given** `weight` holds values, and "Coffee today?" holds none.
 **When** Nina archives `weight`, "Morning" fires, Nina restores `weight` from the
 archive, and Nina deletes `weight` and "Coffee today?".
-**Then** the round reads `3 questions.`, and its values of `weight` stay. The delete
+**Then** the round reads `5 questions.`, and its values of `weight` stay. The delete
 of `weight` answers 409 `question-has-values`. The delete of "Coffee today?" answers 204.
 
 ### `PULSE-SC-030`
@@ -362,8 +363,8 @@ day.
 
 **When** `catalog.Defaults` answers the catalog.
 **Then** it holds the five check-ins, times, and weekdays of `PULSE-FR-029`, and its
-12 questions carry the types, the limits, the quick values, and the prompts of
-`spec-data.md`.
+17 questions carry the types, the limits, the quick values, the choices, and the
+prompts of `spec-data.md`.
 
 ### `PULSE-SC-034`
 
@@ -449,12 +450,12 @@ page or 404 for an `id` of Nina, and each count is 0.
 **Layer:** integration
 
 **Given** the defaults of Nina in Asia/Tbilisi on 24 November. Morning fires at 09:00,
-and Nina answers 3, 7, and 4, then skips Weight. Midday fires at 13:00. Afternoon
+and Nina answers 3, 7, and 4, then skips the other three. Midday fires at 13:00. Afternoon
 fires at 17:00, which expires Midday, and Nina declines Afternoon.
 **When** Nina reads `GET /rounds`.
 **Then** the page holds Afternoon `declined`, Midday `expired`, and Morning `done`, in
-that order. Morning holds its four questions in order: three with a value, and Weight
-`skipped`. The question of Midday is `expired`, and the question of Afternoon is
+that order. Morning holds its six questions in order: three with a value, then
+three `skipped`. The question of Midday is `expired`, and the question of Afternoon is
 `pending`.
 
 ### `PULSE-SC-043`
@@ -476,8 +477,8 @@ answer 400.
 **Given** the rounds of `PULSE-SC-042`.
 **When** Nina opens History, opens each round, and then opens History from Morning on
 Check-ins.
-**Then** Morning reads 3 of 4 answered, with "3 of 5", "7 h", "4 of 5", and
-"Skipped". Midday reads "Expired", and Afternoon reads "Not asked" with no count. The
+**Then** Morning reads 3 of 6 answered, with "3 of 5", "7 h", "4 of 5", and
+"Skipped" three times. Midday reads "Expired", and Afternoon reads "Not asked" with no count. The
 last page lists Morning alone, with Morning chosen in the filter.
 
 ## Retired identifiers

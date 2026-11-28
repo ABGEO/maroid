@@ -10,6 +10,7 @@ import type {
 	RoundFilter,
 	Settings,
 	SettingsPayload,
+	Sources,
 	Value
 } from './types';
 
@@ -76,12 +77,19 @@ function createRoundsApi(api: ApiClient) {
 	};
 }
 
+function createSourcesApi(api: ApiClient) {
+	return {
+		get: () => api.get<Sources>('/sources')
+	};
+}
+
 export function createPulseApi(host: PluginHost) {
 	return {
 		settings: createSettingsApi(host.api),
 		questions: createQuestionsApi(host.api),
 		checkins: createCheckinsApi(host.api),
-		rounds: createRoundsApi(host.api)
+		rounds: createRoundsApi(host.api),
+		sources: createSourcesApi(host.api)
 	};
 }
 

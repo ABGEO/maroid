@@ -1,17 +1,22 @@
 package pulsetest
 
 import (
+	"fmt"
 	"log/slog"
 	"testing"
 	"time"
 
+	"github.com/jmoiron/sqlx"
 	"github.com/stretchr/testify/require"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
 	"github.com/abgeo/maroid/plugins/pulse/job"
+	"github.com/abgeo/maroid/plugins/pulse/model"
+	"github.com/abgeo/maroid/plugins/pulse/repository"
 	"github.com/abgeo/maroid/plugins/pulse/round"
 	"github.com/abgeo/maroid/plugins/pulse/settings"
+	pulsezone "github.com/abgeo/maroid/plugins/pulse/zone"
 )
 
 // Pulse holds the services of pulse over one schema, one clock, and one fake
@@ -23,6 +28,11 @@ type Pulse struct {
 	Rounds    *round.Service
 	Settings  *settings.Service
 	Tick      *job.Tick
+	Lookup    *job.Lookup
+	Places    *Places
+	Weathers  *Weathers
+	Limiter   *Limiter
+	Logs      *Logs
 }
 
 // The clock of New starts on 24 November 2026 at 06:00.
@@ -41,14 +51,68 @@ func New(t *testing.T) *Pulse {
 	messenger := &Messenger{}
 	rounds := round.NewService(slog.New(slog.DiscardHandler), database, messenger, clock.Now)
 
-	return &Pulse{
+	zones, err := pulsezone.NewFinder()
+	require.NoError(t, err)
+
+	pulse := &Pulse{
 		DB:        database,
 		Clock:     clock,
 		Messenger: messenger,
 		Rounds:    rounds,
 		Settings:  settings.NewService(database, rounds, clock.Now),
 		Tick:      job.NewTick(database, rounds, clock.Now),
+		Places:    &Places{},
+		Weathers:  &Weathers{},
+		Limiter:   &Limiter{},
+		Logs:      &Logs{},
 	}
+
+	pulse.Lookup = job.NewLookup(job.LookupDeps{
+		Logger:   slog.New(slog.NewJSONHandler(pulse.Logs, nil)),
+		DB:       database,
+		Zones:    zones,
+		Places:   pulse.Places,
+		Weathers: pulse.Weathers,
+		Limiter:  pulse.Limiter,
+		Now:      clock.Now,
+	})
+
+	return pulse
+}
+
+// LookupAt moves the clock to the moment and runs the lookup for the user.
+func (p *Pulse) LookupAt(t *testing.T, user string, moment time.Time) {
+	t.Helper()
+
+	p.Clock.Set(moment)
+	require.NoError(t, p.Lookup.Run(ActingAs(user)))
+}
+
+// AddLocation stores a value of the location question of Nina at the coordinate, and
+// answers its id.
+func (p *Pulse) AddLocation(t *testing.T, occurred time.Time, latitude, longitude float64) string {
+	t.Helper()
+
+	question := ID(t, p.DB, Nina, "SELECT id::text FROM questions WHERE type = 'location' LIMIT 1")
+	value := model.Value{
+		QuestionID: question,
+		Type:       model.QuestionTypeLocation,
+		OccurredAt: occurred,
+		AnsweredAt: occurred,
+		Source:     model.SourceTelegram,
+		Latitude:   &latitude,
+		Longitude:  &longitude,
+	}
+
+	require.NoError(t, p.DB.WithTx(ActingAs(Nina), func(tx *sqlx.Tx) error {
+		if err := repository.NewValue(tx).Insert(t.Context(), &value); err != nil {
+			return fmt.Errorf("storing the location: %w", err)
+		}
+
+		return nil
+	}))
+
+	return value.ID
 }
 
 // TurnOn turns pulse on for the user at the moment of the clock.

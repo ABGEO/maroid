@@ -4,7 +4,7 @@ title: The check-ins of a person, the round on Telegram
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [TG, TGMSG]
@@ -38,8 +38,8 @@ A prompt is `pending` until its turn, `waiting` while its message stands, then
 
 | Moment           | Text                                           | Markup                                        | Realizes       |
 | ---------------- | ---------------------------------------------- | --------------------------------------------- | -------------- |
-| Start prompt     | `Evening check-in, 7 questions.`               | Start `start`, Decline `decline`              | `PULSE-FR-011` |
-| Started          | `Evening check-in, 7 questions. Started.`      | none                                          | `PULSE-FR-013` |
+| Start prompt     | `Evening check-in, 10 questions.`              | Start `start`, Decline `decline`              | `PULSE-FR-011` |
+| Started          | `Evening check-in, 10 questions. Started.`     | none                                          | `PULSE-FR-013` |
 | Declined         | `Evening check-in: declined.`                  | none                                          | `PULSE-FR-012` |
 | Done             | `Evening check-in: done.`                      | none                                          | `PULSE-FR-015` |
 | Expired          | `Evening check-in: expired.`                   | none                                          | `PULSE-FR-010` |

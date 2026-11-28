@@ -4,7 +4,7 @@ title: The check-ins of a person, the widget of today
 type: spec
 status: approved
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-24
 constrained_by: [PLG, OWN, UI, TST]
@@ -209,11 +209,11 @@ Weekly does not show.
 **Verifies:** `PULSE-FR-043`, `PULSE-FR-044`
 **Layer:** integration
 
-**Given** the tick runs at 22:00 and fires Evening, with 7 questions.
+**Given** the tick runs at 22:00 and fires Evening, with 10 questions.
 **When** the widget loads at 22:01, then Nina starts the round, answers `mood`,
-`energy`, and `alcohol_drinks`, skips `exercised`, and the widget loads again.
+`energy`, and `alcohol_drinks`, skips `caffeine_drinks`, and the widget loads again.
 **Then** the meta line of Evening reads `22:00 · Waiting to start`, then
-`22:00 · 3 of 7 answered`.
+`22:00 · 3 of 10 answered`.
 
 ### `PULSE-SC-047`
 

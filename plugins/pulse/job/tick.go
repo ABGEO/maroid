@@ -1,4 +1,3 @@
-// Package job holds the cron job of pulse.
 package job
 
 import (

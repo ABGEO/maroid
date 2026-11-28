@@ -1,5 +1,6 @@
 import type {
 	ChoiceConfig,
+	Condition,
 	NumberConfig,
 	Question,
 	QuestionType,
@@ -59,6 +60,58 @@ export function mapLink(value: Value): string {
 	const lon = value.longitude?.toFixed(COORDINATE_DECIMALS);
 
 	return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`;
+}
+
+const CONDITION_LABELS: Record<Condition, string> = {
+	clear: 'Clear',
+	partly_cloudy: 'Partly cloudy',
+	overcast: 'Overcast',
+	fog: 'Fog',
+	drizzle: 'Drizzle',
+	rain: 'Rain',
+	snow: 'Snow',
+	thunderstorm: 'Thunderstorm'
+};
+
+/**
+ * The place of a location value as one line: the city, the region, and the country.
+ * An empty part, and a region with the name of the city, are left out.
+ */
+export function placeText(value: Value): string {
+	const place = value.place;
+
+	switch (place?.state) {
+		case 'known': {
+			const region = place.region === place.city ? undefined : place.region;
+
+			return [place.city, region, place.country].filter(Boolean).join(', ');
+		}
+		case 'no_place':
+			return 'No place';
+		case 'unknown':
+			return 'Place unknown';
+		default:
+			return 'Place not yet known';
+	}
+}
+
+/** The day weather of a location value as one line: `Rain, 12° / 4°, 3.2 mm`. */
+export function weatherText(value: Value): string {
+	const weather = value.weather;
+
+	switch (weather?.state) {
+		case 'known': {
+			const condition = weather.condition ? CONDITION_LABELS[weather.condition] : '';
+			const max = Math.round(weather.temperature_max ?? 0);
+			const min = Math.round(weather.temperature_min ?? 0);
+
+			return `${condition}, ${max}° / ${min}°, ${(weather.precipitation ?? 0).toFixed(1)} mm`;
+		}
+		case 'unknown':
+			return 'Weather unknown';
+		default:
+			return 'Weather not yet known';
+	}
 }
 
 /** A value as one line of text. A location reads as its coordinates. */

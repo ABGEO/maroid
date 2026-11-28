@@ -73,9 +73,26 @@ func (r *Value) Insert(ctx context.Context, entity *model.Value) error {
 	return nil
 }
 
-const valueColumns = `v.id, v.question_id, v.type, v.occurred_at, v.answered_at, v.source,
+const (
+	valueColumns = `v.id, v.question_id, v.type, v.occurred_at, v.answered_at, v.source,
 	v.prompt_id, CAST(v.number_value AS float8) AS number_value, v.boolean_value, v.choice_id,
-	v.text_value, v.latitude, v.longitude, v.created_at, v.updated_at`
+	v.text_value, v.latitude, v.longitude, v.created_at, v.updated_at,
+	l.place_state, p.found AS place_found, p.city, p.region, p.country, p.country_code,
+	l.weather_state, w.local_date AS weather_date, w.condition,
+	CAST(w.temperature_max AS float8) AS temperature_max,
+	CAST(w.temperature_min AS float8) AS temperature_min,
+	CAST(w.temperature_mean AS float8) AS temperature_mean,
+	CAST(w.precipitation_mm AS float8) AS precipitation_mm,
+	CAST(w.snowfall_cm AS float8) AS snowfall_cm,
+	CAST(w.sunshine_hours AS float8) AS sunshine_hours,
+	CAST(w.wind_speed_max_kmh AS float8) AS wind_speed_max_kmh`
+
+	// valueSource joins each value to the place and the day weather of its lookup.
+	valueSource = `question_values v
+	LEFT JOIN location_lookups l ON l.value_id = v.id
+	LEFT JOIN places p ON p.id = l.place_id
+	LEFT JOIN day_weathers w ON w.id = l.weather_id`
+)
 
 // List answers one page of the values of the question with an occurrence from the
 // moment from, before the moment to, newest first.
@@ -100,7 +117,7 @@ func (r *Value) List(
 	var entities []model.Value
 
 	err := selectNamed(ctx, r.tx, &entities, `
-		SELECT `+valueColumns+` FROM question_values v
+		SELECT `+valueColumns+` FROM `+valueSource+`
 		WHERE v.question_id = :question_id AND v.occurred_at >= :from AND v.occurred_at < :to
 		  AND `+condition+`
 		ORDER BY `+order+` LIMIT :limit;`,
@@ -133,7 +150,7 @@ func (r *Value) Latest(ctx context.Context, questionIDs []string) ([]model.Value
 
 	err := selectNamed(ctx, r.tx, &entities, `
 		SELECT DISTINCT ON (v.question_id) `+valueColumns+`
-		FROM question_values v
+		FROM `+valueSource+`
 		WHERE v.question_id IN (:ids)
 		ORDER BY v.question_id, v.occurred_at DESC, v.id DESC;`,
 		map[string]any{paramIDs: questionIDs},
@@ -192,7 +209,7 @@ func (r *Value) ListOfPrompts(ctx context.Context, promptIDs []string) ([]model.
 	var entities []model.Value
 
 	err := selectNamed(ctx, r.tx, &entities,
-		"SELECT "+valueColumns+" FROM question_values v WHERE v.prompt_id IN (:ids);",
+		"SELECT "+valueColumns+" FROM "+valueSource+" WHERE v.prompt_id IN (:ids);",
 		map[string]any{paramIDs: promptIDs})
 	if err != nil {
 		return nil, fmt.Errorf("listing the Values of Prompts: %w", err)

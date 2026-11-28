@@ -4,7 +4,7 @@ title: The check-ins of a person, the catalog and the data
 type: requirements
 status: approved
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [OWN, UI]
@@ -78,19 +78,25 @@ values a day in one chart.
 The defaults must hold these check-ins and questions. A short name stands for each
 question here, and it is no part of the data.
 
-| Check-in  | When            | Questions                                                                              |
-| --------- | --------------- | -------------------------------------------------------------------------------------- |
-| Morning   | Every day 09:00 | `mood`, `sleep_hours`, `sleep_quality`, `weight`                                       |
-| Midday    | Every day 13:00 | `mood`                                                                                 |
-| Afternoon | Every day 17:00 | `mood`                                                                                 |
-| Evening   | Every day 22:00 | `mood`, `energy`, `alcohol_drinks`, `exercised`, `meditated`, `main_thing`, `location` |
-| Weekly    | Sunday 18:00    | `week_rating`, `week_note`                                                             |
+| Check-in  | When            | Questions                                                                                                                                   |
+| --------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Morning   | Every day 09:00 | `mood`, `sleep_hours`, `sleep_quality`, `bedtime`, `woke_naturally`, `weight`                                                               |
+| Midday    | Every day 13:00 | `mood`                                                                                                                                      |
+| Afternoon | Every day 17:00 | `mood`                                                                                                                                      |
+| Evening   | Every day 22:00 | `mood`, `energy`, `alcohol_drinks`, `caffeine_drinks`, `caffeine_last`, `exercised`, `meditated`, `work_meetings`, `main_thing`, `location` |
+| Weekly    | Sunday 18:00    | `week_rating`, `week_note`                                                                                                                  |
 
 `mood`, `sleep_quality`, `energy`, and `week_rating` are scales from 1 to 5.
 `sleep_hours` is a number from 0 to 24 hours with quick values 6, 7, 8, and 9.
 `weight` is a number from 30 to 250 kg. `alcohol_drinks` is a number from 0 to 30
-with quick values 0, 1, 2, and 3. `exercised` and `meditated` are yes or no.
-`main_thing` and `week_note` are text. `location` is a location.
+with quick values 0, 1, 2, and 3. `caffeine_drinks` is a number from 0 to 20 with
+quick values 0, 1, 2, 3, and 4. `work_meetings` is a number from 0 to 30 with quick
+values 0, 1, 2, 3, and 4. `exercised`, `meditated`, and `woke_naturally` are yes or
+no. `bedtime` and `caffeine_last` are choices of a time range. `main_thing` and
+`week_note` are text. `location` is a location.
+
+**Why:** Morning asks for the bedtime of the night before, because at 22:00 the
+person is still awake. The value belongs to the day of the Morning.
 
 ### `PULSE-FR-030`
 
@@ -143,7 +149,7 @@ asked.
 
 **Why:** A round is one moment. Its answers read together, as the person gave them.
 
-- Normal case: Morning holds five questions. Four show a value, and Weight shows
+- Normal case: Morning holds six questions. Three show a value, and three show
   skipped.
 - Limit case: a round declined at its start prompt shows each question as never asked.
 
