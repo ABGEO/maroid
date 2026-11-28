@@ -1,4 +1,3 @@
-// Package service holds the clients of the place and the weather sources.
 package service
 
 import (
@@ -29,9 +28,6 @@ const (
 	cellDecimals   = 2
 )
 
-// ErrNoPlace is returned when the place source finds no place at the cell.
-var ErrNoPlace = errors.New("place: the place source names no place")
-
 // PlaceSource names the place of a cell.
 type PlaceSource interface {
 	Reverse(ctx context.Context, cell model.Cell) (model.Place, error)
@@ -60,7 +56,7 @@ func NewPlaceClient(cfg config.PlaceConfig, version string) *PlaceClient {
 	return &PlaceClient{client: client}
 }
 
-// Reverse names the place of the cell, or answers ErrNoPlace.
+// Reverse names the place of the cell, or answers errs.ErrNoPlace.
 func (c *PlaceClient) Reverse(ctx context.Context, cell model.Cell) (model.Place, error) {
 	body, err := get(ctx, c.client, errs.ErrPlaceSource, "/reverse", map[string]string{
 		"lat":            degrees(cell.Latitude),
@@ -82,8 +78,8 @@ func (c *PlaceClient) Reverse(ctx context.Context, cell model.Cell) (model.Place
 	switch {
 	case answer.Found():
 		return answer.ToModel(cell), nil
-	case answer.Error != "":
-		return model.Place{}, ErrNoPlace
+	case answer.Error != "", answer.Address != nil:
+		return model.Place{}, errs.ErrNoPlace
 	default:
 		return model.Place{}, fmt.Errorf("%w: the answer names no address", errs.ErrPlaceSource)
 	}

@@ -35,7 +35,7 @@ func (f *Finder) Zone(latitude float64, longitude float64) *time.Location {
 }
 
 // Fallback loads the zone of the name. An empty name, or a name that the zone
-// database lacks, answers the fixed zone of the longitude.
+// database lacks, answers the zone Etc/GMT of the longitude.
 func Fallback(name string, longitude float64) *time.Location {
 	if name != "" {
 		if location, err := time.LoadLocation(name); err == nil {
@@ -45,7 +45,17 @@ func Fallback(name string, longitude float64) *time.Location {
 
 	hours := int(math.Round(longitude / degreesPerHour))
 
-	return time.FixedZone(fmt.Sprintf("UTC%+d", hours), hours*secondsPerHour)
+	return time.FixedZone(etcName(hours), hours*secondsPerHour)
+}
+
+// etcName names the zone of the offset in the area Etc of the IANA database, whose
+// names invert the sign: 3 hours east of UTC is Etc/GMT-3.
+func etcName(hours int) string {
+	if hours == 0 {
+		return "Etc/GMT"
+	}
+
+	return fmt.Sprintf("Etc/GMT%+d", -hours)
 }
 
 // Day is the calendar day of a moment at a location, and the moment it ends.

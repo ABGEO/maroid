@@ -1,21 +1,14 @@
 package dto
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
+	"github.com/abgeo/maroid/plugins/pulse/errs"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 )
 
 const secondsPerHour = 3600
-
-var (
-	errNoDay          = errors.New("the answer holds no single day")
-	errMissingValue   = errors.New("the day misses a value")
-	errUnknownWMOCode = errors.New("the weather code is unknown")
-	errUnexpectedDate = errors.New("the answer holds another day")
-)
 
 // conditionOf maps a WMO weather code to its condition.
 //
@@ -65,11 +58,18 @@ type Daily struct {
 func (f Forecast) ToModel(cell model.Cell, date time.Time) (model.DayWeather, error) {
 	daily := f.Daily
 	if len(daily.Time) != 1 {
-		return model.DayWeather{}, errNoDay
+		return model.DayWeather{}, fmt.Errorf(
+			"%w: the answer holds no single day",
+			errs.ErrWeatherSource,
+		)
 	}
 
 	if daily.Time[0] != date.Format(time.DateOnly) {
-		return model.DayWeather{}, fmt.Errorf("%w: %s", errUnexpectedDate, daily.Time[0])
+		return model.DayWeather{}, fmt.Errorf(
+			"%w: the answer holds the day %s",
+			errs.ErrWeatherSource,
+			daily.Time[0],
+		)
 	}
 
 	values, err := single(
@@ -81,12 +81,16 @@ func (f Forecast) ToModel(cell model.Cell, date time.Time) (model.DayWeather, er
 	}
 
 	if len(daily.WeatherCode) != 1 || daily.WeatherCode[0] == nil {
-		return model.DayWeather{}, errMissingValue
+		return model.DayWeather{}, fmt.Errorf("%w: the day misses a value", errs.ErrWeatherSource)
 	}
 
 	condition, known := conditionOf(*daily.WeatherCode[0])
 	if !known {
-		return model.DayWeather{}, fmt.Errorf("%w: %d", errUnknownWMOCode, *daily.WeatherCode[0])
+		return model.DayWeather{}, fmt.Errorf(
+			"%w: the weather code %d is unknown",
+			errs.ErrWeatherSource,
+			*daily.WeatherCode[0],
+		)
 	}
 
 	return model.DayWeather{
@@ -108,7 +112,7 @@ func single(series ...[]*float64) ([]float64, error) {
 
 	for _, items := range series {
 		if len(items) != 1 || items[0] == nil {
-			return nil, errMissingValue
+			return nil, fmt.Errorf("%w: the day misses a value", errs.ErrWeatherSource)
 		}
 
 		values = append(values, *items[0])

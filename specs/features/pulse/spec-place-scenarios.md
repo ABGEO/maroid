@@ -4,7 +4,7 @@ title: The check-ins of a person, the scenarios of the place and the weather
 type: spec
 status: approved
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 approved_by: Temuri
 approved_on: 2026-11-28
 constrained_by: [TST]
@@ -136,7 +136,7 @@ status and the body.
 ### `PULSE-SC-066`
 
 **Verifies:** `PULSE-NFR-004`
-**Layer:** unit
+**Layer:** integration
 
 **Given** a limiter that records each wait, and 25 values in 25 cells.
 **When** `lookup` runs.
@@ -171,6 +171,23 @@ their links.
 **When** an `UPDATE` sets a `done` lookup to `pending`, and another changes a row of
 `places`. Then Beka reads `places`, `day_weathers`, and `location_lookups`.
 **Then** both updates fail with `check_violation`, and Beka reads no row.
+
+### `PULSE-SC-070`
+
+**Verifies:** `PULSE-NFR-004`
+**Layer:** unit
+
+**When** `job.NewPlaceLimiter` answers five reservations at one moment.
+**Then** they wait 0, 15, 30, 45, and 60 seconds: 4 requests in any minute.
+
+### `PULSE-SC-071`
+
+**Verifies:** `PULSE-FR-058`, `PULSE-FR-059`
+**Layer:** integration
+
+**Given** a lookup whose place another run recorded after this run listed it as due.
+**When** the place source fails for this run.
+**Then** the lookup keeps its place, the run answers no error, and logs no warning.
 
 ## Retired identifiers
 

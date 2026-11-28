@@ -9,8 +9,6 @@ import (
 	"slices"
 	"time"
 
-	"golang.org/x/time/rate"
-
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
 	"github.com/abgeo/maroid/libs/pluginconfig"
@@ -27,10 +25,6 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/widget"
 	"github.com/abgeo/maroid/plugins/pulse/zone"
 )
-
-// placeInterval spaces the place requests of the process. The usage policy of the
-// default place source allows a periodic script 4 requests a minute.
-const placeInterval = 15 * time.Second
 
 // Meta names the plugin. The hub reads it before it calls New.
 //
@@ -105,7 +99,7 @@ var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (p
 		Zones:    zones,
 		Places:   service.NewPlaceClient(pluginConfig.Place, Meta.Version),
 		Weathers: service.NewWeatherClient(pluginConfig.Weather),
-		Limiter:  rate.NewLimiter(rate.Every(placeInterval), 1),
+		Limiter:  job.NewPlaceLimiter(),
 		Now:      time.Now,
 	})
 

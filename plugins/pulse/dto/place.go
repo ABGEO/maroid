@@ -1,4 +1,3 @@
-// Package dto holds the shapes of the answers of the place and the weather sources.
 package dto
 
 import (
@@ -29,28 +28,42 @@ type Address struct {
 	CountryCode  string `json:"country_code"`
 }
 
-// Found reports whether the answer names a place.
+// Found reports whether the answer names a place: an address with a city, a region,
+// or a country.
 func (r Reverse) Found() bool {
-	return r.Address != nil
+	address := r.Address
+
+	return address != nil &&
+		(address.city() != nil || address.region() != nil || address.country() != nil)
 }
 
 // ToModel converts the address to the place of the cell.
 func (r Reverse) ToModel(cell model.Cell) model.Place {
 	address := r.Address
-	if address == nil {
+	if !r.Found() {
 		return model.Place{Cell: cell}
 	}
 
 	return model.Place{
-		Cell:  cell,
-		Found: true,
-		City: first(
-			address.City, address.Town, address.Village, address.Hamlet, address.Municipality,
-		),
-		Region:      first(address.State, address.Region, address.Province, address.County),
-		Country:     first(address.Country),
+		Cell:        cell,
+		Found:       true,
+		City:        address.city(),
+		Region:      address.region(),
+		Country:     address.country(),
 		CountryCode: first(strings.ToUpper(address.CountryCode)),
 	}
+}
+
+func (a *Address) city() *string {
+	return first(a.City, a.Town, a.Village, a.Hamlet, a.Municipality)
+}
+
+func (a *Address) region() *string {
+	return first(a.State, a.Region, a.Province, a.County)
+}
+
+func (a *Address) country() *string {
+	return first(a.Country)
 }
 
 func first(values ...string) *string {

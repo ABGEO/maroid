@@ -177,7 +177,17 @@ func TestAnAnswerWithNoAddressIsNoPlace(t *testing.T) {
 	_, address := serve(t, http.StatusOK, `{"error":"Unable to geocode"}`)
 
 	_, err := placeClient(address).Reverse(t.Context(), model.Cell{Latitude: 42.5, Longitude: 34})
-	require.ErrorIs(t, err, service.ErrNoPlace)
+	require.ErrorIs(t, err, errs.ErrNoPlace)
+}
+
+// PULSE-SC-056: An address that names no city, no region, and no country is no place.
+func TestAnAddressWithNoPartIsNoPlace(t *testing.T) {
+	t.Parallel()
+
+	_, address := serve(t, http.StatusOK, `{"address":{"road":"Rustaveli Avenue"}}`)
+
+	_, err := placeClient(address).Reverse(t.Context(), vake)
+	require.ErrorIs(t, err, errs.ErrNoPlace)
 }
 
 // PULSE-SC-055: A place with no city keeps the region, and a village is the city.

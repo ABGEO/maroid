@@ -23,8 +23,10 @@ func TestTheFinderNamesTheZoneOfALocation(t *testing.T) {
 	assert.Equal(t, "Europe/Berlin", finder.Zone(52.5200, 13.4050).String())
 
 	moment := time.Date(2026, time.November, 24, 12, 0, 0, 0, time.UTC)
-	_, offset := moment.In(finder.Zone(0, -30)).Zone()
+	atlantic := finder.Zone(0, -30)
+	_, offset := moment.In(atlantic).Zone()
 	assert.Equal(t, -2*60*60, offset)
+	assert.Equal(t, "Etc/GMT+2", atlantic.String())
 }
 
 // PULSE-SC-057: A value of 22:00 Tbilisi on 24 November in New York has the local day
@@ -46,7 +48,7 @@ func TestTheLocalDayIsTheDayAtTheLocation(t *testing.T) {
 }
 
 // PULSE-SC-057: A zone name that the finder answers and the zone database lacks falls
-// back to the fixed zone of the longitude.
+// back to the zone of the longitude, under its IANA name.
 func TestAnUnknownZoneFallsBackToTheLongitude(t *testing.T) {
 	t.Parallel()
 
@@ -55,4 +57,7 @@ func TestAnUnknownZoneFallsBackToTheLongitude(t *testing.T) {
 	_, offset := moment.In(location).Zone()
 
 	assert.Equal(t, 3*60*60, offset)
+	assert.Equal(t, "Etc/GMT-3", location.String())
+	assert.Equal(t, "Etc/GMT+2", zone.Fallback("Mars/Olympus", -30).String())
+	assert.Equal(t, "Etc/GMT", zone.Fallback("", 0).String())
 }

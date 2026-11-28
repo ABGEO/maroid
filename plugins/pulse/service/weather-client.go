@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"resty.dev/v3"
@@ -17,11 +16,8 @@ import (
 
 // dailyValues names the values of a day weather. The units are the defaults of the
 // source: °C, mm, cm, seconds, and km/h.
-var dailyValues = strings.Join([]string{ //nolint:gochecknoglobals // a fixed list.
-	"temperature_2m_max", "temperature_2m_min", "temperature_2m_mean",
-	"precipitation_sum", "snowfall_sum", "sunshine_duration", "wind_speed_10m_max",
-	"weather_code",
-}, ",")
+const dailyValues = "temperature_2m_max,temperature_2m_min,temperature_2m_mean," +
+	"precipitation_sum,snowfall_sum,sunshine_duration,wind_speed_10m_max,weather_code"
 
 // WeatherSource gives the weather of one past local day in a cell.
 type WeatherSource interface {
@@ -79,7 +75,7 @@ func (c *WeatherClient) Day(
 
 	weather, err := answer.ToModel(cell, date)
 	if err != nil {
-		return model.DayWeather{}, fmt.Errorf("%w: %w", errs.ErrWeatherSource, err)
+		return model.DayWeather{}, fmt.Errorf("reading the weather of %s: %w", day, err)
 	}
 
 	return weather, nil

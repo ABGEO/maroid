@@ -13,7 +13,6 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/errs"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 	"github.com/abgeo/maroid/plugins/pulse/pulsetest"
-	"github.com/abgeo/maroid/plugins/pulse/service"
 )
 
 const (
@@ -99,7 +98,7 @@ func TestACellWithNoPlaceIsAskedOnce(t *testing.T) {
 	pulse := pulsetest.New(t)
 	pulse.TurnOn(t, nina)
 	pulse.Places.Answer = func(model.Cell) (model.Place, error) {
-		return model.Place{}, service.ErrNoPlace
+		return model.Place{}, errs.ErrNoPlace
 	}
 	value := pulse.AddLocation(t, pulsetest.At(24, 22, 0), 42.50, 34.00)
 
@@ -300,4 +299,32 @@ func TestOneCellCostsOneRequestForEachDay(t *testing.T) {
 		nina,
 		"SELECT count(*) FROM location_lookups WHERE place_state <> 'done' OR weather_state <> 'done'",
 	))
+}
+
+// PULSE-SC-071: A failure that finds its place recorded by another run changes
+// nothing, fails no run, and logs no warning.
+func TestAFailureAfterAnotherRunRecordedThePlaceChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	pulse := pulsetest.New(t)
+	pulse.TurnOn(t, nina)
+	value := pulse.AddLocation(t, pulsetest.At(24, 22, 0), vakeLat, vakeLng)
+
+	pulse.Places.Answer = func(model.Cell) (model.Place, error) {
+		pulsetest.Exec(t, pulse.DB, nina, `
+			WITH place AS (
+				INSERT INTO places (cell_lat, cell_lng, found, city, country, country_code)
+				VALUES (41.72, 44.83, true, 'Tbilisi', 'Georgia', 'GE') RETURNING id
+			)
+			UPDATE location_lookups SET place_state = 'done', place_id = (SELECT id FROM place)`)
+
+		return model.Place{}, fmt.Errorf("%w: [503] busy", errs.ErrPlaceSource)
+	}
+
+	pulse.LookupAt(t, nina, pulsetest.At(25, 0, 5))
+
+	row := recordOf(t, pulse, value)
+	assert.Equal(t, model.LookupDone, row.PlaceState)
+	assert.Equal(t, new("Tbilisi"), row.City)
+	assert.Empty(t, pulse.Logs.String())
 }

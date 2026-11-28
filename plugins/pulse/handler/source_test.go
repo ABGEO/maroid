@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
+	"github.com/abgeo/maroid/plugins/pulse/errs"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 	"github.com/abgeo/maroid/plugins/pulse/pulsetest"
 	"github.com/abgeo/maroid/plugins/pulse/round"
-	"github.com/abgeo/maroid/plugins/pulse/service"
 )
 
 type placeBody struct {
@@ -134,7 +134,7 @@ func TestALocationValueCarriesItsPlaceAndWeather(t *testing.T) {
 		app.locatedValues(t, question)[answered])
 
 	app.Places.Answer = func(model.Cell) (model.Place, error) {
-		return model.Place{}, service.ErrNoPlace
+		return model.Place{}, errs.ErrNoPlace
 	}
 	sea := app.AddLocation(t, pulsetest.At(24, 21, 0), 42.50, 34.00)
 

@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"github.com/jmoiron/sqlx"
+	"golang.org/x/time/rate"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
+	"github.com/abgeo/maroid/plugins/pulse/errs"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 	"github.com/abgeo/maroid/plugins/pulse/repository"
 	"github.com/abgeo/maroid/plugins/pulse/service"
@@ -68,10 +70,22 @@ type LookupDeps struct {
 	Now     func() time.Time
 }
 
+// placeInterval spaces the place requests of the process. The usage policy of the
+// default place source allows a periodic script 4 requests a minute.
+const placeInterval = 15 * time.Second
+
+// NewPlaceLimiter builds the limiter that every place request of the process waits on.
+func NewPlaceLimiter() *rate.Limiter {
+	return rate.NewLimiter(rate.Every(placeInterval), 1)
+}
+
 // NewLookup creates a Lookup.
 func NewLookup(deps LookupDeps) *Lookup {
 	return &Lookup{
-		logger:   deps.Logger,
+		logger: deps.Logger.With(
+			slog.String("component", "worker"),
+			slog.String("worker", LookupID),
+		),
 		db:       deps.DB,
 		zones:    deps.Zones,
 		places:   deps.Places,
@@ -220,7 +234,7 @@ func (l *Lookup) lookUpPlace(ctx context.Context, lookup model.Lookup, now time.
 	}
 
 	place, err := l.places.Reverse(ctx, lookup.Cell)
-	if errors.Is(err, service.ErrNoPlace) {
+	if errors.Is(err, errs.ErrNoPlace) {
 		place, err = model.Place{Cell: lookup.Cell}, nil
 	}
 
@@ -361,7 +375,7 @@ func (l *Lookup) listDue(
 }
 
 // fail records the failed lookup and logs it. The log names no coordinate and no
-// place.
+// place. A lookup that another run settled meanwhile keeps its state, with no log.
 func (l *Lookup) fail(
 	ctx context.Context,
 	lookup model.Lookup,
@@ -369,31 +383,9 @@ func (l *Lookup) fail(
 	now time.Time,
 	cause error,
 ) error {
-	var failed *model.Lookup
-
-	err := l.db.WithTx(ctx, func(tx *sqlx.Tx) error {
-		var txErr error
-
-		lookups := repository.NewLookup(tx)
-		if source == sourcePlace {
-			failed, txErr = lookups.FailPlace(ctx, lookup.ID, now)
-		} else {
-			failed, txErr = lookups.FailWeather(ctx, lookup.ID, now)
-		}
-
-		if txErr != nil {
-			return fmt.Errorf("storing the failure: %w", txErr)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf(
-			"recording the failed %s of the value %s: %w",
-			source,
-			lookup.ValueID,
-			err,
-		)
+	failed, err := l.storeFailure(ctx, lookup, source, now)
+	if err != nil || failed == nil {
+		return err
 	}
 
 	state, failures := failed.PlaceState, failed.PlaceFailures
@@ -406,7 +398,7 @@ func (l *Lookup) fail(
 		slog.String("value_id", lookup.ValueID),
 		slog.String("source", source),
 		slog.Int("failures", failures),
-		slog.String("reason", cause.Error()),
+		slog.Any("error", cause),
 	}
 
 	if state == model.LookupUnknown {
@@ -418,4 +410,48 @@ func (l *Lookup) fail(
 	l.logger.WarnContext(ctx, "a lookup failed and retries later", attrs...)
 
 	return nil
+}
+
+// storeFailure records the failure, and answers nil when the lookup is no longer
+// pending.
+func (l *Lookup) storeFailure(
+	ctx context.Context,
+	lookup model.Lookup,
+	source string,
+	now time.Time,
+) (*model.Lookup, error) {
+	var failed *model.Lookup
+
+	err := l.db.WithTx(ctx, func(tx *sqlx.Tx) error {
+		var txErr error
+
+		lookups := repository.NewLookup(tx)
+		if source == sourcePlace {
+			failed, txErr = lookups.FailPlace(ctx, lookup.ID, now)
+		} else {
+			failed, txErr = lookups.FailWeather(ctx, lookup.ID, now)
+		}
+
+		if errors.Is(txErr, sql.ErrNoRows) {
+			failed = nil
+
+			return nil
+		}
+
+		if txErr != nil {
+			return fmt.Errorf("storing the failure: %w", txErr)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf(
+			"recording the failed %s of the value %s: %w",
+			source,
+			lookup.ValueID,
+			err,
+		)
+	}
+
+	return failed, nil
 }

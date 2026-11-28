@@ -4,7 +4,7 @@ title: The check-ins of a person, the place and the weather of a location
 type: spec
 status: approved
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 approved_by: Temuri
 approved_on: 2026-11-28
 constrained_by: [EXT, CFG, OWN, JOB, DAT, LOG, UI, RES]
@@ -28,7 +28,7 @@ tables, the two clients, the change of the value on the wire, and the deck.
 | `PULSE-FR-055`                   | Run step 2, `PULSE-DD-025`, `PULSE-SC-058`                                                |
 | `PULSE-FR-056`                   | Run step 2, `PULSE-DD-025`, `PULSE-SC-059`                                                |
 | `PULSE-FR-057`                   | Run step 2, `PULSE-SC-060`                                                                |
-| `PULSE-FR-058`, `PULSE-FR-059`   | Run steps 3 and 4, `PULSE-DD-029`, `PULSE-SC-061`                                         |
+| `PULSE-FR-058`, `PULSE-FR-059`   | Run steps 3 and 4, `PULSE-DD-029`, `PULSE-SC-061`, `PULSE-SC-071`                         |
 | `PULSE-FR-060`                   | Two states on one lookup, `PULSE-DD-029`, `PULSE-SC-061`                                  |
 | `PULSE-FR-061`                   | Section 4.5, `PULSE-SC-061`                                                               |
 | `PULSE-FR-062`                   | Run step 1, `PULSE-SC-062`                                                                |
@@ -37,7 +37,7 @@ tables, the two clients, the change of the value on the wire, and the deck.
 | `PULSE-FR-067`                   | Section 4.3 configuration, `PULSE-SC-064`                                                 |
 | `PULSE-FR-068`                   | `placeUserAgent`, `PULSE-SC-065`                                                          |
 | `PULSE-NFR-003`                  | `PULSE-DD-025`, `PULSE-SC-055`                                                            |
-| `PULSE-NFR-004`                  | `PULSE-DD-030`, `PULSE-SC-066`                                                            |
+| `PULSE-NFR-004`                  | `PULSE-DD-030`, `PULSE-SC-066`, `PULSE-SC-070`                                            |
 | `PULSE-NFR-005`                  | `PULSE-DD-027`, `PULSE-SC-067`                                                            |
 | `PULSE-NFR-006`                  | `zone.Finder`, `PULSE-DD-028`, `PULSE-SC-057`                                             |
 | `PULSE-NFR-007`                  | Run steps 1 and 2, `PULSE-SC-062`                                                         |
@@ -74,30 +74,32 @@ tables, the two clients, the change of the value on the wire, and the deck.
 
 Every path is under `plugins/pulse/`.
 
-| Path                                  | Change | Holds                                                                                                                              |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `config/config.go`                    | create | `Config`, `PlaceConfig`, `WeatherConfig`, with the keys of section 4.3                                                             |
-| `db/migrations/20261129100000_*`      | create | The three tables, the two triggers, `question_values_location_idx`, and `question_values_user_id_key`                              |
-| `model/place.go`                      | create | `Place`, `DayWeather`, `Lookup`, `Cell`, the states, and the conditions                                                            |
-| `model/value.go`                      | change | `Value` embeds `Located`, the joined columns of its lookup, place, and day weather                                                 |
-| `repository/lookup.go`                | create | `Lookup.ListUnadopted`, `Insert`, `ListDuePlaces`, `ListDueWeathers`, `SetPlace`, `SetWeather`, `FailPlace`, `FailWeather`         |
-| `repository/place.go`                 | create | `Place.GetByCell`, `Place.Insert`, `DayWeather.GetByCellDay`, `DayWeather.Insert`                                                  |
-| `repository/value.go`                 | change | `valueColumns` and the `FROM` of `List`, `Latest`, `ListOfPrompts` join the lookup, the place, the weather                         |
-| `zone/finder.go`                      | create | `Finder`, over `tzf.NewEmbeddedFinder()`, with `Zone(lat, lng float64) *time.Location`                                             |
-| `service/place-client.go`             | create | `PlaceSource`, `PlaceClient`, `ErrNoPlace`                                                                                         |
-| `service/weather-client.go`           | create | `WeatherSource`, `WeatherClient`                                                                                                   |
-| `dto/place.go`, `dto/weather.go`      | create | The answers of the two sources, and their conversion                                                                               |
-| `errs/errs.go`                        | change | `ErrPlaceSource`, `ErrWeatherSource`                                                                                               |
-| `job/lookup.go`                       | create | `Lookup`, the `pluginapi.CronJob` of section 4.4                                                                                   |
-| `handler/value.go`                    | change | `valueResponse` gains `place` and `weather`                                                                                        |
-| `handler/source.go`                   | create | `GET /sources`                                                                                                                     |
-| `main.go`                             | change | `New` decodes the configuration, builds the finder, the clients, and the limiter, and adds the job. `Meta.Version` becomes `0.2.0` |
-| `ui/src/api/`                         | change | `Place`, `DayWeather`, `Sources`, and `getSources`                                                                                 |
-| `ui/src/lib/text.ts`                  | change | `placeText(value)`, `weatherText(value)`                                                                                           |
-| `ui/src/lib/Sources.svelte`           | create | The attribution line of `PULSE-FR-066`                                                                                             |
-| `ui/src/pages/data/Data.svelte`       | change | The place and the weather on each location row, and `Sources` under the list                                                       |
-| `ui/src/pages/history/History.svelte` | change | The same, on a location question of a round                                                                                        |
-| `go.mod`                              | change | `libs/pluginconfig`, `resty.dev/v3`, `github.com/ringsaturn/tzf/v2 v2.3.0`, `golang.org/x/time`                                    |
+| Path                                         | Change | Holds                                                                                                                              |
+| -------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `config/config.go`                           | create | `Config`, `PlaceConfig`, `WeatherConfig`, with the keys of section 4.3                                                             |
+| `db/migrations/20261129100000_*`             | create | The three tables, the two triggers, `question_values_location_idx`, and `question_values_user_id_key`                              |
+| `model/place.go`                             | create | `Place`, `DayWeather`, `Lookup`, `Cell`, the states, and the conditions                                                            |
+| `model/value.go`                             | change | `Value` embeds `Located`, the joined columns of its lookup, place, and day weather                                                 |
+| `repository/lookup.go`                       | create | `Lookup.ListUnadopted`, `Insert`, `ListDuePlaces`, `ListDueWeathers`, `SetPlace`, `SetWeather`, `FailPlace`, `FailWeather`         |
+| `repository/place.go`                        | create | `Place.GetByCell`, `Place.Insert`                                                                                                  |
+| `repository/day_weather.go`                  | create | `DayWeather.GetByCellDay`, `DayWeather.Insert`                                                                                     |
+| `repository/value.go`                        | change | `valueColumns` and the `FROM` of `List`, `Latest`, `ListOfPrompts` join the lookup, the place, the weather                         |
+| `zone/finder.go`                             | create | `Finder`, over `tzf.NewEmbeddedFinder()`, with `Zone(lat, lng float64) *time.Location`                                             |
+| `service/place-client.go`                    | create | `PlaceSource`, `PlaceClient`                                                                                                       |
+| `service/weather-client.go`                  | create | `WeatherSource`, `WeatherClient`                                                                                                   |
+| `dto/place.go`, `dto/weather.go`             | create | The answers of the two sources, and their conversion                                                                               |
+| `errs/errs.go`                               | change | `ErrPlaceSource`, `ErrWeatherSource`, `ErrNoPlace`                                                                                 |
+| `service/doc.go`, `dto/doc.go`, `job/doc.go` | create | The package comments (`PKG-003`). `job/tick.go` loses its own                                                                      |
+| `job/lookup.go`                              | create | `Lookup`, the `pluginapi.CronJob` of section 4.4, and `NewPlaceLimiter`                                                            |
+| `handler/value.go`                           | change | `valueResponse` gains `place` and `weather`                                                                                        |
+| `handler/source.go`                          | create | `GET /sources`                                                                                                                     |
+| `main.go`                                    | change | `New` decodes the configuration, builds the finder, the clients, and the limiter, and adds the job. `Meta.Version` becomes `0.2.0` |
+| `ui/src/api/`                                | change | `Place`, `DayWeather`, `Sources`, and `getSources`                                                                                 |
+| `ui/src/lib/text.ts`                         | change | `placeText(value)`, `weatherText(value)`                                                                                           |
+| `ui/src/lib/Sources.svelte`                  | create | The attribution line of `PULSE-FR-066`, or an error with a retry when `GET /sources` fails                                         |
+| `ui/src/pages/data/Data.svelte`              | change | The place and the weather on each location row, and `Sources` under the list                                                       |
+| `ui/src/pages/history/History.svelte`        | change | The same, on a location question of a round                                                                                        |
+| `go.mod`                                     | change | `libs/pluginconfig`, `resty.dev/v3`, `github.com/ringsaturn/tzf/v2 v2.3.0`, `golang.org/x/time`                                    |
 
 `spec.md` section 4.2 no longer holds: pulse reads the configuration of section 4.3.
 
@@ -249,7 +251,7 @@ CREATE INDEX question_values_location_idx ON question_values (user_id, occurred_
    `place_state = 'pending' AND place_next_at <= now`, oldest first. For each row:
    - `Place.GetByCell(cell)` holds a place: `SetPlace(row, place)`. No request.
    - Otherwise `limiter.Wait(ctx)`, then `PlaceSource.Reverse(ctx, cell)`. A place:
-     `Place.Insert` with `found` true, then `SetPlace`. `ErrNoPlace`: insert with
+     `Place.Insert` with `found` true, then `SetPlace`. `errs.ErrNoPlace`: insert with
      `found` false, then `SetPlace` (`PULSE-FR-052`). An error: `FailPlace(row, now)`.
 4. **Day weathers.** `Lookup.ListDueWeathers(ctx, now, 100)`, as step 3, with
    `DayWeather.GetByCellDay(cell, local_date)` and
@@ -287,7 +289,8 @@ sequenceDiagram
 `format=jsonv2`, `zoom=10`, `layer=address`, `addressdetails=1`, and the headers
 `Accept: application/json`, `Accept-Language: en`, and
 `User-Agent: Maroid/<Meta.Version> (pulse place lookup)` (`placeUserAgent`, `PULSE-FR-068`).
-A 200 with the member `error` and no `address` answers `ErrNoPlace`. `PULSE-DD-031`
+A 200 with the member `error` and no `address`, or with an `address` that names no
+part of `PULSE-DD-031`, answers `errs.ErrNoPlace`. `PULSE-DD-031`
 gives the fields.
 
 **The weather client.** `GET {base_url}/v1/forecast` with `latitude` and
@@ -322,18 +325,23 @@ the two attributions of `GET /sources`, each a link to its URL (`PULSE-FR-066`).
 
 ### 4.5 Errors
 
-| Condition                                                 | Behavior                                        |
-| --------------------------------------------------------- | ----------------------------------------------- |
-| A source answers a status that is not 200                 | `FailPlace` or `FailWeather`, and a warning     |
-| A request times out, or the network fails                 | The same                                        |
-| A body that does not decode, a `null`, or an unknown code | The same                                        |
-| The place source answers `error` with no `address`        | `found` false. No failure                       |
-| A lookup turns `unknown`                                  | A warning that names the 7 days                 |
-| A read or a write of the database fails                   | The run answers the error (`JOB-007`)           |
-| `finder.Zone` finds no zone                               | The fixed zone of the longitude, `PULSE-DD-028` |
+| Condition                                                 | Behavior                                            |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| A source answers a status that is not 200                 | `FailPlace` or `FailWeather`, and a warning         |
+| A request times out, or the network fails                 | The same                                            |
+| A body that does not decode, a `null`, or an unknown code | The same                                            |
+| The place source answers `error` with no `address`        | `found` false. No failure                           |
+| A lookup turns `unknown`                                  | A warning that names the 7 days                     |
+| A read or a write of the database fails                   | The run answers the error (`JOB-007`)               |
+| `finder.Zone` finds no zone                               | The `Etc/GMT` zone of the longitude, `PULSE-DD-028` |
 
-A warning names the user, the value, the source, the count of failures, and the
-reason. It never carries a coordinate or a place (`PULSE-FR-061`).
+A warning names the user, the value, the source, and the count of failures, and
+carries the reason as the attribute `error` (`LOG-005`). The logger carries
+`component` `worker` and `worker` `lookup`, as the cron worker of the hub does
+(`LOG-003`). A warning never carries a coordinate or a place (`PULSE-FR-061`).
+
+A failure that finds its lookup no longer pending, because another run settled it,
+changes nothing and logs nothing.
 
 ## 5. Design decisions
 
@@ -380,7 +388,9 @@ cache that persons share: a shared table that reveals where another person was.
 **Decision:** `zone.Finder` wraps `tzf.NewEmbeddedFinder()` of
 `github.com/ringsaturn/tzf/v2` v2.3.0, built once in `New`.
 `GetTimezoneName(lng, lat)` takes the longitude first. An empty name, or a name that
-`time.LoadLocation` refuses, answers `time.FixedZone` of `round(lng / 15)` hours.
+`time.LoadLocation` refuses, answers the zone `Etc/GMT` of `round(lng / 15)` hours,
+whose name inverts the sign: 3 hours east of UTC is `Etc/GMT-3`. The name stays an
+IANA name, as `DAT-010` asks for the column `zone`.
 **Rationale:** The embedded finder adds about 4 MB of read-only data and about 30 KB
 of heap. A run calls it a few times an hour, so its speed does not matter. The code
 is MIT, the data ODbL.
@@ -403,7 +413,7 @@ failure.
 **Realizes:** `PULSE-NFR-004`
 **Decision:** One `rate.Limiter` of `golang.org/x/time/rate` with
 `rate.Every(15 * time.Second)` and a burst of 1 serves every place request of the
-process. A run sends at most 20 place requests.
+process. `job.NewPlaceLimiter` builds it, and `New` builds one. A run sends at most 20 place requests.
 **Rationale:** The policy allows 4 requests a minute to a periodic script. 20
 requests wait at most 5 minutes, so a run ends before the next hour. A cell already
 known costs no wait.

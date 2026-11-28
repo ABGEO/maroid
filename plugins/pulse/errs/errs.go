@@ -90,4 +90,6 @@ var (
 	// ErrWeatherSource is returned when the weather source gives no day weather that
 	// pulse reads.
 	ErrWeatherSource = errors.New("weather: the weather source failed")
+	// ErrNoPlace is returned when the place source finds no place at the cell.
+	ErrNoPlace = errors.New("place: the place source names no place")
 )

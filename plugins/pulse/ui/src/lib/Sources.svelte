@@ -4,9 +4,13 @@
 	let { api }: { api: PulseApi } = $props();
 
 	let sources = $state<Sources | null>(null);
+	let failed = $state(false);
+	let attempt = $state(0);
 
 	$effect(() => {
+		void attempt;
 		let current = true;
+		failed = false;
 
 		api.sources
 			.get()
@@ -16,7 +20,9 @@
 				}
 			})
 			.catch(() => {
-				sources = null;
+				if (current) {
+					failed = true;
+				}
 			});
 
 		return () => {
@@ -35,4 +41,9 @@
 			{sources.weather.attribution}
 		</a>.
 	</p>
+{:else if failed}
+	<div role="alert" class="alert alert-error alert-soft mt-4">
+		<span>Failed to load the sources of the place and the weather.</span>
+		<button type="button" class="btn btn-sm" onclick={() => attempt++}>Retry</button>
+	</div>
 {/if}
