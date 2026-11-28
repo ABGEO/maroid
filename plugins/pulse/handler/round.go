@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-chi/render"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
@@ -19,6 +20,7 @@ import (
 
 const (
 	pathRounds = "/rounds"
+	pathRound  = "/rounds/{id}"
 
 	paramCheckinID = "checkin_id"
 	paramState     = "state"
@@ -42,6 +44,12 @@ func (h *RoundHandler) Routes() []pluginapi.Route {
 			Method:     http.MethodGet,
 			Pattern:    pathRounds,
 			Handler:    h.List,
+			Permission: permission.CheckinsUse,
+		},
+		{
+			Method:     http.MethodGet,
+			Pattern:    pathRound,
+			Handler:    h.Get,
 			Permission: permission.CheckinsUse,
 		},
 	}
@@ -71,6 +79,40 @@ func (h *RoundHandler) List(w http.ResponseWriter, r *http.Request) {
 		func(row model.Round) string { return row.ID },
 		presentRounds,
 	)
+}
+
+// Get handles GET /rounds/{id}: one round, as an item of the list.
+func (h *RoundHandler) Get(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+
+	var items []roundResponse
+
+	err := inTx(
+		r.Context(),
+		h.db,
+		"reading the round",
+		func(ctx context.Context, tx *sqlx.Tx) error {
+			row, txErr := repository.NewRound(tx).GetByID(ctx, id)
+			if txErr != nil {
+				return fmt.Errorf("reading the round %s: %w", id, txErr)
+			}
+
+			items, txErr = presentRounds(ctx, tx, []model.Round{*row})
+
+			return txErr
+		},
+	)
+	if err != nil {
+		failRead(w, r, h.logger, "failed to read the round", err)
+
+		return
+	}
+
+	render.Status(r, http.StatusOK)
+	render.JSON(w, r, items[0])
 }
 
 func readRoundFilter(
@@ -150,7 +192,7 @@ func presentRounds(ctx context.Context, tx *sqlx.Tx, rows []model.Round) ([]roun
 			ID:           row.ID,
 			CheckinID:    row.CheckinID,
 			CheckinName:  row.CheckinName,
-			OccurrenceAt: row.OccurrenceAt,
+			OccurrenceAt: row.OccurrenceAt.UTC(),
 			State:        row.State,
 			Questions:    []roundQuestionResponse{},
 		}

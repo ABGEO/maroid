@@ -73,7 +73,8 @@ function createRoundsApi(api: ApiClient) {
 						params: Object.fromEntries(
 							Object.entries(filter).filter(([, value]) => value !== undefined)
 						)
-					})
+					}),
+		get: (id: string) => api.get<Round>(`/rounds/${id}`)
 	};
 }
 

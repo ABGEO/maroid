@@ -579,16 +579,81 @@ paths:
         "404":
           $ref: "../../api/components.yaml#/components/responses/NotFound"
 
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/locations:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: listLocations
+      summary: List every location value of the acting user over a range of local days.
+      description: >
+        Realizes `PULSE-FR-069` to `PULSE-FR-072`. One list, sorted by `occurred_at`,
+        newest first, then by `id`. The range holds at most 366 days and at most
+        10,000 values. `PULSE-DD-036`. The answer holds the values of the acting user
+        alone. The permission is `checkins.use`.
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: The location values of the range.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationList"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../../api/components.yaml#/components/responses/Invalid"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/rounds/{id}:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getRound
+      summary: Read one round of the acting user, with its questions.
+      description: >
+        Realizes `PULSE-FR-079`. The round reads as an item of `listRounds`.
+        `PULSE-DD-038`. The permission is `checkins.use`.
+      responses:
+        "200":
+          description: The round.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Round"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
   /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/sources:
     parameters:
       - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
       - $ref: "../../api/components.yaml#/components/parameters/FlowId"
     get:
       operationId: getSources
-      summary: Read the attribution of the place source and of the weather source.
+      summary: Read the tile source, the place source, and the weather source.
       description: >
-        Realizes `PULSE-FR-066`. The values come from the configuration of the
-        installation. `PULSE-DD-033`. The permission is `checkins.use`.
+        Realizes `PULSE-FR-066`, `PULSE-FR-080`, and `PULSE-FR-081`. The values come
+        from the configuration of the installation. `PULSE-DD-033`, `PULSE-DD-035`.
+        The permission is `checkins.use`.
       responses:
         "200":
           description: The two sources.
@@ -1036,14 +1101,79 @@ components:
           type: string
           format: uri
 
+    MapSource:
+      type: object
+      required: [attribution, url, tile_url, max_zoom]
+      properties:
+        attribution:
+          type: string
+          examples: ["© OpenStreetMap contributors"]
+        url:
+          type: string
+          format: uri
+        tile_url:
+          type: string
+          description: The address of a tile, with the placeholders `{z}`, `{x}`, and `{y}`.
+          examples: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"]
+        max_zoom:
+          type: integer
+          minimum: 1
+          maximum: 22
+
     Sources:
       type: object
-      required: [place, weather]
+      required: [map, place, weather]
       properties:
+        map:
+          $ref: "#/components/schemas/MapSource"
         place:
           $ref: "#/components/schemas/Source"
         weather:
           $ref: "#/components/schemas/Source"
+
+    Location:
+      type: object
+      description: >
+        One location value, as `Value` gives it, with its round. `PULSE-FR-077`.
+      required: [id, occurred_at, source, latitude, longitude, place, weather]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        source:
+          type: string
+          description: The layer of the value. `PULSE-FR-074`.
+          examples: [telegram]
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        place:
+          $ref: "#/components/schemas/Place"
+        weather:
+          $ref: "#/components/schemas/DayWeather"
+        round_id:
+          type: string
+          format: uuid
+          description: Absent for a value of no round. `PULSE-FR-079`.
+        checkin_name:
+          type: string
+          description: The name of the check-in when the round fired. Absent with `round_id`.
+
+    LocationList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: "#/components/schemas/Location"
 
     Day:
       type: object

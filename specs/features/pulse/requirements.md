@@ -12,7 +12,7 @@ constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
 
 # Requirements: The check-ins of a person
 
-The statements divide into five files:
+The statements divide into six files:
 
 | File                                                 | Holds                                                     |
 | ---------------------------------------------------- | --------------------------------------------------------- |
@@ -21,6 +21,7 @@ The statements divide into five files:
 | [`requirements-catalog.md`](requirements-catalog.md) | The questions, the check-ins, the defaults, and the data  |
 | [`requirements-widget.md`](requirements-widget.md)   | The widget of today on the home page                      |
 | [`requirements-place.md`](requirements-place.md)     | The place and the day weather of a location value         |
+| [`requirements-map.md`](requirements-map.md)         | The map of the location values                            |
 
 ## 1. Problem
 

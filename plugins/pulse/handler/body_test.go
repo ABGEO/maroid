@@ -34,8 +34,8 @@ func TestABodyOverTheLimitAnswers413(t *testing.T) {
 
 	for _, write := range []struct{ method, target string }{
 		{http.MethodPut, "/settings"},
-		{http.MethodPost, "/questions"},
-		{http.MethodPost, "/checkins"},
+		{http.MethodPost, targetQuestions},
+		{http.MethodPost, targetCheckins},
 	} {
 		recorder := app.as(t, write.method, write.target, body)
 

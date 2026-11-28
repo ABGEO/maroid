@@ -164,6 +164,7 @@ func (p *PulsePlugin) Routes() ([]pluginapi.Route, error) {
 		handler.NewRoundHandler(p.logger, p.db).Routes(),
 		handler.NewCheckinHandler(p.logger, p.db, p.now).Routes(),
 		handler.NewSourceHandler(p.config).Routes(),
+		handler.NewLocationHandler(p.logger, p.db).Routes(),
 	), nil
 }
 

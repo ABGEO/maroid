@@ -20,6 +20,12 @@ func TestAnEmptyConfigurationHoldsTheDefaults(t *testing.T) {
 	require.NoError(t, pluginconfig.DecodeAndValidateConfig(map[string]any{}, &cfg))
 
 	assert.Equal(t, config.Config{
+		Map: config.MapConfig{
+			TileURL:        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+			Attribution:    "© OpenStreetMap contributors",
+			AttributionURL: "https://www.openstreetmap.org/copyright",
+			MaxZoom:        19,
+		},
 		Place: config.PlaceConfig{
 			BaseURL:        "https://nominatim.openstreetmap.org",
 			Attribution:    "© OpenStreetMap contributors",
@@ -45,4 +51,21 @@ func TestAnAddressThatIsNoURLIsRefused(t *testing.T) {
 		map[string]any{"place": map[string]any{"base_url": "x"}}, &cfg)
 
 	assert.ErrorContains(t, err, "BaseURL")
+}
+
+// PULSE-SC-077: A tile address without {y}, or a closest zoom of 23, is refused, and
+// the error names the key.
+func TestAWrongTileSourceIsRefused(t *testing.T) {
+	t.Parallel()
+
+	var cfg config.Config
+
+	err := pluginconfig.DecodeAndValidateConfig(map[string]any{
+		"map": map[string]any{"tile_url": "https://tiles.example.com/{z}/{x}.png"},
+	}, &cfg)
+	require.ErrorContains(t, err, "TileURL")
+
+	err = pluginconfig.DecodeAndValidateConfig(
+		map[string]any{"map": map[string]any{"max_zoom": 23}}, &cfg)
+	require.ErrorContains(t, err, "MaxZoom")
 }

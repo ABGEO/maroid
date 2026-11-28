@@ -182,8 +182,8 @@ func newCheckinBody(checkin *model.Checkin) checkinBody {
 		Weekdays:    append([]int{}, checkin.Weekdays...),
 		Enabled:     checkin.Enabled,
 		QuestionIDs: append([]string{}, checkin.QuestionIDs...),
-		CreatedAt:   checkin.CreatedAt,
-		UpdatedAt:   checkin.UpdatedAt,
+		CreatedAt:   checkin.CreatedAt.UTC(),
+		UpdatedAt:   checkin.UpdatedAt.UTC(),
 	}
 }
 

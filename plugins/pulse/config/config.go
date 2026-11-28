@@ -23,8 +23,19 @@ type WeatherConfig struct {
 	Timeout        time.Duration `default:"10s"                            mapstructure:"timeout"         validate:"gt=0,lte=30s"`
 }
 
+// MapConfig holds the tile source that draws the map background in the browser.
+//
+//nolint:lll // the tags of one field share one line.
+type MapConfig struct {
+	TileURL        string `default:"https://tile.openstreetmap.org/{z}/{x}/{y}.png" mapstructure:"tile_url"        validate:"required,url,contains={z},contains={x},contains={y}"`
+	Attribution    string `default:"© OpenStreetMap contributors"                   mapstructure:"attribution"     validate:"required"`
+	AttributionURL string `default:"https://www.openstreetmap.org/copyright"        mapstructure:"attribution_url" validate:"required,url"`
+	MaxZoom        int    `default:"19"                                             mapstructure:"max_zoom"        validate:"gte=1,lte=22"`
+}
+
 // Config represents the root plugin configuration.
 type Config struct {
+	Map     MapConfig     `mapstructure:"map"`
 	Place   PlaceConfig   `mapstructure:"place"`
 	Weather WeatherConfig `mapstructure:"weather"`
 }

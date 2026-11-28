@@ -32,6 +32,7 @@ type ValueRepository interface {
 		zone *time.Location,
 	) ([]model.Day, error)
 	ListOfPrompts(ctx context.Context, promptIDs []string) ([]model.Value, error)
+	ListLocations(ctx context.Context, from, to time.Time, limit int) ([]model.Mapped, error)
 }
 
 // Value reads and writes the values of the acting user. It never changes a value.
@@ -213,6 +214,33 @@ func (r *Value) ListOfPrompts(ctx context.Context, promptIDs []string) ([]model.
 		map[string]any{paramIDs: promptIDs})
 	if err != nil {
 		return nil, fmt.Errorf("listing the Values of Prompts: %w", err)
+	}
+
+	return entities, nil
+}
+
+// ListLocations answers at most limit location values with an occurrence from the
+// moment from, before the moment to, newest first, each with its round.
+func (r *Value) ListLocations(
+	ctx context.Context,
+	from time.Time,
+	to time.Time,
+	limit int,
+) ([]model.Mapped, error) {
+	var entities []model.Mapped
+
+	err := selectNamed(ctx, r.tx, &entities, `
+		SELECT `+valueColumns+`, rd.id AS round_id, rd.checkin_name
+		FROM `+valueSource+`
+		LEFT JOIN prompts pr ON pr.id = v.prompt_id
+		LEFT JOIN rounds rd ON rd.id = pr.round_id
+		WHERE v.type = 'location' AND v.occurred_at >= :from AND v.occurred_at < :to
+		ORDER BY v.occurred_at DESC, v.id DESC
+		LIMIT :limit;`,
+		map[string]any{paramFrom: from, "to": to, paramLimit: limit},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("listing the location Values: %w", err)
 	}
 
 	return entities, nil

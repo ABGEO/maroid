@@ -343,8 +343,8 @@ func newQuestionResponse(summary *model.QuestionSummary) questionResponse {
 		Prompt:     summary.Prompt,
 		Archived:   summary.ArchivedAt != nil,
 		ValueCount: summary.ValueCount,
-		CreatedAt:  summary.CreatedAt,
-		UpdatedAt:  summary.UpdatedAt,
+		CreatedAt:  summary.CreatedAt.UTC(),
+		UpdatedAt:  summary.UpdatedAt.UTC(),
 	}
 
 	switch summary.Type {

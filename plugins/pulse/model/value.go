@@ -27,6 +27,15 @@ type Value struct {
 	UpdatedAt  time.Time    `db:"updated_at"`
 }
 
+// Mapped is a location value with the round that recorded it. Both are nil for a
+// value of no round.
+type Mapped struct {
+	Value
+
+	RoundID     *string `db:"round_id"`
+	CheckinName *string `db:"checkin_name"`
+}
+
 // Located holds the place and the day weather that the lookup of a location value
 // recorded. Every field is nil for a value with no lookup.
 type Located struct {
