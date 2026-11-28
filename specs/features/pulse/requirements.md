@@ -4,7 +4,7 @@ title: The check-ins of a person
 type: requirements
 status: approved
 created: 2026-11-23
-updated: 2026-11-24
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
@@ -12,7 +12,7 @@ constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
 
 # Requirements: The check-ins of a person
 
-The statements divide into four files:
+The statements divide into five files:
 
 | File                                                 | Holds                                                     |
 | ---------------------------------------------------- | --------------------------------------------------------- |
@@ -20,6 +20,7 @@ The statements divide into four files:
 | [`requirements-round.md`](requirements-round.md)     | The round on Telegram: the start prompt and the questions |
 | [`requirements-catalog.md`](requirements-catalog.md) | The questions, the check-ins, the defaults, and the data  |
 | [`requirements-widget.md`](requirements-widget.md)   | The widget of today on the home page                      |
+| [`requirements-place.md`](requirements-place.md)     | The place and the day weather of a location value         |
 
 ## 1. Problem
 
@@ -43,7 +44,6 @@ reads it.
 - A correction of a value: undo, change, or an answer for an earlier time.
 - A value outside a check-in, for example a `/track` command.
 - Access to the values through a tool of an agent.
-- The city, the country, or the weather of a location.
 - A restore of the defaults. A person recreates a deleted default by hand.
 - An import or an export, for example from Swarm, JetLovers, or Monica.
 - A reminder for a check-in that the person did not answer.
