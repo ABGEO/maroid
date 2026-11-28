@@ -19,7 +19,7 @@ type checkin struct {
 	questions []string
 }
 
-// PULSE-SC-033: The catalog holds the five check-ins of PULSE-FR-029 and the 12
+// PULSE-SC-033: The catalog holds the five check-ins of PULSE-FR-029 and the 17
 // questions of spec-data.md.
 func TestTheCatalogHoldsTheDefaults(t *testing.T) {
 	t.Parallel()
@@ -33,16 +33,19 @@ func TestTheCatalogHoldsTheDefaults(t *testing.T) {
 	}
 
 	assert.Equal(t, wantCheckins(), got)
-	assert.Equal(t, wantQuestions(), defaults.Questions)
+	assert.Equal(t, append(wantQuestions(), wantMoreQuestions()...), defaults.Questions)
 }
 
 func wantCheckins() []checkin {
 	return []checkin{
-		{"Morning", "09:00", []int{}, []string{mood, "sleep_hours", "sleep_quality", "weight"}},
+		{"Morning", "09:00", []int{}, []string{
+			mood, "sleep_hours", "sleep_quality", "bedtime", "woke_naturally", "weight",
+		}},
 		{"Midday", "13:00", []int{}, []string{mood}},
 		{"Afternoon", "17:00", []int{}, []string{mood}},
 		{"Evening", "22:00", []int{}, []string{
-			mood, "energy", "alcohol_drinks", "exercised", "meditated", "main_thing", "location",
+			mood, "energy", "alcohol_drinks", "caffeine_drinks", "caffeine_last",
+			"exercised", "meditated", "work_meetings", "main_thing", "location",
 		}},
 		{"Weekly", "18:00", []int{7}, []string{"week_rating", "week_note"}},
 	}
@@ -107,5 +110,55 @@ func wantQuestions() []catalog.DefaultQuestion {
 			Scale:  scale("bad", "great"),
 		},
 		{Name: "week_note", Type: model.QuestionTypeText, Prompt: "A note on the week?"},
+	}
+}
+
+func wantMoreQuestions() []catalog.DefaultQuestion {
+	return []catalog.DefaultQuestion{
+		{
+			Name:   "bedtime",
+			Type:   model.QuestionTypeChoice,
+			Prompt: "When did you go to bed last night?",
+			Choices: []string{
+				"Before 23:30", "Before 00:00", "Before 00:30",
+				"Before 01:00", "Before 01:30", "Later",
+			},
+		},
+		{
+			Name:   "woke_naturally",
+			Type:   model.QuestionTypeBoolean,
+			Prompt: "Did you wake up by yourself?",
+		},
+		{
+			Name:   "caffeine_drinks",
+			Type:   model.QuestionTypeNumber,
+			Prompt: "How much caffeine did you drink today? (Coffee, Club Mate, Energy Drinks)",
+			Number: &model.NumberConfig{
+				Min:         0,
+				Max:         20,
+				Unit:        "drinks",
+				QuickValues: []float64{0, 1, 2, 3, 4},
+			},
+		},
+		{
+			Name:   "caffeine_last",
+			Type:   model.QuestionTypeChoice,
+			Prompt: "When was your last caffeine drink?",
+			Choices: []string{
+				"Before 15:00", "Before 17:00", "Before 19:00",
+				"Before 21:00", "Before 23:00", "Later",
+			},
+		},
+		{
+			Name:   "work_meetings",
+			Type:   model.QuestionTypeNumber,
+			Prompt: "How many work meetings did you have today?",
+			Number: &model.NumberConfig{
+				Min:         0,
+				Max:         30,
+				Unit:        "meetings",
+				QuickValues: []float64{0, 1, 2, 3, 4},
+			},
+		},
 	}
 }

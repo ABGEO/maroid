@@ -4,7 +4,7 @@ title: The check-ins of a person, the round on Telegram
 type: requirements
 status: approved
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [TG]
@@ -23,7 +23,7 @@ the count of its questions, with the buttons Start and Decline.
 
 **Examples:**
 
-- Normal case: "Evening check-in, 7 questions." with Start and Decline.
+- Normal case: "Evening check-in, 10 questions." with Start and Decline.
 - Limit case: a check-in whose every question is archived holds no question. Its
   occurrence fires no round.
 

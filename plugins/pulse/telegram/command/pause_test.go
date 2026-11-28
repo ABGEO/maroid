@@ -89,7 +89,7 @@ func TestAPauseStopsTheCheckins(t *testing.T) {
 	assert.Empty(t, pulse.Messenger.Sent())
 
 	pulse.TickAt(t, nina, time.Date(2026, time.December, 1, 9, 0, 0, 0, pulsetest.Tbilisi()))
-	assert.Equal(t, "Morning check-in, 4 questions.", pulse.Messenger.Last().Message.Text)
+	assert.Equal(t, "Morning check-in, 6 questions.", pulse.Messenger.Last().Message.Text)
 }
 
 // PULSE-SC-004: /pause 3d at 10:00 keeps "Morning" of the third day from firing.

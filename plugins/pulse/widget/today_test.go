@@ -90,14 +90,15 @@ func (d *day) addCheckin(t *testing.T, name string, clock string, created time.T
 		WHERE c.name = $1 AND q.prompt = 'How is your mood?';`, name)
 }
 
-// answerMorning starts Morning and answers each of its four questions.
+// answerMorning starts Morning, answers its first three questions, and skips the rest.
 func (d *day) answerMorning(t *testing.T, moment time.Time) {
 	t.Helper()
 
 	id := d.startMessage(t, "Morning")
 	require.Empty(t, d.Press(t, moment, id, round.ValueStart))
 
-	for _, answer := range []string{middle, "v:7", "v:4", round.ValueSkip} {
+	answers := []string{middle, "v:7", "v:4", round.ValueSkip, round.ValueSkip, round.ValueSkip}
+	for _, answer := range answers {
 		require.Empty(t, d.Press(t, moment, d.Messenger.Last().ID, answer))
 	}
 }
@@ -163,7 +164,7 @@ func TestTodayCountsTheAnswersOfARoundInProgress(t *testing.T) {
 	}
 
 	assert.Equal(t,
-		list(app.item(t, "Evening", "22:00 · 3 of 7 answered")),
+		list(app.item(t, "Evening", "22:00 · 3 of 10 answered")),
 		app.loadAt(t, pulsetest.At(24, 22, 4)))
 }
 

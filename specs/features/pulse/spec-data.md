@@ -4,7 +4,7 @@ title: The check-ins of a person, the data model
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-11-28
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [DAT, OWN]
@@ -251,23 +251,35 @@ config and deletes the choices, which only a question with no value allows
 
 `catalog.Defaults` holds the check-ins of `PULSE-FR-029` and these questions. The
 short name only links a check-in of the catalog to its questions, and no column
-stores it. `catalog.Seed` inserts them in the transaction of the first turn-on
-(`PULSE-DD-001`).
+stores it. `catalog.Seed` inserts them, with the choices of each, in the transaction
+of the first turn-on (`PULSE-DD-001`).
 
-| Name             | Type     | Prompt                           | Unit   | Limits  | Labels           | Quick values |
-| ---------------- | -------- | -------------------------------- | ------ | ------- | ---------------- | ------------ |
-| `mood`           | scale    | How is your mood?                |        | 1, 5    | bad, great       |              |
-| `sleep_hours`    | number   | How many hours did you sleep?    | h      | 0, 24   |                  | 6, 7, 8, 9   |
-| `sleep_quality`  | scale    | How well did you sleep?          |        | 1, 5    | badly, very well |              |
-| `weight`         | number   | Weight                           | kg     | 30, 250 |                  |              |
-| `energy`         | scale    | How is your energy?              |        | 1, 5    | drained, full    |              |
-| `alcohol_drinks` | number   | How many alcoholic drinks today? | drinks | 0, 30   |                  | 0, 1, 2, 3   |
-| `exercised`      | boolean  | Did you exercise today?          |        |         |                  |              |
-| `meditated`      | boolean  | Did you meditate today?          |        |         |                  |              |
-| `main_thing`     | text     | The main thing today?            |        |         |                  |              |
-| `location`       | location | Where are you?                   |        |         |                  |              |
-| `week_rating`    | scale    | How was your week?               |        | 1, 5    | bad, great       |              |
-| `week_note`      | text     | A note on the week?              |        |         |                  |              |
+| Name              | Type     | Prompt                                                                    | Unit     | Limits  | Labels           | Quick values  |
+| ----------------- | -------- | ------------------------------------------------------------------------- | -------- | ------- | ---------------- | ------------- |
+| `mood`            | scale    | How is your mood?                                                         |          | 1, 5    | bad, great       |               |
+| `sleep_hours`     | number   | How many hours did you sleep?                                             | h        | 0, 24   |                  | 6, 7, 8, 9    |
+| `sleep_quality`   | scale    | How well did you sleep?                                                   |          | 1, 5    | badly, very well |               |
+| `weight`          | number   | Weight                                                                    | kg       | 30, 250 |                  |               |
+| `energy`          | scale    | How is your energy?                                                       |          | 1, 5    | drained, full    |               |
+| `alcohol_drinks`  | number   | How many alcoholic drinks today?                                          | drinks   | 0, 30   |                  | 0, 1, 2, 3    |
+| `exercised`       | boolean  | Did you exercise today?                                                   |          |         |                  |               |
+| `meditated`       | boolean  | Did you meditate today?                                                   |          |         |                  |               |
+| `main_thing`      | text     | The main thing today?                                                     |          |         |                  |               |
+| `location`        | location | Where are you?                                                            |          |         |                  |               |
+| `week_rating`     | scale    | How was your week?                                                        |          | 1, 5    | bad, great       |               |
+| `week_note`       | text     | A note on the week?                                                       |          |         |                  |               |
+| `bedtime`         | choice   | When did you go to bed last night?                                        |          |         |                  |               |
+| `woke_naturally`  | boolean  | Did you wake up by yourself?                                              |          |         |                  |               |
+| `caffeine_drinks` | number   | How much caffeine did you drink today? (Coffee, Club Mate, Energy Drinks) | drinks   | 0, 20   |                  | 0, 1, 2, 3, 4 |
+| `caffeine_last`   | choice   | When was your last caffeine drink?                                        |          |         |                  |               |
+| `work_meetings`   | number   | How many work meetings did you have today?                                | meetings | 0, 30   |                  | 0, 1, 2, 3, 4 |
+
+The choices of a default, in their order:
+
+| Name            | Choices                                                                     |
+| --------------- | --------------------------------------------------------------------------- |
+| `bedtime`       | Before 23:30, Before 00:00, Before 00:30, Before 01:00, Before 01:30, Later |
+| `caffeine_last` | Before 15:00, Before 17:00, Before 19:00, Before 21:00, Before 23:00, Later |
 
 ## 5. Design decisions
 

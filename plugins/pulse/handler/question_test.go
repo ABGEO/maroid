@@ -103,7 +103,7 @@ func TestAnArchivedQuestionIsNotAsked(t *testing.T) {
 	)
 
 	app.TickAt(t, nina, pulsetest.At(24, 9, 0))
-	assert.Equal(t, "Morning check-in, 3 questions.", app.Messenger.Last().Message.Text)
+	assert.Equal(t, "Morning check-in, 5 questions.", app.Messenger.Last().Message.Text)
 	assert.Equal(t, 1, pulsetest.Count(t, app.DB, nina, "SELECT count(*) FROM question_values"))
 
 	require.Equal(

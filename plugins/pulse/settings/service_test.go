@@ -11,8 +11,8 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/settings"
 )
 
-// PULSE-SC-001: The first turn-on copies 5 check-ins and 12 questions, and a turn-off
-// and a second turn-on copy nothing more.
+// PULSE-SC-001: The first turn-on copies 5 check-ins, 17 questions, and 12 choices,
+// and a turn-off and a second turn-on copy nothing more.
 func TestTheFirstTurnOnCopiesTheDefaultsOnce(t *testing.T) {
 	t.Parallel()
 
@@ -24,14 +24,16 @@ func TestTheFirstTurnOnCopiesTheDefaultsOnce(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, first.SeededAt)
 
-	counts := func() (int, int) {
+	counts := func() (int, int, int) {
 		return pulsetest.Count(t, pulse.DB, pulsetest.Nina, "SELECT count(*) FROM checkins"),
-			pulsetest.Count(t, pulse.DB, pulsetest.Nina, "SELECT count(*) FROM questions")
+			pulsetest.Count(t, pulse.DB, pulsetest.Nina, "SELECT count(*) FROM questions"),
+			pulsetest.Count(t, pulse.DB, pulsetest.Nina, "SELECT count(*) FROM choices")
 	}
 
-	checkins, questions := counts()
+	checkins, questions, choices := counts()
 	assert.Equal(t, 5, checkins)
-	assert.Equal(t, 12, questions)
+	assert.Equal(t, 17, questions)
+	assert.Equal(t, 12, choices)
 
 	pulse.Clock.Set(pulsetest.At(24, 7, 0))
 
@@ -43,9 +45,10 @@ func TestTheFirstTurnOnCopiesTheDefaultsOnce(t *testing.T) {
 	again, err := pulse.Settings.Put(ctx, true, nil, &off.UpdatedAt)
 	require.NoError(t, err)
 
-	checkins, questions = counts()
+	checkins, questions, choices = counts()
 	assert.Equal(t, 5, checkins)
-	assert.Equal(t, 12, questions)
+	assert.Equal(t, 17, questions)
+	assert.Equal(t, 12, choices)
 	assert.True(t, first.SeededAt.Equal(*again.SeededAt))
 }
 

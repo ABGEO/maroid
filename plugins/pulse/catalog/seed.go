@@ -17,6 +17,7 @@ import (
 func Seed(ctx context.Context, tx *sqlx.Tx, now time.Time) error {
 	defaults := Defaults()
 	questions := repository.NewQuestion(tx)
+	choices := repository.NewChoice(tx)
 	ids := make(map[string]string, len(defaults.Questions))
 
 	for _, item := range defaults.Questions {
@@ -27,6 +28,12 @@ func Seed(ctx context.Context, tx *sqlx.Tx, now time.Time) error {
 
 		if err = questions.Insert(ctx, question); err != nil {
 			return fmt.Errorf("copying the question %s: %w", item.Name, err)
+		}
+
+		if len(item.Choices) > 0 {
+			if err = choices.Replace(ctx, question.ID, item.choices()); err != nil {
+				return fmt.Errorf("copying the choices of %s: %w", item.Name, err)
+			}
 		}
 
 		ids[item.Name] = question.ID
@@ -71,4 +78,13 @@ func (q DefaultQuestion) question() (*model.Question, error) {
 	}
 
 	return &model.Question{Type: q.Type, Prompt: q.Prompt, Config: encoded}, nil
+}
+
+func (q DefaultQuestion) choices() []model.Choice {
+	choices := make([]model.Choice, 0, len(q.Choices))
+	for _, label := range q.Choices {
+		choices = append(choices, model.Choice{Label: label})
+	}
+
+	return choices
 }

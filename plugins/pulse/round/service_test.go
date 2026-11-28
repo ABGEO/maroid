@@ -127,7 +127,7 @@ func TestAnAnswerRecordsTheValueAndAsksTheNext(t *testing.T) {
 	mood := start(t, pulse, pulsetest.At(24, 9, 5), first)
 
 	assert.Equal(t, message.ID("m2"), mood)
-	assert.Equal(t, "Morning check-in, 4 questions. Started.", pulse.Messenger.Text(first))
+	assert.Equal(t, "Morning check-in, 6 questions. Started.", pulse.Messenger.Text(first))
 	assert.Equal(t, "How is your mood? (1 bad, 5 great)", pulse.Messenger.Last().Message.Text)
 
 	assert.Empty(t, pulse.Press(t, pulsetest.At(24, 9, 40), mood, four))
@@ -164,14 +164,16 @@ func TestARoundOfSkipsIsDone(t *testing.T) {
 	first := offer(t, pulse, 24, 9)
 	current := start(t, pulse, pulsetest.At(24, 9, 5), first)
 
-	skip(t, pulse, pulsetest.At(24, 9, 6), current, 4)
+	skip(t, pulse, pulsetest.At(24, 9, 6), current, 6)
 
 	assert.Equal(t, "How is your mood? skipped", pulse.Messenger.Text("m2"))
 	assert.Equal(t, "How many hours did you sleep? (h) skipped", pulse.Messenger.Text("m3"))
 	assert.Equal(t, "How well did you sleep? skipped", pulse.Messenger.Text("m4"))
-	assert.Equal(t, "Weight (kg) skipped", pulse.Messenger.Text("m5"))
+	assert.Equal(t, "When did you go to bed last night? skipped", pulse.Messenger.Text("m5"))
+	assert.Equal(t, "Did you wake up by yourself? skipped", pulse.Messenger.Text("m6"))
+	assert.Equal(t, "Weight (kg) skipped", pulse.Messenger.Text("m7"))
 	assert.Equal(t, "Morning check-in: done.", pulse.Messenger.Text(first))
-	assert.Len(t, pulse.Messenger.Sent(), 5)
+	assert.Len(t, pulse.Messenger.Sent(), 7)
 	assert.Empty(t, storedValues(t, pulse))
 
 	edits := pulse.Messenger.Edits()
@@ -190,7 +192,7 @@ func TestANumberTakesAReplyInsideItsBounds(t *testing.T) {
 		pulse,
 		pulsetest.At(24, 9, 6),
 		start(t, pulse, pulsetest.At(24, 9, 5), first),
-		3,
+		5,
 	)
 
 	pulse.Reply(t, pulsetest.At(24, 9, 7), message.Reply{Message: weight, Text: "900"})
@@ -214,7 +216,7 @@ func TestANumberTakesAReplyInsideItsBounds(t *testing.T) {
 		1,
 	)
 	assert.Empty(t, pulse.Press(t, pulsetest.At(25, 9, 7), sleep, "v:8"))
-	weight = skip(t, pulse, pulsetest.At(25, 9, 8), pulse.Messenger.Last().ID, 1)
+	weight = skip(t, pulse, pulsetest.At(25, 9, 8), pulse.Messenger.Last().ID, 3)
 	pulse.Reply(t, pulsetest.At(25, 9, 9), message.Reply{Message: weight, Text: "250"})
 
 	numbers := make(map[string][]float64)
@@ -239,7 +241,7 @@ func TestATextTakesAtMostAThousandCharacters(t *testing.T) {
 		pulse,
 		pulsetest.At(24, 22, 6),
 		start(t, pulse, pulsetest.At(24, 22, 5), first),
-		5,
+		8,
 	)
 
 	pulse.Reply(
@@ -278,10 +280,10 @@ func TestALocationRemovesItsKeyboard(t *testing.T) {
 		pulse,
 		pulsetest.At(24, 22, 6),
 		start(t, pulse, pulsetest.At(24, 22, 5), first),
-		6,
+		9,
 	)
 
-	assert.Equal(t, message.ID("m8"), location)
+	assert.Equal(t, message.ID("m11"), location)
 	assert.Equal(t, [][]message.Key{{
 		{Label: "Send location", RequestLocation: true},
 		{Label: skipLabel},
@@ -311,7 +313,7 @@ func TestALocationRemovesItsKeyboard(t *testing.T) {
 		pulse,
 		pulsetest.At(25, 22, 6),
 		start(t, pulse, pulsetest.At(25, 22, 5), second),
-		6,
+		9,
 	)
 	pulse.Reply(t, pulsetest.At(25, 22, 7), message.Reply{Message: location, Text: skipLabel})
 

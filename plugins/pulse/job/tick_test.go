@@ -70,7 +70,7 @@ func TestATurnOffExpiresTheOpenRound(t *testing.T) {
 	pulse.TickAt(t, nina, pulsetest.At(24, 13, 0))
 
 	assert.Len(t, pulse.Messenger.Sent(), 1)
-	assert.Equal(t, 12, pulsetest.Count(t, pulse.DB, nina, "SELECT count(*) FROM questions"))
+	assert.Equal(t, 17, pulsetest.Count(t, pulse.DB, nina, "SELECT count(*) FROM questions"))
 	assert.Equal(t, 5, pulsetest.Count(t, pulse.DB, nina, "SELECT count(*) FROM checkins"))
 }
 
@@ -175,17 +175,17 @@ func TestAFiringRoundExpiresTheEarlierRound(t *testing.T) {
 
 	require.Empty(t, pulse.Press(t, pulsetest.At(24, 9, 5), "m1", round.ValueStart))
 
-	for _, id := range []message.ID{"m2", "m3", "m4"} {
+	for _, id := range []message.ID{"m2", "m3", "m4", "m5", "m6"} {
 		require.Empty(t, pulse.Press(t, pulsetest.At(24, 9, 6), id, round.ValueSkip))
 	}
 
-	require.Equal(t, "Weight (kg)", pulse.Messenger.Text("m5"))
+	require.Equal(t, "Weight (kg)", pulse.Messenger.Text("m7"))
 
 	pulse.TickAt(t, nina, pulsetest.At(24, 13, 0))
 
 	assert.Equal(t, "Morning check-in: expired.", pulse.Messenger.Text("m1"))
-	assert.Equal(t, "Weight (kg) expired", pulse.Messenger.Text("m5"))
-	assert.True(t, pulse.Messenger.Released("m5"))
+	assert.Equal(t, "Weight (kg) expired", pulse.Messenger.Text("m7"))
+	assert.True(t, pulse.Messenger.Released("m7"))
 	assert.Equal(t, 0, pulsetest.Count(t, pulse.DB, nina, "SELECT count(*) FROM question_values"))
 	assert.Equal(t, 0, pulsetest.Count(t, pulse.DB, nina,
 		"SELECT count(*) FROM prompts p JOIN rounds r ON r.id = p.round_id "+
@@ -241,7 +241,7 @@ func TestTheStartPromptNamesTheCheckin(t *testing.T) {
 
 	pulse.TickAt(t, nina, pulsetest.At(24, 22, 0))
 	assert.Equal(t, message.Message{
-		Text: "Evening check-in, 7 questions.",
+		Text: "Evening check-in, 10 questions.",
 		Buttons: [][]message.Button{{
 			{Label: "Start", Value: "start"},
 			{Label: "Decline", Value: "decline"},
