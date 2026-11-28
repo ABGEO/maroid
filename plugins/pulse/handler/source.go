@@ -12,8 +12,8 @@ import (
 
 const pathSources = "/sources"
 
-// SourceHandler names the sources of the place and the weather data, whose licences
-// demand the attribution.
+// SourceHandler names the tile source, and the sources of the place and the weather
+// data, whose licences demand the attribution.
 type SourceHandler struct {
 	sources sourcesResponse
 }
@@ -21,6 +21,14 @@ type SourceHandler struct {
 // NewSourceHandler creates a SourceHandler over the sources of the configuration.
 func NewSourceHandler(cfg config.Config) *SourceHandler {
 	return &SourceHandler{sources: sourcesResponse{
+		Map: mapSourceResponse{
+			sourceResponse: sourceResponse{
+				Attribution: cfg.Map.Attribution,
+				URL:         cfg.Map.AttributionURL,
+			},
+			TileURL: cfg.Map.TileURL,
+			MaxZoom: cfg.Map.MaxZoom,
+		},
 		Place: sourceResponse{Attribution: cfg.Place.Attribution, URL: cfg.Place.AttributionURL},
 		Weather: sourceResponse{
 			Attribution: cfg.Weather.Attribution,
@@ -45,10 +53,20 @@ type sourceResponse struct {
 	URL         string `json:"url"`
 }
 
-// sourcesResponse is the attribution of the two sources on the wire.
+// mapSourceResponse is the tile source on the wire: its attribution, the address of a
+// tile, and its closest zoom.
+type mapSourceResponse struct {
+	sourceResponse
+
+	TileURL string `json:"tile_url"`
+	MaxZoom int    `json:"max_zoom"`
+}
+
+// sourcesResponse is the attribution of the three sources on the wire.
 type sourcesResponse struct {
-	Place   sourceResponse `json:"place"`
-	Weather sourceResponse `json:"weather"`
+	Map     mapSourceResponse `json:"map"`
+	Place   sourceResponse    `json:"place"`
+	Weather sourceResponse    `json:"weather"`
 }
 
 // Get handles GET /sources.

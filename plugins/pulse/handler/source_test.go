@@ -2,13 +2,16 @@ package handler_test
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
+	"github.com/abgeo/maroid/plugins/pulse/config"
 	"github.com/abgeo/maroid/plugins/pulse/errs"
+	"github.com/abgeo/maroid/plugins/pulse/handler"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 	"github.com/abgeo/maroid/plugins/pulse/pulsetest"
 	"github.com/abgeo/maroid/plugins/pulse/round"
@@ -176,11 +179,52 @@ func TestTheSourcesNameTheAttributions(t *testing.T) {
 
 	recorder := app.as(t, http.MethodGet, "/sources", "")
 	require.Equal(t, http.StatusOK, recorder.Code)
-	assert.Equal(t, map[string]sourceBody{
-		"place": {
-			Attribution: "© OpenStreetMap contributors",
-			URL:         "https://www.openstreetmap.org/copyright",
-		},
-		"weather": {Attribution: "Weather data by Open-Meteo.com", URL: "https://open-meteo.com/"},
-	}, decode[map[string]sourceBody](t, recorder))
+
+	sources := decode[map[string]sourceBody](t, recorder)
+	assert.Equal(t, sourceBody{
+		Attribution: "© OpenStreetMap contributors",
+		URL:         "https://www.openstreetmap.org/copyright",
+	}, sources["place"])
+	assert.Equal(t, sourceBody{
+		Attribution: "Weather data by Open-Meteo.com",
+		URL:         "https://open-meteo.com/",
+	}, sources["weather"])
+}
+
+type mapSourceBody struct {
+	Attribution string `json:"attribution"`
+	URL         string `json:"url"`
+	TileURL     string `json:"tile_url"`
+	MaxZoom     int    `json:"max_zoom"`
+}
+
+func readMapSource(t *testing.T, cfg config.Config) mapSourceBody {
+	t.Helper()
+
+	route := handler.NewSourceHandler(cfg).Routes()[0]
+	recorder := httptest.NewRecorder()
+	route.Handler(recorder, httptest.NewRequestWithContext(
+		t.Context(), http.MethodGet, "/sources", nil))
+	require.Equal(t, http.StatusOK, recorder.Code)
+
+	return decode[struct {
+		Map mapSourceBody `json:"map"`
+	}](t, recorder).Map
+}
+
+// PULSE-SC-076: The sources name the default tile source of OpenStreetMap, or the
+// address that the configuration gives.
+func TestTheSourcesNameTheTileSource(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, mapSourceBody{
+		Attribution: "© OpenStreetMap contributors",
+		URL:         "https://www.openstreetmap.org/copyright",
+		TileURL:     "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+		MaxZoom:     19,
+	}, readMapSource(t, defaultConfig()))
+
+	configured := defaultConfig()
+	configured.Map.TileURL = "https://tiles.example.com/{z}/{x}/{y}.png"
+	assert.Equal(t, configured.Map.TileURL, readMapSource(t, configured).TileURL)
 }

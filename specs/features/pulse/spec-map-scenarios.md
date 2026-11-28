@@ -65,7 +65,7 @@ The second and the third answer 404.
 ### `PULSE-SC-076`
 
 **Verifies:** `PULSE-FR-080`, `PULSE-FR-081`
-**Layer:** integration
+**Layer:** unit
 
 **When** Nina reads `GET /sources` with the default configuration, and with
 `map.tile_url` set to `https://tiles.example.com/{z}/{x}/{y}.png`.

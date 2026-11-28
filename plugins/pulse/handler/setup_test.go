@@ -26,6 +26,9 @@ const (
 	beka = pulsetest.Beka
 
 	externalURL = "https://maroid.example"
+
+	targetQuestions = "/questions"
+	targetCheckins  = "/checkins"
 )
 
 // api is pulse behind its routes, as the hub mounts them.
@@ -50,6 +53,7 @@ func (app *api) router(user string) http.Handler {
 		handler.NewCheckinHandler(logger, app.DB, app.Clock.Now).Routes(),
 		handler.NewRoundHandler(logger, app.DB).Routes(),
 		handler.NewSourceHandler(defaultConfig()).Routes(),
+		handler.NewLocationHandler(logger, app.DB).Routes(),
 	)
 
 	router := chi.NewRouter()

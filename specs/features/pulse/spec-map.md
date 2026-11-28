@@ -23,7 +23,7 @@ reads the location values of a range, the page of one round, and the tile source
 | ------------------------------ | ---------------------------------------------------------------------------- |
 | `PULSE-FR-069`                 | `GET /locations`, the page `/map`, `PULSE-DD-034`, `PULSE-SC-072`            |
 | `PULSE-FR-070`                 | The range of `/map`, `PULSE-DD-040`, `PULSE-SC-072`, `PULSE-SC-073`          |
-| `PULSE-FR-071`                 | `readRange` of `GET /locations`, `PULSE-SC-073`                              |
+| `PULSE-FR-071`                 | `readSpan` of `GET /locations`, `PULSE-SC-073`                               |
 | `PULSE-FR-072`                 | The bound of `GET /locations`, `PULSE-DD-036`, `PULSE-SC-074`                |
 | `PULSE-FR-073`                 | `frame` of `lib/map.ts`, `PULSE-DD-039`, `PULSE-SC-078`                      |
 | `PULSE-FR-074`, `PULSE-FR-075` | The layers of `/map`, `PULSE-DD-037`, `PULSE-SC-078`                         |

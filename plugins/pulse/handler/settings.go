@@ -65,9 +65,17 @@ type settingsBody struct {
 func newSettingsBody(row *model.Settings) settingsBody {
 	return settingsBody{
 		Enabled:     row.Enabled,
-		PausedUntil: row.PausedUntil,
-		UpdatedAt:   row.UpdatedAt,
+		PausedUntil: inUTC(row.PausedUntil),
+		UpdatedAt:   row.UpdatedAt.UTC(),
 	}
+}
+
+func inUTC(moment *time.Time) *time.Time {
+	if moment == nil {
+		return nil
+	}
+
+	return new(moment.UTC())
 }
 
 // Get handles GET /settings.

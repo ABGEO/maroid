@@ -12,6 +12,7 @@ import (
 )
 
 type roundItem struct {
+	ID          string  `json:"id"`
 	CheckinID   *string `json:"checkin_id"`
 	CheckinName string  `json:"checkin_name"`
 	State       string  `json:"state"`
@@ -136,4 +137,35 @@ func TestTheRoundsNarrowToACheckinAndAState(t *testing.T) {
 			query,
 		)
 	}
+}
+
+// PULSE-SC-075: One round reads as its item of the list. A round of Beka, and an id
+// that is no UUID, answer 404.
+func TestOneRoundReadsAsItsItemOfTheList(t *testing.T) {
+	t.Parallel()
+
+	app := newAPI(t)
+	app.TurnOn(t, nina)
+	app.TurnOn(t, beka)
+	answerLocation(t, app)
+
+	evening := pulsetest.ID(
+		t,
+		app.DB,
+		nina,
+		"SELECT id::text FROM rounds WHERE checkin_name = 'Evening'",
+	)
+	bekaRound := pulsetest.ID(t, app.DB, beka, `
+		INSERT INTO rounds (checkin_name, occurrence_at, state)
+		VALUES ('Evening', '2026-11-24T18:00:00Z', 'expired') RETURNING id::text`)
+
+	recorder := app.as(t, http.MethodGet, "/rounds/"+evening, "")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+
+	read := decode[roundItem](t, recorder)
+	assert.Equal(t, evening, read.ID)
+	assert.Equal(t, app.rounds(t, "")[0], read)
+
+	assert.Equal(t, http.StatusNotFound, app.as(t, http.MethodGet, "/rounds/"+bekaRound, "").Code)
+	assert.Equal(t, http.StatusNotFound, app.as(t, http.MethodGet, "/rounds/evening", "").Code)
 }

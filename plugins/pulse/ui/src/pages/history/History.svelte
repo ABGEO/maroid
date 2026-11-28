@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatMoment, type PluginHost, type RouteParams } from '@maroid/plugin-sdk';
+	import type { PluginHost, RouteParams } from '@maroid/plugin-sdk';
 	import { createPager, Pagination } from '@maroid/ui';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -10,30 +10,14 @@
 		type Checkin,
 		type Question,
 		type Round,
-		type RoundQuestion,
 		type RoundState
 	} from '../../api';
 	import OffPanel from '../../lib/OffPanel.svelte';
 	import { readAll } from '../../lib/pages';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
+	import RoundItem, { STATES } from '../../lib/RoundItem.svelte';
 	import Sources from '../../lib/Sources.svelte';
-	import { mapLink, placeText, valueText, weatherText } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
-
-	const STATES: Record<RoundState, { label: string; badge: string }> = {
-		offered: { label: 'Waiting to start', badge: 'badge-info' },
-		started: { label: 'In progress', badge: 'badge-info' },
-		done: { label: 'Done', badge: 'badge-success' },
-		declined: { label: 'Declined', badge: 'badge-ghost' },
-		expired: { label: 'Expired', badge: 'badge-warning' }
-	};
-
-	const OUTCOMES: Record<Exclude<RoundQuestion['state'], 'answered'>, string> = {
-		pending: 'Not asked',
-		waiting: 'Waiting for the answer',
-		skipped: 'Skipped',
-		expired: 'Expired'
-	};
 
 	let { host, params = {} }: { host: PluginHost; params?: RouteParams } = $props();
 
@@ -96,24 +80,6 @@
 		} else {
 			opened.add(round.id);
 		}
-	}
-
-	function answered(round: Round): number {
-		return round.questions.filter((question) => question.state === 'answered').length;
-	}
-
-	function outcome(asked: RoundQuestion): string {
-		const question = questions.get(asked.question_id);
-
-		if (asked.state !== 'answered') {
-			return OUTCOMES[asked.state];
-		}
-
-		return question && asked.value ? valueText(question, asked.value) : '';
-	}
-
-	function moment(value: string): string {
-		return formatMoment(value, zone, { dateStyle: 'medium', timeStyle: 'short' });
 	}
 
 	$effect(() => {
@@ -197,68 +163,13 @@
 	{:else}
 		<ul class="list panel">
 			{#each pager.page?.items ?? [] as round (round.id)}
-				{@const open = opened.has(round.id)}
-				<li>
-					<button
-						type="button"
-						class="list-row w-full items-center text-left"
-						aria-expanded={open}
-						aria-controls={open ? `round-${round.id}` : undefined}
-						onclick={() => toggle(round)}
-					>
-						<svg
-							class={['size-4 shrink-0 transition-transform', open && 'rotate-90']}
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="m9 18 6-6-6-6" />
-						</svg>
-						<span class="meta whitespace-nowrap tabular-nums">{moment(round.occurrence_at)}</span>
-						<span class="list-col-grow font-medium">{round.checkin_name}</span>
-						<span class={['badge badge-soft badge-sm', STATES[round.state].badge]}>
-							{STATES[round.state].label}
-						</span>
-						{#if round.state !== 'declined'}
-							<span class="meta whitespace-nowrap tabular-nums">
-								{answered(round)} of {round.questions.length} answered
-							</span>
-						{/if}
-					</button>
-					{#if open}
-						<ol id="round-{round.id}" class="border-base-300 mx-4 mb-3 border-t pt-2">
-							{#each round.questions as asked, index (asked.question_id)}
-								{@const question = questions.get(asked.question_id)}
-								<li class="flex items-baseline gap-3 py-1.5 text-sm">
-									<span class="meta w-4 shrink-0 text-right tabular-nums">{index + 1}</span>
-									<span class="grow">{question?.prompt ?? 'A deleted question'}</span>
-									<span
-										class={['text-right', asked.state === 'answered' ? 'tabular-nums' : 'meta']}
-									>
-										{outcome(asked)}
-										{#if question?.type === 'location' && asked.value}
-											<a
-												class="link ml-2"
-												href={mapLink(asked.value)}
-												target="_blank"
-												rel="noopener noreferrer"
-											>
-												Open the map
-											</a>
-											<span class="meta block">
-												{placeText(asked.value)} · {weatherText(asked.value)}
-											</span>
-										{/if}
-									</span>
-								</li>
-							{/each}
-						</ol>
-					{/if}
-				</li>
+				<RoundItem
+					{round}
+					{questions}
+					{zone}
+					open={opened.has(round.id)}
+					ontoggle={() => toggle(round)}
+				/>
 			{/each}
 		</ul>
 		<Pagination {pager} class="mt-4 ml-auto w-fit" />

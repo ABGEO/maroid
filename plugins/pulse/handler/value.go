@@ -108,16 +108,8 @@ func (h *ValueHandler) Days(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := r.URL.Query()
-
-	days, ok := readRange(w, r, query.Get(paramFrom), query.Get(paramTo))
+	days, ok := readSpan(w, r)
 	if !ok {
-		return
-	}
-
-	if days.count() > daysMax {
-		writeField(w, r, paramTo, "must lie at most 366 days after from")
-
 		return
 	}
 
@@ -196,8 +188,8 @@ type valueResponse struct {
 func newValueResponse(value model.Value) valueResponse {
 	response := valueResponse{
 		ID:         value.ID,
-		OccurredAt: value.OccurredAt,
-		AnsweredAt: value.AnsweredAt,
+		OccurredAt: value.OccurredAt.UTC(),
+		AnsweredAt: value.AnsweredAt.UTC(),
 		Source:     value.Source,
 		Number:     value.Number,
 		Boolean:    value.Boolean,
@@ -327,6 +319,24 @@ func readRange(w http.ResponseWriter, r *http.Request, from string, to string) (
 	}
 
 	return dayRange{from: first, to: last}, true
+}
+
+// readSpan reads the range of the query, and refuses one over 366 days.
+func readSpan(w http.ResponseWriter, r *http.Request) (dayRange, bool) {
+	query := r.URL.Query()
+
+	days, ok := readRange(w, r, query.Get(paramFrom), query.Get(paramTo))
+	if !ok {
+		return dayRange{}, false
+	}
+
+	if days.count() > daysMax {
+		writeField(w, r, paramTo, "must lie at most 366 days after from")
+
+		return dayRange{}, false
+	}
+
+	return days, true
 }
 
 // dayResponse is one local day of the values of a question.
