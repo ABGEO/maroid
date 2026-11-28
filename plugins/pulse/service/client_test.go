@@ -1,9 +1,13 @@
 package service_test
 
 import (
+	"bytes"
+	"compress/gzip"
+	"compress/zlib"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -248,4 +252,55 @@ func assertNoIdentity(t *testing.T, request *http.Request) {
 	assert.Empty(t, request.Header.Get("Cookie"))
 	assert.Empty(t, request.Header.Get("Authorization"))
 	assert.Empty(t, request.Header.Get("X-Flow-Id"))
+}
+
+// compressing serves the body as Open-Meteo does: zlib under deflate when the client
+// offers deflate, else gzip when the client offers gzip.
+func compressing(t *testing.T, body string) string {
+	t.Helper()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var encoded bytes.Buffer
+
+		offered := r.Header.Get("Accept-Encoding")
+
+		switch {
+		case strings.Contains(offered, "deflate"):
+			writer := zlib.NewWriter(&encoded)
+			_, _ = writer.Write([]byte(body))
+			_ = writer.Close()
+
+			w.Header().Set("Content-Encoding", "deflate")
+		case strings.Contains(offered, "gzip"):
+			writer := gzip.NewWriter(&encoded)
+			_, _ = writer.Write([]byte(body))
+			_ = writer.Close()
+
+			w.Header().Set("Content-Encoding", "gzip")
+		default:
+			encoded.WriteString(body)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(encoded.Bytes())
+	}))
+	t.Cleanup(server.Close)
+
+	return server.URL
+}
+
+// PULSE-SC-055: The two clients read a compressed answer of the source.
+func TestTheClientsReadACompressedAnswer(t *testing.T) {
+	t.Parallel()
+
+	weather, err := weatherClient(
+		compressing(t, rainyDay),
+	).Day(t.Context(), vake, "Asia/Tbilisi", day)
+	require.NoError(t, err)
+	assert.Equal(t, model.ConditionRain, weather.Condition)
+	assert.InDelta(t, 12.1, weather.TemperatureMax, 0.001)
+
+	place, err := placeClient(compressing(t, tbilisiPlace)).Reverse(t.Context(), vake)
+	require.NoError(t, err)
+	assert.Equal(t, new("Tbilisi"), place.City)
 }

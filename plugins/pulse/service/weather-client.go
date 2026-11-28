@@ -35,6 +35,7 @@ var _ WeatherSource = (*WeatherClient)(nil)
 // of a person.
 func NewWeatherClient(cfg config.WeatherConfig) *WeatherClient {
 	client := resty.New().
+		SetContentDecompresserKeys([]string{offeredEncoding}).
 		SetBaseURL(cfg.BaseURL).
 		SetHeader("Accept", "application/json").
 		SetResponseBodyLimit(maxAnswerBytes).

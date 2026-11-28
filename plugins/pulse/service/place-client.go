@@ -22,10 +22,14 @@ const (
 	// source demands.
 	placeUserAgent = "Maroid/%s (pulse place lookup)"
 	// cityZoom asks the place source for the city and nothing finer.
-	cityZoom       = "10"
-	maxAnswerBytes = 1 << 20
-	maxBodyInError = 256
-	cellDecimals   = 2
+	cityZoom = "10"
+	// offeredEncoding leaves out deflate. Resty v3.0.0-rc.4 reads deflate as raw
+	// DEFLATE, while RFC 9110 and Open-Meteo send it inside zlib, so the body reads
+	// empty.
+	offeredEncoding = "gzip"
+	maxAnswerBytes  = 1 << 20
+	maxBodyInError  = 256
+	cellDecimals    = 2
 )
 
 // PlaceSource names the place of a cell.
@@ -44,6 +48,7 @@ var _ PlaceSource = (*PlaceClient)(nil)
 // agent. It sends no credential and no identity of a person.
 func NewPlaceClient(cfg config.PlaceConfig, version string) *PlaceClient {
 	client := resty.New().
+		SetContentDecompresserKeys([]string{offeredEncoding}).
 		SetBaseURL(cfg.BaseURL).
 		SetHeaders(map[string]string{
 			"User-Agent":      fmt.Sprintf(placeUserAgent, version),
