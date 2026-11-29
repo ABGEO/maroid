@@ -13,6 +13,9 @@ var (
 	// ErrRoundClosed is returned for a press or a reply that another press, or a
 	// tick, overtook.
 	ErrRoundClosed = errors.New("round: the check-in is closed")
+	// ErrChangeOpen is returned for a press on a round while another of its questions
+	// changes.
+	ErrChangeOpen = errors.New("round: a change of the check-in is open")
 	// ErrPauseArgument is returned for an argument of /pause that is no date and no
 	// duration.
 	ErrPauseArgument = errors.New("pause: the argument is no date and no duration")

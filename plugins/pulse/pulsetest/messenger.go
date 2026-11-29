@@ -118,6 +118,27 @@ func (m *Messenger) Text(id message.ID) string {
 	return ""
 }
 
+// Buttons answers the latest inline buttons of the message: those of its last edit,
+// or of its send.
+func (m *Messenger) Buttons(id message.ID) [][]message.Button {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for _, edit := range slices.Backward(m.edits) {
+		if edit.ID == id {
+			return edit.Buttons
+		}
+	}
+
+	for _, sent := range m.sent {
+		if sent.ID == id {
+			return sent.Message.Buttons
+		}
+	}
+
+	return nil
+}
+
 // Released reports whether the claim of the message was released.
 func (m *Messenger) Released(id message.ID) bool {
 	m.mu.Lock()

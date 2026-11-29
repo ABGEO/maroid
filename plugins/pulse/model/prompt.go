@@ -12,6 +12,7 @@ const (
 	PromptStateAnswered PromptState = "answered"
 	PromptStateSkipped  PromptState = "skipped"
 	PromptStateExpired  PromptState = "expired"
+	PromptStateChanging PromptState = "changing"
 )
 
 // Prompt is one question of a round, in the order of the round.

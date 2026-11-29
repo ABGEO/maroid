@@ -4,9 +4,9 @@ title: The check-ins of a person, the round on Telegram
 type: requirements
 status: approved
 created: 2026-11-23
-updated: 2026-11-28
+updated: 2026-11-29
 approved_by: Temuri
-approved_on: 2026-11-23
+approved_on: 2026-11-29
 constrained_by: [TG]
 ---
 
@@ -37,17 +37,37 @@ and the bot asks nothing and records nothing.
 Start must send the first question. The start prompt then shows that the round
 started. The bot sends one question at a time, in the order of the check-in.
 
-### `PULSE-FR-014`
+### `PULSE-FR-089`
 
-An answer must change its question message to show the answer, and the bot must then
-send the next question.
+The first answer to a question must change its question message to show the answer,
+and the bot must then send the next question.
 
 **Example:** "How is your mood? 4" replaces the buttons 1 to 5 and Skip.
 
-### `PULSE-FR-015`
+### `PULSE-FR-082`
 
-After the last question, the start prompt must show that the round is done, and the
-bot sends no further message. A round with every question skipped is done.
+After the last question, the start prompt must show that the round is done. A round
+with every question skipped is done.
+
+### `PULSE-FR-083`
+
+After the last question, the bot must send one closing message. It names the
+check-in, the count of the values that the round recorded, and the count of the
+skipped questions.
+
+**Why:** The start prompt sits above every question, out of sight. The person needs
+a sign at the bottom of the chat that the round is over and its answers are kept.
+
+**Examples:**
+
+- Normal case: "Evening" ends with 9 answers and 3 skips. The bot sends "Evening
+  check-in done. 9 answers stored, 3 skipped."
+- Limit case: "Morning" ends with every one of its 6 questions skipped. The bot
+  sends "Morning check-in done. No answer stored, 6 skipped."
+- Limit case: "Midday" ends with its one question answered. The bot sends "Midday
+  check-in done. 1 answer stored."
+- Unwanted case: "Evening" expires after 4 of its 12 questions, or the person
+  declines it. The bot sends no closing message.
 
 ### `PULSE-FR-016`
 
@@ -97,14 +117,84 @@ location" and "Skip", and the bot removes the keyboard after the answer.
 - Unwanted case: Nina types "home". The bot answers that it needs a shared location,
   and the question keeps waiting.
 
-### `PULSE-FR-021`
+### `PULSE-FR-084`
 
-A press on a button of a round that is done, declined, or expired, or on a question
-that holds an answer, must record nothing. The bot must say that the question is
-closed.
+While a round is started, each question that holds an answer or a skip must offer
+Change.
 
-**Example:** Nina presses 3 on the mood question of yesterday. The notice reads
-"This check-in is closed." No value is recorded.
+**Why:** A person who pressed the wrong button corrects it in the same round, with no
+trip to the deck.
+
+**Examples:**
+
+- Normal case: Nina answers 4 to the mood question. Its message reads "How is your
+  mood? 4" with the button Change.
+- Limit case: Nina skips the weight question. "Weight (kg) skipped" offers Change.
+- Limit case: the last answer ends the round, so a Change on it or on an earlier
+  question gets the notice of `PULSE-FR-088`.
+
+### `PULSE-FR-085`
+
+A press on Change must ask the question again, with its answer buttons, Skip, and
+Keep. Keep must leave the answer as it was.
+
+**Examples:**
+
+- Normal case: Nina presses Change on "How is your mood? 4". The message shows 1 to 5,
+  Skip, and Keep.
+- Normal case: Nina then presses Keep. The message reads "How is your mood? 4" again,
+  with Change.
+- Limit case: Change on a location question shows the keyboard "Send location",
+  "Skip", and "Keep".
+- Limit case: Change on a number question waits for a typed reply, with Skip and Keep.
+
+### `PULSE-FR-086`
+
+A new answer to a question that Change opened must replace its value, and Skip must
+remove the value. The value keeps the moment of the occurrence, and takes the moment
+of the new answer.
+
+**Examples:**
+
+- Normal case: at 09:20 Nina changes the mood of "Morning" of 09:00 from 4 to 3. The
+  round holds one mood value, 3, that occurred at 09:00 and was answered at 09:20.
+- Limit case: Nina skips the weight question that Change opened. The round holds no
+  weight value, and the message reads "Weight (kg) skipped".
+- Limit case: Nina answers a skipped question through Change. The round holds its
+  value.
+- Limit case: Nina changes a location from the office to home. The value takes the
+  place and the day weather of home.
+
+### `PULSE-FR-087`
+
+While a question that Change opened waits, it alone must take an answer. After its
+answer or Keep, the question that the person left takes the next answer, and the bot
+sends no new question.
+
+**Why:** Two waiting questions of the type number cannot share one typed reply.
+
+**Examples:**
+
+- Normal case: "How many hours did you sleep?" waits. Nina changes the mood to 3. Her
+  next typed reply, "8", answers the sleep question.
+- Unwanted case: while the mood question waits for its change, Nina presses 4 on "How
+  well did you sleep?" or Change on another question. The bot asks her to finish the
+  change first, and records nothing.
+- Unwanted case: the round expires while the mood question waits for its change. The
+  mood value stays 4.
+
+### `PULSE-FR-088`
+
+A press on a button of a round that is done, declined, or expired must record
+nothing. A press on an answer button of a question that holds an answer, with no
+change open on it, must record nothing. The bot must say that the question is closed.
+
+**Examples:**
+
+- Normal case: Nina presses 3 on the mood question of yesterday. The notice reads
+  "This check-in is closed." No value is recorded.
+- Unwanted case: Nina presses Change on a question of a round that is done. The same
+  notice shows, and the value stays.
 
 ### `PULSE-FR-022`
 
@@ -117,4 +207,8 @@ a pulse question by accident. `TG-008` gives the conversation the first turn.
 
 ## Retired identifiers
 
-This file has no retired identifier.
+| ID             | Retired    | Reason                                                                     |
+| -------------- | ---------- | -------------------------------------------------------------------------- |
+| `PULSE-FR-014` | 2026-11-29 | A changed answer sends no new question. `PULSE-FR-089` and `PULSE-FR-087`. |
+| `PULSE-FR-015` | 2026-11-29 | The round now sends a closing message. `PULSE-FR-082` and `PULSE-FR-083`.  |
+| `PULSE-FR-021` | 2026-11-29 | A question that holds an answer offers Change. `PULSE-FR-088`.             |

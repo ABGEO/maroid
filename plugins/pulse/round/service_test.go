@@ -137,7 +137,7 @@ func TestAnAnswerRecordsTheValueAndAsksTheNext(t *testing.T) {
 	assert.Equal(t, "How many hours did you sleep? (h)", pulse.Messenger.Last().Message.Text)
 
 	assert.Equal(t, []storedValue{{
-		Prompt:     "How is your mood?",
+		Prompt:     moodPrompt,
 		Type:       "scale",
 		Number:     new(4.0),
 		OccurredAt: pulsetest.At(24, 9, 0).UTC(),
@@ -153,31 +153,6 @@ func utcValues(stored []storedValue) []storedValue {
 	}
 
 	return stored
-}
-
-// PULSE-SC-020: Skip on each question records nothing, and the round is done with no
-// message after the last edit.
-func TestARoundOfSkipsIsDone(t *testing.T) {
-	t.Parallel()
-
-	pulse := pulsetest.New(t)
-	first := offer(t, pulse, 24, 9)
-	current := start(t, pulse, pulsetest.At(24, 9, 5), first)
-
-	skip(t, pulse, pulsetest.At(24, 9, 6), current, 6)
-
-	assert.Equal(t, "How is your mood? skipped", pulse.Messenger.Text("m2"))
-	assert.Equal(t, "How many hours did you sleep? (h) skipped", pulse.Messenger.Text("m3"))
-	assert.Equal(t, "How well did you sleep? skipped", pulse.Messenger.Text("m4"))
-	assert.Equal(t, "When did you go to bed last night? skipped", pulse.Messenger.Text("m5"))
-	assert.Equal(t, "Did you wake up by yourself? skipped", pulse.Messenger.Text("m6"))
-	assert.Equal(t, "Weight (kg) skipped", pulse.Messenger.Text("m7"))
-	assert.Equal(t, "Morning check-in: done.", pulse.Messenger.Text(first))
-	assert.Len(t, pulse.Messenger.Sent(), 7)
-	assert.Empty(t, storedValues(t, pulse))
-
-	edits := pulse.Messenger.Edits()
-	assert.Equal(t, first, edits[len(edits)-1].ID)
 }
 
 // PULSE-SC-022: A number takes a reply with a comma, the bound itself, and a quick
@@ -269,7 +244,7 @@ func TestATextTakesAtMostAThousandCharacters(t *testing.T) {
 
 // PULSE-SC-024: A location question shows Send location and Skip, refuses a typed
 // text, records a shared location, and removes the keyboard after the answer or the
-// skip.
+// skip. The location ends Evening, so the closing message follows the removal.
 func TestALocationRemovesItsKeyboard(t *testing.T) {
 	t.Parallel()
 
@@ -285,7 +260,7 @@ func TestALocationRemovesItsKeyboard(t *testing.T) {
 
 	assert.Equal(t, message.ID("m11"), location)
 	assert.Equal(t, [][]message.Key{{
-		{Label: "Send location", RequestLocation: true},
+		{Label: sendLocation, RequestLocation: true},
 		{Label: skipLabel},
 	}}, pulse.Messenger.Last().Message.Keyboard)
 
@@ -299,7 +274,7 @@ func TestALocationRemovesItsKeyboard(t *testing.T) {
 	assert.Equal(
 		t,
 		message.Message{Text: "Location saved.", RemoveKeyboard: true},
-		pulse.Messenger.Last().Message,
+		beforeLast(pulse).Message,
 	)
 
 	stored := storedValues(t, pulse)
@@ -320,7 +295,7 @@ func TestALocationRemovesItsKeyboard(t *testing.T) {
 	assert.Equal(
 		t,
 		message.Message{Text: "Skipped.", RemoveKeyboard: true},
-		pulse.Messenger.Last().Message,
+		beforeLast(pulse).Message,
 	)
 	assert.Len(t, storedValues(t, pulse), 1)
 }
@@ -373,4 +348,11 @@ func TestAValueKeepsTheMomentOfItsOccurrence(t *testing.T) {
 	require.Len(t, stored, 1)
 	assert.Equal(t, pulsetest.At(24, 22, 0).UTC(), stored[0].OccurredAt)
 	assert.Equal(t, pulsetest.At(25, 0, 40).UTC(), stored[0].AnsweredAt)
+}
+
+// beforeLast answers the send before the last one.
+func beforeLast(pulse *pulsetest.Pulse) pulsetest.Sent {
+	sent := pulse.Messenger.Sent()
+
+	return sent[len(sent)-2]
 }

@@ -6,7 +6,7 @@ status: approved
 created: 2026-11-23
 updated: 2026-11-28
 approved_by: Temuri
-approved_on: 2026-11-23
+approved_on: 2026-11-29
 constrained_by: [TST, OWN, TRC]
 requirements: features/pulse/requirements.md
 ---
@@ -207,7 +207,7 @@ records no other send.
 
 ### `PULSE-SC-019`
 
-**Verifies:** `PULSE-FR-013`, `PULSE-FR-014`, `PULSE-FR-030`
+**Verifies:** `PULSE-FR-013`, `PULSE-FR-089`, `PULSE-FR-030`
 **Layer:** integration
 
 **When** Nina presses Start on `m1` at 09:05, then 4 on the question `m2` at 09:40.
@@ -215,15 +215,6 @@ records no other send.
 `How is your mood? (1 bad, 5 great)`, then reads `How is your mood? 4`, and `m3` asks
 `How many hours did you sleep? (h)`. One value holds the `mood` question, `scale`, 4, `occurred_at`
 09:00, `answered_at` 09:40, and the source `telegram`.
-
-### `PULSE-SC-020`
-
-**Verifies:** `PULSE-FR-015`, `PULSE-FR-016`
-**Layer:** integration
-
-**When** Nina starts "Morning" and presses Skip on each of the 6 questions.
-**Then** each question reads `<prompt> skipped`, the round is done, `m1` reads
-`Morning check-in: done.`, no value exists, and no message follows the last edit.
 
 ### `PULSE-SC-021`
 
@@ -271,7 +262,7 @@ keyboard. "Skip" records nothing and sends `Skipped.` with the removal.
 
 ### `PULSE-SC-025`
 
-**Verifies:** `PULSE-FR-021`, `PULSE-INV-002`
+**Verifies:** `PULSE-FR-088`, `PULSE-INV-002`
 **Layer:** integration
 
 **When** Nina presses 3 on the mood question of a round that expired yesterday, and
@@ -483,4 +474,6 @@ last page lists Morning alone, with Morning chosen in the filter.
 
 ## Retired identifiers
 
-This file has no retired identifier.
+| ID             | Retired    | Reason                                                       |
+| -------------- | ---------- | ------------------------------------------------------------ |
+| `PULSE-SC-020` | 2026-11-29 | A closing message now follows the last edit. `PULSE-SC-081`. |

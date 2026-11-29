@@ -6,6 +6,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
+	"github.com/abgeo/maroid/plugins/pulse/errs"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 )
 
@@ -21,14 +22,31 @@ type PromptRepository interface {
 	SetMessage(ctx context.Context, id string, messageID string) error
 	ExpireOf(ctx context.Context, roundIDs []string) ([]model.Prompt, error)
 	ListOf(ctx context.Context, roundIDs []string) ([]model.Prompt, error)
+	CountOf(ctx context.Context, roundID string) (answered int, skipped int, err error)
 }
+
+// PromptChangeRepository defines the data access contract for the change of an
+// answered or a skipped Prompt.
+type PromptChangeRepository interface {
+	Reopen(ctx context.Context, id string) (*model.Prompt, error)
+	Settle(ctx context.Context, id string, to model.PromptState) (*model.Prompt, error)
+	Changing(ctx context.Context, roundID string) (*model.Prompt, error)
+}
+
+const (
+	promptChangingConstraint = "prompts_changing_idx"
+	paramRoundID             = "round_id"
+)
 
 // Prompt reads and writes the questions of the rounds of the acting user.
 type Prompt struct {
 	tx *sqlx.Tx
 }
 
-var _ PromptRepository = (*Prompt)(nil)
+var (
+	_ PromptRepository       = (*Prompt)(nil)
+	_ PromptChangeRepository = (*Prompt)(nil)
+)
 
 // NewPrompt creates a Prompt repository over the transaction.
 func NewPrompt(tx *sqlx.Tx) *Prompt {
@@ -42,7 +60,7 @@ func (r *Prompt) InsertAll(ctx context.Context, roundID string, questionIDs []st
 		SELECT CAST(:round_id AS uuid), CAST(asked.question_id AS uuid), asked.place
 		FROM unnest(string_to_array(CAST(:question_ids AS text), ','))
 		     WITH ORDINALITY AS asked (question_id, place);`,
-		map[string]any{"round_id": roundID, "question_ids": model.IDs(questionIDs)},
+		map[string]any{paramRoundID: roundID, "question_ids": model.IDs(questionIDs)},
 	)
 	if err != nil {
 		return fmt.Errorf("inserting Prompts: %w", err)
@@ -66,8 +84,8 @@ func (r *Prompt) GetByMessage(ctx context.Context, messageID string) (*model.Pro
 }
 
 // Close moves a waiting prompt of a started round to the state, and answers it. It
-// answers sql.ErrNoRows when the prompt no longer waits, or its round is no longer
-// started, because another press or a tick moved it first.
+// answers sql.ErrNoRows when the prompt no longer waits, its round is no longer
+// started, or another prompt of the round changes.
 func (r *Prompt) Close(
 	ctx context.Context,
 	id string,
@@ -79,6 +97,8 @@ func (r *Prompt) Close(
 		UPDATE prompts p SET state = :to
 		WHERE p.id = :id AND p.state = 'waiting'
 		  AND EXISTS (SELECT 1 FROM rounds r WHERE r.id = p.round_id AND r.state = 'started')
+		  AND NOT EXISTS (
+			SELECT 1 FROM prompts c WHERE c.round_id = p.round_id AND c.state = 'changing')
 		RETURNING `+promptColumns+`;`,
 		map[string]any{paramID: id, "to": to},
 	)
@@ -102,7 +122,7 @@ func (r *Prompt) WaitNext(ctx context.Context, roundID string) (*model.Prompt, e
 			ORDER BY n.position LIMIT 1)
 		  AND p.state = 'pending'
 		RETURNING `+promptColumns+`;`,
-		map[string]any{"round_id": roundID},
+		map[string]any{paramRoundID: roundID},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("moving the next Prompt to waiting: %w", err)
@@ -172,4 +192,88 @@ func (r *Prompt) ListOf(ctx context.Context, roundIDs []string) ([]model.Prompt,
 	}
 
 	return entities, nil
+}
+
+// Reopen moves an answered or skipped prompt of a started round to changing, and
+// answers it. It answers sql.ErrNoRows when the prompt holds no answer and no skip,
+// or its round is no longer started, and errs.ErrChangeOpen when another prompt of
+// the round changes.
+func (r *Prompt) Reopen(ctx context.Context, id string) (*model.Prompt, error) {
+	var entity model.Prompt
+
+	err := getNamed(ctx, r.tx, &entity, `
+		UPDATE prompts p SET state = 'changing'
+		WHERE p.id = :id AND p.state IN ('answered', 'skipped')
+		  AND EXISTS (SELECT 1 FROM rounds r WHERE r.id = p.round_id AND r.state = 'started')
+		RETURNING `+promptColumns+`;`,
+		map[string]any{paramID: id},
+	)
+	if isUniqueViolation(err, promptChangingConstraint) {
+		return nil, errs.ErrChangeOpen
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("reopening Prompt: %w", err)
+	}
+
+	return &entity, nil
+}
+
+// Settle moves a changing prompt to the state, and answers it. It answers
+// sql.ErrNoRows when the prompt no longer changes.
+func (r *Prompt) Settle(
+	ctx context.Context,
+	id string,
+	to model.PromptState,
+) (*model.Prompt, error) {
+	var entity model.Prompt
+
+	err := getNamed(ctx, r.tx, &entity, `
+		UPDATE prompts p SET state = :to
+		WHERE p.id = :id AND p.state = 'changing'
+		RETURNING `+promptColumns+`;`,
+		map[string]any{paramID: id, "to": to},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("settling Prompt: %w", err)
+	}
+
+	return &entity, nil
+}
+
+// Changing answers the changing prompt of the round, or sql.ErrNoRows.
+func (r *Prompt) Changing(ctx context.Context, roundID string) (*model.Prompt, error) {
+	var entity model.Prompt
+
+	err := getNamed(
+		ctx,
+		r.tx,
+		&entity,
+		"SELECT "+promptColumns+" FROM prompts p WHERE p.round_id = :round_id AND p.state = 'changing';",
+		map[string]any{paramRoundID: roundID},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("getting the changing Prompt: %w", err)
+	}
+
+	return &entity, nil
+}
+
+// CountOf answers the count of the answered and of the skipped prompts of the round.
+func (r *Prompt) CountOf(ctx context.Context, roundID string) (int, int, error) {
+	var counts struct {
+		Answered int `db:"answered"`
+		Skipped  int `db:"skipped"`
+	}
+
+	err := getNamed(ctx, r.tx, &counts, `
+		SELECT count(*) FILTER (WHERE state = 'answered') AS answered,
+		       count(*) FILTER (WHERE state = 'skipped') AS skipped
+		FROM prompts WHERE round_id = :round_id;`,
+		map[string]any{paramRoundID: roundID})
+	if err != nil {
+		return 0, 0, fmt.Errorf("counting the Prompts of the round: %w", err)
+	}
+
+	return counts.Answered, counts.Skipped, nil
 }

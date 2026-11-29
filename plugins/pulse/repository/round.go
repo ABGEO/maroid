@@ -33,6 +33,7 @@ type RoundRepository interface {
 	) (*model.Round, error)
 	ExpireOpen(ctx context.Context, before *time.Time) ([]model.Round, error)
 	SetStartMessage(ctx context.Context, id string, messageID string) error
+	Lock(ctx context.Context, id string) error
 }
 
 // Round reads and writes the rounds of the acting user.
@@ -221,4 +222,16 @@ func (r *Round) List(
 	}
 
 	return entities, nil
+}
+
+// Lock holds the row of the round until the transaction ends, so that a step and a
+// change of the round run one after the other.
+func (r *Round) Lock(ctx context.Context, id string) error {
+	_, err := execNamed(ctx, r.tx, "SELECT id FROM rounds WHERE id = :id FOR UPDATE;",
+		map[string]any{paramID: id})
+	if err != nil {
+		return fmt.Errorf("locking Round: %w", err)
+	}
+
+	return nil
 }
