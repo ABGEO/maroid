@@ -87,7 +87,7 @@ func ParseReply(question *model.Question, reply message.Reply) (Answer, string) 
 }
 
 func skipped() Answer {
-	return Answer{Skip: true, Shown: "skipped"}
+	return Answer{Skip: true, Shown: shownSkipped}
 }
 
 func pressScale(config model.ScaleConfig, value string) (Answer, bool) {
@@ -117,12 +117,15 @@ func pressBoolean(value string) (Answer, bool) {
 		return Answer{}, false
 	}
 
-	shown := "no"
+	return Answer{Shown: shownBoolean(yes), Boolean: &yes}, true
+}
+
+func shownBoolean(yes bool) string {
 	if yes {
-		shown = "yes"
+		return "yes"
 	}
 
-	return Answer{Shown: shown, Boolean: &yes}, true
+	return "no"
 }
 
 func pressChoice(choices []model.Choice, value string) (Answer, bool) {

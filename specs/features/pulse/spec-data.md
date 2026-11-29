@@ -4,9 +4,9 @@ title: The check-ins of a person, the data model
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-28
+updated: 2026-11-29
 approved_by: Temuri
-approved_on: 2026-11-23
+approved_on: 2026-11-29
 constrained_by: [DAT, OWN]
 requirements: features/pulse/requirements.md
 ---
@@ -17,16 +17,17 @@ requirements: features/pulse/requirements.md
 
 ## 4.2 Data model
 
-| Table               | Schema  | Scope  | Migration                                       | Realizes                                                           |
-| ------------------- | ------- | ------ | ----------------------------------------------- | ------------------------------------------------------------------ |
-| `settings`          | `pulse` | scoped | `20261124100000_table_settings_create`          | `PULSE-FR-001` to `PULSE-FR-003`                                   |
-| `questions`         | `pulse` | scoped | `20261124100100_table_questions_create`         | `PULSE-FR-023` to `PULSE-FR-025`                                   |
-| `choices`           | `pulse` | scoped | `20261124100200_table_choices_create`           | `PULSE-FR-026`                                                     |
-| `checkins`          | `pulse` | scoped | `20261124100300_table_checkins_create`          | `PULSE-FR-005` to `PULSE-FR-008`, `PULSE-FR-027`                   |
-| `checkin_questions` | `pulse` | scoped | `20261124100400_table_checkin_questions_create` | `PULSE-FR-027`, `PULSE-FR-028`                                     |
-| `rounds`            | `pulse` | scoped | `20261124100500_table_rounds_create`            | `PULSE-FR-010` to `PULSE-FR-015`, `PULSE-FR-035`, `PULSE-INV-003`  |
-| `prompts`           | `pulse` | scoped | `20261124100600_table_prompts_create`           | `PULSE-FR-013` to `PULSE-FR-022`, `PULSE-FR-036`                   |
-| `question_values`   | `pulse` | scoped | `20261124100700_table_question_values_create`   | `PULSE-FR-030` to `PULSE-FR-034`, `PULSE-INV-002`, `PULSE-INV-004` |
+| Table               | Schema  | Scope  | Migration                                       | Realizes                                                                          |
+| ------------------- | ------- | ------ | ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `settings`          | `pulse` | scoped | `20261124100000_table_settings_create`          | `PULSE-FR-001` to `PULSE-FR-003`                                                  |
+| `questions`         | `pulse` | scoped | `20261124100100_table_questions_create`         | `PULSE-FR-023` to `PULSE-FR-025`                                                  |
+| `choices`           | `pulse` | scoped | `20261124100200_table_choices_create`           | `PULSE-FR-026`                                                                    |
+| `checkins`          | `pulse` | scoped | `20261124100300_table_checkins_create`          | `PULSE-FR-005` to `PULSE-FR-008`, `PULSE-FR-027`                                  |
+| `checkin_questions` | `pulse` | scoped | `20261124100400_table_checkin_questions_create` | `PULSE-FR-027`, `PULSE-FR-028`                                                    |
+| `rounds`            | `pulse` | scoped | `20261124100500_table_rounds_create`            | `PULSE-FR-010` to `PULSE-FR-013`, `PULSE-FR-082`, `PULSE-FR-035`, `PULSE-INV-003` |
+| `prompts`           | `pulse` | scoped | `20261124100600_table_prompts_create`           | `PULSE-FR-013` to `PULSE-FR-022`, `PULSE-FR-036`                                  |
+| `question_values`   | `pulse` | scoped | `20261124100700_table_question_values_create`   | `PULSE-FR-030` to `PULSE-FR-034`, `PULSE-INV-002`, `PULSE-INV-004`                |
+| `prompts`           | `pulse` | scoped | `20261130100000_prompts_changing`               | `PULSE-FR-084` to `PULSE-FR-087`: the state `changing` and its index              |
 
 Every table is scoped to a user, because each row belongs to one person in every
 workspace (`OWN-004`, `PULSE-INV-001`). Each migration states that reason in a
@@ -158,7 +159,7 @@ CREATE TABLE prompts
     question_id UUID        NOT NULL,
     position    SMALLINT    NOT NULL,
     state       TEXT        NOT NULL DEFAULT 'pending'
-        CHECK (state IN ('pending', 'waiting', 'answered', 'skipped', 'expired')),
+        CHECK (state IN ('pending', 'waiting', 'answered', 'skipped', 'expired', 'changing')),
     message_id  TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -171,6 +172,9 @@ CREATE TABLE prompts
 );
 
 CREATE UNIQUE INDEX prompts_message_idx ON prompts (user_id, message_id);
+-- A round holds at most one changing prompt.
+CREATE UNIQUE INDEX prompts_changing_idx ON prompts (user_id, round_id)
+    WHERE state = 'changing';
 
 CREATE TABLE question_values
 (

@@ -33,9 +33,11 @@ type ValueRepository interface {
 	) ([]model.Day, error)
 	ListOfPrompts(ctx context.Context, promptIDs []string) ([]model.Value, error)
 	ListLocations(ctx context.Context, from, to time.Time, limit int) ([]model.Mapped, error)
+	DeleteOfPrompt(ctx context.Context, promptID string) error
 }
 
-// Value reads and writes the values of the acting user. It never changes a value.
+// Value reads and writes the values of the acting user. It never updates a value: a
+// new answer to a prompt deletes the old value and inserts another.
 type Value struct {
 	tx *sqlx.Tx
 }
@@ -244,4 +246,15 @@ func (r *Value) ListLocations(
 	}
 
 	return entities, nil
+}
+
+// DeleteOfPrompt deletes the value that answers the prompt, when one exists.
+func (r *Value) DeleteOfPrompt(ctx context.Context, promptID string) error {
+	_, err := execNamed(ctx, r.tx, "DELETE FROM question_values WHERE prompt_id = :prompt_id;",
+		map[string]any{"prompt_id": promptID})
+	if err != nil {
+		return fmt.Errorf("deleting the Value of the Prompt: %w", err)
+	}
+
+	return nil
 }

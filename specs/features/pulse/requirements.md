@@ -4,7 +4,7 @@ title: The check-ins of a person
 type: requirements
 status: approved
 created: 2026-11-23
-updated: 2026-11-28
+updated: 2026-11-29
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
@@ -215,12 +215,16 @@ The question and the type of a value never change after the value exists.
 
 ## 9. Open questions
 
-| #   | Question                                           | Owner  | Answer                                                  |
-| --- | -------------------------------------------------- | ------ | ------------------------------------------------------- |
-| 1   | Who receives check-ins?                            | Temuri | A person who turned pulse on. `PULSE-FR-001`.           |
-| 2   | Does the start prompt name the check-in and count? | Temuri | Yes. No closing message: the start prompt shows "done". |
-| 3   | Does a choice store its label or a stable key?     | Temuri | A stable identifier, with an editable label.            |
-| 4   | Is a round with every question skipped done?       | Temuri | Done.                                                   |
+| #   | Question                                           | Owner  | Answer                                                                         |
+| --- | -------------------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| 1   | Who receives check-ins?                            | Temuri | A person who turned pulse on. `PULSE-FR-001`.                                  |
+| 2   | Does the start prompt name the check-in and count? | Temuri | Yes. No closing message: the start prompt shows "done".                        |
+| 3   | Does a choice store its label or a stable key?     | Temuri | A stable identifier, with an editable label.                                   |
+| 4   | Is a round with every question skipped done?       | Temuri | Done.                                                                          |
+| 5   | Does a round that is done send a closing message?  | Temuri | Yes, with the counts. It replaces answer 2. `PULSE-FR-083`.                    |
+| 6   | Does the closing message link to the deck?         | Temuri | Not now. A link waits for a link button of the hub.                            |
+| 7   | Can a person change an answer during the round?    | Temuri | Yes, with Change on each answer or skip, until the round ends. `PULSE-FR-084`. |
+| 8   | Where does the round go on after a change?         | Temuri | To the question the person left. `PULSE-FR-087`.                               |
 
 ## Retired identifiers
 

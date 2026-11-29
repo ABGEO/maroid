@@ -20,21 +20,28 @@ const (
 	ValueSkip    = "skip"
 	ValueYes     = "y"
 	ValueNo      = "n"
+	ValueChange  = "change"
+	ValueKeep    = "keep"
 	ValuePrefix  = "v:"
 	ChoicePrefix = "c:"
 )
 
 // The texts that need no question.
 const (
-	ClosedNotice    = "This check-in is closed."
-	LocationSaved   = "Location saved."
-	LocationSkipped = "Skipped."
-	LocationExpired = "The location question expired."
-	RetryText       = "Send at most 1000 characters, or press Skip."
-	RetryLocation   = "Share a location, or press Skip."
+	ClosedNotice     = "This check-in is closed."
+	ChangeOpenNotice = "Finish the change first."
+	RetryChange      = "Answer the question you are changing, or press Keep."
+	LocationSaved    = "Location saved."
+	LocationSkipped  = "Skipped."
+	LocationExpired  = "The location question expired."
+	RetryText        = "Send at most 1000 characters, or press Skip."
+	RetryLocation    = "Share a location, or press Skip."
 
 	sendLocationLabel = "Send location"
 	skipLabel         = "Skip"
+	keepLabel         = "Keep"
+	changeLabel       = "Change"
+	shownSkipped      = "skipped"
 )
 
 const (
@@ -66,6 +73,102 @@ func StartedText(name string, count int) string {
 // ClosedText is the start prompt of a round that ends in the state.
 func ClosedText(name string, state model.RoundState) string {
 	return fmt.Sprintf("%s check-in: %s.", name, state)
+}
+
+// ClosingText is the message after the last question of a round, with the count of
+// its values and of its skipped questions.
+func ClosingText(name string, answered int, skipped int) string {
+	stored := "No answer stored"
+
+	switch {
+	case answered == 1:
+		stored = "1 answer stored"
+	case answered > 1:
+		stored = fmt.Sprintf("%d answers stored", answered)
+	}
+
+	if skipped > 0 {
+		stored += fmt.Sprintf(", %d skipped", skipped)
+	}
+
+	return fmt.Sprintf("%s check-in done. %s.", name, stored)
+}
+
+// AskedAgainText is the old message of a question that a change asks again below.
+func AskedAgainText(question *model.Question) string {
+	return Title(question) + " asked again below."
+}
+
+// ShownValue is the text that the question message shows for the value. No value
+// reads "skipped".
+func ShownValue(question *model.Question, value *model.Value) string {
+	switch {
+	case value == nil:
+		return shownSkipped
+	case value.Number != nil:
+		return FormatNumber(*value.Number)
+	case value.Boolean != nil:
+		return shownBoolean(*value.Boolean)
+	case value.ChoiceID != nil:
+		for _, choice := range question.Choices {
+			if choice.ID == *value.ChoiceID {
+				return choice.Label
+			}
+		}
+	case value.Text != nil:
+		return *value.Text
+	case value.Latitude != nil && value.Longitude != nil:
+		return formatCoordinate(*value.Latitude) + ", " + formatCoordinate(*value.Longitude)
+	}
+
+	return ""
+}
+
+// ChangeMarkup is the button of a question that holds an answer or a skip.
+func ChangeMarkup() [][]message.Button {
+	return [][]message.Button{{{Label: changeLabel, Value: ValueChange}}}
+}
+
+// ReopenMarkup is the markup of a question that a change reopens, with Keep beside
+// Skip.
+func ReopenMarkup(question *model.Question) [][]message.Button {
+	rows := Markup(question)
+	last := len(rows) - 1
+	rows[last] = append(rows[last], message.Button{Label: keepLabel, Value: ValueKeep})
+
+	return rows
+}
+
+// ReopenMessage is the message that asks a number, a text, or a location again for
+// a change. It claims the next reply.
+func ReopenMessage(question *model.Question, now time.Time) message.Message {
+	msg := QuestionMessage(question, now)
+
+	if question.Type == model.QuestionTypeLocation {
+		msg.Keyboard[0] = append(msg.Keyboard[0], message.Key{Label: keepLabel})
+	} else {
+		msg.Buttons = ReopenMarkup(question)
+	}
+
+	return msg
+}
+
+// AfterLocation is the message after a location question settles. It shows the
+// keyboard again when the waiting question is a location, and else removes it. An
+// empty type stands for no waiting question.
+func AfterLocation(text string, waiting model.QuestionType) message.Message {
+	if waiting == model.QuestionTypeLocation {
+		return message.Message{Text: text, Keyboard: locationKeyboard()}
+	}
+
+	return message.Message{Text: text, RemoveKeyboard: true}
+}
+
+func locationKeyboard() [][]message.Key {
+	return [][]message.Key{{
+		{Label: sendLocationLabel, RequestLocation: true},
+		{Label: skipLabel},
+	}}
 }
 
 // Title is the prompt of the question, with the unit of a number.
@@ -126,10 +229,7 @@ func QuestionMessage(question *model.Question, now time.Time) message.Message {
 	msg := message.Message{Text: AskText(question)}
 
 	if question.Type == model.QuestionTypeLocation {
-		msg.Keyboard = [][]message.Key{{
-			{Label: sendLocationLabel, RequestLocation: true},
-			{Label: skipLabel},
-		}}
+		msg.Keyboard = locationKeyboard()
 	} else {
 		msg.Buttons = Markup(question)
 	}

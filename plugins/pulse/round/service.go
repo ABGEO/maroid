@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -26,16 +27,25 @@ type Plan struct {
 	Skip   map[string]time.Time
 }
 
-// Closed is a round that expired, with the prompts that waited in it.
+// Closed is a round that expired, with the prompts that waited or changed in it.
 type Closed struct {
-	Round   model.Round
-	Waiting []Waiting
+	Round    model.Round
+	Waiting  []Waiting
+	Changing []Changing
 }
 
 // Waiting is a prompt that waited when its round closed, with its question.
 type Waiting struct {
 	Prompt   model.Prompt
 	Question model.Question
+}
+
+// Changing is a prompt that changed when its round closed, with its question and the
+// value that it keeps, or no value for a skip.
+type Changing struct {
+	Prompt   model.Prompt
+	Question model.Question
+	Value    *model.Value
 }
 
 // Service runs the rounds of the acting user.
@@ -80,11 +90,27 @@ func CloseOpen(ctx context.Context, tx *sqlx.Tx, before *time.Time) ([]Closed, e
 		return nil, fmt.Errorf("expiring the prompts of the rounds: %w", err)
 	}
 
-	questions, err := questionsByID(ctx, tx, promptQuestions(waited))
+	settled, values, err := settleChanging(ctx, tx, ids)
 	if err != nil {
 		return nil, err
 	}
 
+	questions, err := questionsByID(ctx, tx, promptQuestions(slices.Concat(waited, settled)))
+	if err != nil {
+		return nil, err
+	}
+
+	return group(rounds, waited, settled, questions, values), nil
+}
+
+// group puts each prompt that waited or changed under its round.
+func group(
+	rounds []model.Round,
+	waited []model.Prompt,
+	settled []model.Prompt,
+	questions map[string]model.Question,
+	values map[string]*model.Value,
+) []Closed {
 	closed := make([]Closed, 0, len(rounds))
 
 	for _, round := range rounds {
@@ -99,10 +125,20 @@ func CloseOpen(ctx context.Context, tx *sqlx.Tx, before *time.Time) ([]Closed, e
 			}
 		}
 
+		for _, prompt := range settled {
+			if prompt.RoundID == round.ID {
+				item.Changing = append(item.Changing, Changing{
+					Prompt:   prompt,
+					Question: questions[prompt.QuestionID],
+					Value:    values[prompt.ID],
+				})
+			}
+		}
+
 		closed = append(closed, item)
 	}
 
-	return closed, nil
+	return closed
 }
 
 // Fire runs the plan: it expires each earlier open round, stores a round for each
@@ -160,7 +196,12 @@ func (s *Service) Expire(ctx context.Context, closed []Closed) {
 
 			messageID := *waiting.Prompt.MessageID
 			s.edit(ctx, item.Round.ID, messageID, ClosedQuestionText(&waiting.Question, "expired"))
-			s.closeClaim(ctx, item.Round.ID, &waiting.Question, messageID, LocationExpired)
+			s.closeClaim(ctx, item.Round.ID, &waiting.Question, messageID,
+				AfterLocation(LocationExpired, ""))
+		}
+
+		for _, changing := range item.Changing {
+			s.expireChange(ctx, item, changing)
 		}
 	}
 }
@@ -169,11 +210,13 @@ func (s *Service) Expire(ctx context.Context, closed []Closed) {
 // that the client of the person shows.
 func (s *Service) Press(ctx context.Context, press message.Press) (string, error) {
 	err := s.press(ctx, press)
-	if errors.Is(err, errs.ErrRoundClosed) {
-		return ClosedNotice, nil
-	}
 
-	if err != nil {
+	switch {
+	case errors.Is(err, errs.ErrRoundClosed):
+		return ClosedNotice, nil
+	case errors.Is(err, errs.ErrChangeOpen):
+		return ChangeOpenNotice, nil
+	case err != nil:
 		return "", err
 	}
 
@@ -195,6 +238,10 @@ func (s *Service) Reply(ctx context.Context, reply message.Reply) error {
 			return fmt.Errorf("finding the prompt of the message: %w", findErr)
 		}
 
+		if prompt, findErr = changingInstead(ctx, tx, prompt); findErr != nil {
+			return findErr
+		}
+
 		asked, findErr = loadQuestion(ctx, tx, prompt.QuestionID)
 
 		return findErr
@@ -205,10 +252,22 @@ func (s *Service) Reply(ctx context.Context, reply message.Reply) error {
 		return s.release(ctx, reply.Message)
 	case err != nil:
 		return err
+	case prompt.State == model.PromptStateChanging:
+		return s.replyChange(ctx, prompt, asked, reply)
 	case prompt.State != model.PromptStateWaiting:
 		return s.release(ctx, reply.Message)
 	}
 
+	return s.replyWaiting(ctx, prompt, asked, reply)
+}
+
+// replyWaiting hands a reply to the waiting prompt that claimed it.
+func (s *Service) replyWaiting(
+	ctx context.Context,
+	prompt *model.Prompt,
+	asked *model.Question,
+	reply message.Reply,
+) error {
 	answer, retry := ParseReply(asked, reply)
 	if retry != "" {
 		if _, sendErr := s.messenger.Send(ctx, message.Message{Text: retry}); sendErr != nil {
@@ -218,11 +277,40 @@ func (s *Service) Reply(ctx context.Context, reply message.Reply) error {
 		return nil
 	}
 
-	if err = s.step(ctx, prompt, asked, answer); errors.Is(err, errs.ErrRoundClosed) {
+	err := s.step(ctx, prompt, asked, answer)
+
+	switch {
+	case errors.Is(err, errs.ErrRoundClosed):
 		return s.release(ctx, reply.Message)
+	case errors.Is(err, errs.ErrChangeOpen):
+		return s.retryChange(ctx, prompt)
 	}
 
 	return err
+}
+
+// expireChange shows the old answer of a prompt that changed when its round closed,
+// with no button, and releases its claim. A location question that waited already
+// removed the keyboard.
+func (s *Service) expireChange(ctx context.Context, item Closed, changing Changing) {
+	messageID := *changing.Prompt.MessageID
+	s.edit(ctx, item.Round.ID, messageID, ClosedQuestionText(
+		&changing.Question, ShownValue(&changing.Question, changing.Value)))
+
+	if changing.Question.Type == model.QuestionTypeLocation && waitedForLocation(item.Waiting) {
+		s.releaseClaim(ctx, item.Round.ID, messageID)
+
+		return
+	}
+
+	s.closeClaim(ctx, item.Round.ID, &changing.Question, messageID,
+		AfterLocation(LocationExpired, ""))
+}
+
+func waitedForLocation(waited []Waiting) bool {
+	return slices.ContainsFunc(waited, func(waiting Waiting) bool {
+		return waiting.Question.Type == model.QuestionTypeLocation
+	})
 }
 
 // offer sends the start prompt of a stored round. A person whom Telegram does not
@@ -302,9 +390,29 @@ func (s *Service) press(ctx context.Context, press message.Press) error {
 		return s.pressStart(ctx, round, press.Value)
 	}
 
-	answer, ok := ParsePress(asked, press.Value)
-	if !ok {
+	return s.pressQuestion(ctx, prompt, asked, press.Value)
+}
+
+func (s *Service) pressQuestion(
+	ctx context.Context,
+	prompt *model.Prompt,
+	asked *model.Question,
+	value string,
+) error {
+	switch value {
+	case ValueChange:
+		return s.change(ctx, prompt, asked)
+	case ValueKeep:
+		return s.keep(ctx, prompt, asked)
+	}
+
+	answer, ok := ParsePress(asked, value)
+
+	switch {
+	case !ok:
 		return errs.ErrRoundClosed
+	case prompt.State == model.PromptStateChanging:
+		return s.settle(ctx, prompt, asked, answer)
 	}
 
 	return s.step(ctx, prompt, asked, answer)
@@ -400,16 +508,12 @@ func (s *Service) step(
 	asked *model.Question,
 	answer Answer,
 ) error {
-	var (
-		round    *model.Round
-		next     *model.Prompt
-		nextAsks *model.Question
-	)
+	var done recorded
 
 	err := s.inTx(ctx, "recording the answer", func(tx *sqlx.Tx) error {
 		var txErr error
 
-		round, next, nextAsks, txErr = s.record(ctx, tx, prompt, answer)
+		done, txErr = s.record(ctx, tx, prompt, answer)
 
 		return txErr
 	})
@@ -421,18 +525,13 @@ func (s *Service) step(
 		return err
 	}
 
+	round := done.round
 	messageID := *prompt.MessageID
-	s.edit(ctx, round.ID, messageID, ClosedQuestionText(asked, answer.Shown))
+	s.editMarkup(ctx, round.ID, messageID, ClosedQuestionText(asked, answer.Shown), ChangeMarkup())
+	s.closeClaim(ctx, round.ID, asked, messageID, AfterLocation(afterText(answer.Skip), ""))
 
-	after := LocationSaved
-	if answer.Skip {
-		after = LocationSkipped
-	}
-
-	s.closeClaim(ctx, round.ID, asked, messageID, after)
-
-	if next != nil {
-		return s.ask(ctx, next, nextAsks)
+	if done.next != nil {
+		return s.ask(ctx, done.next, done.nextAsks)
 	}
 
 	s.edit(
@@ -442,63 +541,281 @@ func (s *Service) step(
 		ClosedText(round.CheckinName, model.RoundStateDone),
 	)
 
+	closing := message.Message{Text: ClosingText(round.CheckinName, done.answered, done.skipped)}
+	if _, err = s.messenger.Send(ctx, closing); err != nil {
+		return fmt.Errorf("sending the closing message of the round %s: %w", round.ID, err)
+	}
+
 	return nil
 }
 
-// record is the transaction of step. It answers the round, and the next prompt
-// with its question, or no prompt when the round is done.
+// recorded is the outcome of record: the round, and its next prompt with its
+// question, or the counts of a round that is done.
+type recorded struct {
+	round    *model.Round
+	next     *model.Prompt
+	nextAsks *model.Question
+	answered int
+	skipped  int
+}
+
+// record is the transaction of step.
 func (s *Service) record(
 	ctx context.Context,
 	tx *sqlx.Tx,
 	prompt *model.Prompt,
 	answer Answer,
-) (*model.Round, *model.Prompt, *model.Question, error) {
-	state := model.PromptStateAnswered
-	if answer.Skip {
-		state = model.PromptStateSkipped
+) (recorded, error) {
+	prompts := repository.NewPrompt(tx)
+
+	if err := repository.NewRound(tx).Lock(ctx, prompt.RoundID); err != nil {
+		return recorded{}, fmt.Errorf("locking the round %s: %w", prompt.RoundID, err)
 	}
 
 	// The update on the expected state lets one press win.
-	closed, err := repository.NewPrompt(tx).Close(ctx, prompt.ID, state)
+	closed, err := prompts.Close(ctx, prompt.ID, settledState(answer.Skip))
+	if errors.Is(err, sql.ErrNoRows) {
+		return recorded{}, refusal(ctx, tx, prompt.RoundID)
+	}
+
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("closing the prompt %s: %w", prompt.ID, err)
+		return recorded{}, fmt.Errorf("closing the prompt %s: %w", prompt.ID, err)
 	}
 
 	round, err := repository.NewRound(tx).GetByID(ctx, closed.RoundID)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("reading the round %s: %w", closed.RoundID, err)
+		return recorded{}, fmt.Errorf("reading the round %s: %w", closed.RoundID, err)
 	}
 
 	if !answer.Skip {
 		if err = s.insertValue(ctx, tx, closed, round, answer); err != nil {
-			return nil, nil, nil, err
+			return recorded{}, err
 		}
 	}
 
-	next, err := repository.NewPrompt(tx).WaitNext(ctx, round.ID)
+	next, err := prompts.WaitNext(ctx, round.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		// A round with no question left is done, also when every
-		// question was skipped.
-		done, moveErr := repository.NewRound(tx).
-			Move(ctx, round.ID, model.RoundStateStarted, model.RoundStateDone)
-		if moveErr != nil {
-			return nil, nil, nil, fmt.Errorf("ending the round %s: %w", round.ID, moveErr)
-		}
-
-		return done, nil, nil, nil
+		return endRound(ctx, tx, round.ID)
 	}
 
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf(
-			"finding the next prompt of the round %s: %w",
-			round.ID,
-			err,
-		)
+		return recorded{}, fmt.Errorf("finding the next prompt of the round %s: %w", round.ID, err)
 	}
 
 	asks, err := loadQuestion(ctx, tx, next.QuestionID)
 
-	return round, next, asks, err
+	return recorded{round: round, next: next, nextAsks: asks}, err
+}
+
+// endRound moves a round with no question left to done, also when every question
+// was skipped, and counts its answers and its skips.
+func endRound(ctx context.Context, tx *sqlx.Tx, roundID string) (recorded, error) {
+	done, err := repository.NewRound(tx).
+		Move(ctx, roundID, model.RoundStateStarted, model.RoundStateDone)
+	if err != nil {
+		return recorded{}, fmt.Errorf("ending the round %s: %w", roundID, err)
+	}
+
+	answered, skipped, err := repository.NewPrompt(tx).CountOf(ctx, roundID)
+	if err != nil {
+		return recorded{}, fmt.Errorf("counting the answers of the round %s: %w", roundID, err)
+	}
+
+	return recorded{round: done, answered: answered, skipped: skipped}, nil
+}
+
+// refusal answers why a waiting prompt took no answer: a change of the round is
+// open, or the round is closed.
+func refusal(ctx context.Context, tx *sqlx.Tx, roundID string) error {
+	_, err := repository.NewPrompt(tx).Changing(ctx, roundID)
+
+	switch {
+	case err == nil:
+		return errs.ErrChangeOpen
+	case errors.Is(err, sql.ErrNoRows):
+		return errs.ErrRoundClosed
+	default:
+		return fmt.Errorf("finding the changing prompt of the round %s: %w", roundID, err)
+	}
+}
+
+// change reopens a question that holds an answer or a skip. A question with buttons
+// reopens in place, and a number, a text, or a location is asked again below.
+func (s *Service) change(ctx context.Context, prompt *model.Prompt, asked *model.Question) error {
+	err := s.inTx(ctx, "reopening the question", func(tx *sqlx.Tx) error {
+		if lockErr := repository.NewRound(tx).Lock(ctx, prompt.RoundID); lockErr != nil {
+			return fmt.Errorf("locking the round %s: %w", prompt.RoundID, lockErr)
+		}
+
+		if _, reopenErr := repository.NewPrompt(tx).Reopen(ctx, prompt.ID); reopenErr != nil {
+			return fmt.Errorf("reopening the prompt %s: %w", prompt.ID, reopenErr)
+		}
+
+		return nil
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return errs.ErrRoundClosed
+	}
+
+	if err != nil {
+		return err
+	}
+
+	messageID := *prompt.MessageID
+
+	if !asked.Type.ClaimsReply() {
+		s.editMarkup(ctx, prompt.RoundID, messageID, AskText(asked), ReopenMarkup(asked))
+
+		return nil
+	}
+
+	s.edit(ctx, prompt.RoundID, messageID, AskedAgainText(asked))
+
+	return s.send(ctx, prompt, ReopenMessage(asked, s.now()))
+}
+
+// settle replaces the value of a changing prompt with the answer, or removes it for
+// a skip. The waiting prompt stays as it is.
+func (s *Service) settle(
+	ctx context.Context,
+	prompt *model.Prompt,
+	asked *model.Question,
+	answer Answer,
+) error {
+	var waiting model.QuestionType
+
+	err := s.inTx(ctx, "changing the answer", func(tx *sqlx.Tx) error {
+		settled, txErr := repository.NewPrompt(tx).
+			Settle(ctx, prompt.ID, settledState(answer.Skip))
+		if txErr != nil {
+			return fmt.Errorf("settling the prompt %s: %w", prompt.ID, txErr)
+		}
+
+		round, txErr := repository.NewRound(tx).GetByID(ctx, settled.RoundID)
+		if txErr != nil {
+			return fmt.Errorf("reading the round %s: %w", settled.RoundID, txErr)
+		}
+
+		if txErr = repository.NewValue(tx).DeleteOfPrompt(ctx, prompt.ID); txErr != nil {
+			return fmt.Errorf("removing the old value of the prompt %s: %w", prompt.ID, txErr)
+		}
+
+		if !answer.Skip {
+			if txErr = s.insertValue(ctx, tx, settled, round, answer); txErr != nil {
+				return txErr
+			}
+		}
+
+		waiting, txErr = waitingType(ctx, tx, round.ID)
+
+		return txErr
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return errs.ErrRoundClosed
+	}
+
+	if err != nil {
+		return err
+	}
+
+	s.finishChange(ctx, prompt, asked, answer.Shown, afterText(answer.Skip), waiting)
+
+	return nil
+}
+
+// keep settles a changing prompt back to its old answer, or to its skip.
+func (s *Service) keep(ctx context.Context, prompt *model.Prompt, asked *model.Question) error {
+	var (
+		kept    *model.Value
+		waiting model.QuestionType
+	)
+
+	err := s.inTx(ctx, "keeping the answer", func(tx *sqlx.Tx) error {
+		values, txErr := repository.NewValue(tx).ListOfPrompts(ctx, []string{prompt.ID})
+		if txErr != nil {
+			return fmt.Errorf("reading the value of the prompt %s: %w", prompt.ID, txErr)
+		}
+
+		if len(values) > 0 {
+			kept = &values[0]
+		}
+
+		_, txErr = repository.NewPrompt(tx).Settle(ctx, prompt.ID, settledState(kept == nil))
+		if txErr != nil {
+			return fmt.Errorf("settling the prompt %s: %w", prompt.ID, txErr)
+		}
+
+		waiting, txErr = waitingType(ctx, tx, prompt.RoundID)
+
+		return txErr
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return errs.ErrRoundClosed
+	}
+
+	if err != nil {
+		return err
+	}
+
+	s.finishChange(ctx, prompt, asked, ShownValue(asked, kept), afterText(kept == nil), waiting)
+
+	return nil
+}
+
+// finishChange shows the answer of a settled prompt with Change, and releases its
+// claim.
+func (s *Service) finishChange(
+	ctx context.Context,
+	prompt *model.Prompt,
+	asked *model.Question,
+	shown string,
+	after string,
+	waiting model.QuestionType,
+) {
+	messageID := *prompt.MessageID
+	s.editMarkup(ctx, prompt.RoundID, messageID, ClosedQuestionText(asked, shown), ChangeMarkup())
+	s.closeClaim(ctx, prompt.RoundID, asked, messageID, AfterLocation(after, waiting))
+}
+
+// replyChange hands a reply to the changing prompt of its round. A reply that the
+// changing prompt cannot take gets a retry, and the claim stays.
+func (s *Service) replyChange(
+	ctx context.Context,
+	prompt *model.Prompt,
+	asked *model.Question,
+	reply message.Reply,
+) error {
+	var err error
+
+	answer, retry := ParseReply(asked, reply)
+
+	switch {
+	case asked.Type == model.QuestionTypeLocation && strings.TrimSpace(reply.Text) == keepLabel:
+		err = s.keep(ctx, prompt, asked)
+	case retry != "" || !asked.Type.ClaimsReply():
+		return s.retryChange(ctx, prompt)
+	default:
+		err = s.settle(ctx, prompt, asked, answer)
+	}
+
+	if errors.Is(err, errs.ErrRoundClosed) {
+		return s.release(ctx, reply.Message)
+	}
+
+	return err
+}
+
+// retryChange asks for the answer of the open change, and the claim stays.
+func (s *Service) retryChange(ctx context.Context, prompt *model.Prompt) error {
+	if _, err := s.messenger.Send(ctx, message.Message{Text: RetryChange}); err != nil {
+		return fmt.Errorf(
+			"sending the retry of the change of the round %s: %w",
+			prompt.RoundID,
+			err,
+		)
+	}
+
+	return nil
 }
 
 func (s *Service) insertValue(
@@ -538,7 +855,13 @@ func (s *Service) insertValue(
 
 // ask sends the question of the prompt, and stores its message.
 func (s *Service) ask(ctx context.Context, prompt *model.Prompt, asked *model.Question) error {
-	id, err := s.messenger.Send(ctx, QuestionMessage(asked, s.now()))
+	return s.send(ctx, prompt, QuestionMessage(asked, s.now()))
+}
+
+// send sends the message that asks the prompt, and stores it as the message of the
+// prompt.
+func (s *Service) send(ctx context.Context, prompt *model.Prompt, msg message.Message) error {
+	id, err := s.messenger.Send(ctx, msg)
 	if err != nil {
 		return fmt.Errorf("sending the prompt %s: %w", prompt.ID, err)
 	}
@@ -549,36 +872,47 @@ func (s *Service) ask(ctx context.Context, prompt *model.Prompt, asked *model.Qu
 }
 
 // closeClaim releases the claim of a question that claims one. A location question
-// also sends the text that removes its keyboard.
+// also sends the message after it.
 func (s *Service) closeClaim(
 	ctx context.Context,
 	roundID string,
 	asked *model.Question,
 	messageID string,
-	removal string,
+	after message.Message,
 ) {
 	if !asked.Type.ClaimsReply() {
 		return
 	}
 
-	if err := s.messenger.Release(ctx, message.ID(messageID)); err != nil {
-		s.logFailure(ctx, "failed to release the claim of a question", roundID, err)
-	}
+	s.releaseClaim(ctx, roundID, messageID)
 
 	if asked.Type != model.QuestionTypeLocation {
 		return
 	}
 
-	if _, err := s.messenger.Send(
-		ctx,
-		message.Message{Text: removal, RemoveKeyboard: true},
-	); err != nil {
-		s.logFailure(ctx, "failed to remove the location keyboard", roundID, err)
+	if _, err := s.messenger.Send(ctx, after); err != nil {
+		s.logFailure(ctx, "failed to send the message after a location", roundID, err)
+	}
+}
+
+func (s *Service) releaseClaim(ctx context.Context, roundID string, messageID string) {
+	if err := s.messenger.Release(ctx, message.ID(messageID)); err != nil {
+		s.logFailure(ctx, "failed to release the claim of a question", roundID, err)
 	}
 }
 
 func (s *Service) edit(ctx context.Context, roundID string, messageID string, text string) {
-	if err := s.messenger.Edit(ctx, message.ID(messageID), text, nil); err != nil {
+	s.editMarkup(ctx, roundID, messageID, text, nil)
+}
+
+func (s *Service) editMarkup(
+	ctx context.Context,
+	roundID string,
+	messageID string,
+	text string,
+	buttons [][]message.Button,
+) {
+	if err := s.messenger.Edit(ctx, message.ID(messageID), text, buttons); err != nil {
 		s.logFailure(ctx, "failed to edit a message of a round", roundID, err)
 	}
 }
@@ -707,6 +1041,121 @@ func questionsByID(
 	}
 
 	return questions, nil
+}
+
+// settleChanging settles each changing prompt of the rounds back to its value, or
+// to its skip. It answers the settled prompts, and the value of each by its prompt.
+func settleChanging(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	roundIDs []string,
+) ([]model.Prompt, map[string]*model.Value, error) {
+	prompts := repository.NewPrompt(tx)
+
+	all, err := prompts.ListOf(ctx, roundIDs)
+	if err != nil {
+		return nil, nil, fmt.Errorf("listing the prompts of the rounds: %w", err)
+	}
+
+	var ids []string
+
+	for _, prompt := range all {
+		if prompt.State == model.PromptStateChanging {
+			ids = append(ids, prompt.ID)
+		}
+	}
+
+	if len(ids) == 0 {
+		return nil, nil, nil
+	}
+
+	stored, err := repository.NewValue(tx).ListOfPrompts(ctx, ids)
+	if err != nil {
+		return nil, nil, fmt.Errorf("reading the values of the changing prompts: %w", err)
+	}
+
+	values := make(map[string]*model.Value, len(stored))
+	for index := range stored {
+		values[*stored[index].PromptID] = &stored[index]
+	}
+
+	settled := make([]model.Prompt, 0, len(ids))
+
+	for _, id := range ids {
+		prompt, settleErr := prompts.Settle(ctx, id, settledState(values[id] == nil))
+		if settleErr != nil {
+			return nil, nil, fmt.Errorf("settling the prompt %s: %w", id, settleErr)
+		}
+
+		settled = append(settled, *prompt)
+	}
+
+	return settled, values, nil
+}
+
+// changingInstead answers the changing prompt of the round of a waiting or a
+// changing prompt, or the prompt itself when no change is open.
+func changingInstead(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	prompt *model.Prompt,
+) (*model.Prompt, error) {
+	if prompt.State != model.PromptStateWaiting {
+		return prompt, nil
+	}
+
+	changing, err := repository.NewPrompt(tx).Changing(ctx, prompt.RoundID)
+
+	switch {
+	case err == nil:
+		return changing, nil
+	case errors.Is(err, sql.ErrNoRows):
+		return prompt, nil
+	default:
+		return nil, fmt.Errorf(
+			"finding the changing prompt of the round %s: %w",
+			prompt.RoundID,
+			err,
+		)
+	}
+}
+
+// waitingType answers the type of the question of the waiting prompt of the round,
+// or the empty type when no prompt waits.
+func waitingType(ctx context.Context, tx *sqlx.Tx, roundID string) (model.QuestionType, error) {
+	prompts, err := repository.NewPrompt(tx).ListOf(ctx, []string{roundID})
+	if err != nil {
+		return "", fmt.Errorf("listing the prompts of the round %s: %w", roundID, err)
+	}
+
+	for _, prompt := range prompts {
+		if prompt.State == model.PromptStateWaiting {
+			asked, loadErr := loadQuestion(ctx, tx, prompt.QuestionID)
+			if loadErr != nil {
+				return "", loadErr
+			}
+
+			return asked.Type, nil
+		}
+	}
+
+	return "", nil
+}
+
+func settledState(skip bool) model.PromptState {
+	if skip {
+		return model.PromptStateSkipped
+	}
+
+	return model.PromptStateAnswered
+}
+
+func afterText(skip bool) string {
+	if skip {
+		return LocationSkipped
+	}
+
+	return LocationSaved
 }
 
 func promptQuestions(prompts []model.Prompt) []string {

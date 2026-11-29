@@ -4,28 +4,29 @@ title: The check-ins of a person
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-28
+updated: 2026-11-29
 approved_by: Temuri
-approved_on: 2026-11-23
+approved_on: 2026-11-29
 constrained_by: [PLG, DAT, OWN, JOB, TG, UI, RES, PERMS, TGMSG, BLD]
 requirements: features/pulse/requirements.md
 ---
 
 # Specification: The check-ins of a person
 
-| File                                                 | Holds                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------- |
-| `spec.md`                                            | The components, the declarations, the errors, the plan    |
-| [`spec-data.md`](spec-data.md)                       | The tables of the schema `pulse`                          |
-| [`spec-schedule.md`](spec-schedule.md)               | The tick, the time math, the turn-on, and the pause       |
-| [`spec-round.md`](spec-round.md)                     | The states of a round, its messages, a press, and a reply |
-| [`spec-scenarios.md`](spec-scenarios.md)             | The scenarios                                             |
-| [`spec-widget.md`](spec-widget.md)                   | The widget of today, its decisions, scenarios, and plan   |
-| [`spec-place.md`](spec-place.md)                     | The place and the weather of a location, the job `lookup` |
-| [`spec-place-scenarios.md`](spec-place-scenarios.md) | The scenarios of the place and the weather                |
-| [`spec-map.md`](spec-map.md)                         | The map of the location values, and the page of one round |
-| [`spec-map-scenarios.md`](spec-map-scenarios.md)     | The scenarios of the map                                  |
-| [`api.yaml`](api.yaml)                               | The routes                                                |
+| File                                                 | Holds                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| `spec.md`                                            | The components, the declarations, the errors, the plan              |
+| [`spec-data.md`](spec-data.md)                       | The tables of the schema `pulse`                                    |
+| [`spec-schedule.md`](spec-schedule.md)               | The tick, the time math, the turn-on, and the pause                 |
+| [`spec-round.md`](spec-round.md)                     | The states of a round, its messages, a press, a reply, and a change |
+| [`spec-scenarios.md`](spec-scenarios.md)             | The scenarios                                                       |
+| [`spec-widget.md`](spec-widget.md)                   | The widget of today, its decisions, scenarios, and plan             |
+| [`spec-place.md`](spec-place.md)                     | The place and the weather of a location, the job `lookup`           |
+| [`spec-place-scenarios.md`](spec-place-scenarios.md) | The scenarios of the place and the weather                          |
+| [`spec-map.md`](spec-map.md)                         | The map of the location values, and the page of one round           |
+| [`spec-map-scenarios.md`](spec-map-scenarios.md)     | The scenarios of the map                                            |
+| [`spec-round-scenarios.md`](spec-round-scenarios.md) | The scenarios of the closing message and of a change                |
+| [`api.yaml`](api.yaml)                               | The routes                                                          |
 
 ## 1. Summary
 
@@ -37,48 +38,54 @@ questions and the check-ins and show the values.
 
 ## 2. Coverage
 
-| Requirement                    | Where this specification realizes it                                            |
-| ------------------------------ | ------------------------------------------------------------------------------- |
-| `PULSE-FR-001`                 | `spec-schedule.md` turn-on, `PULSE-DD-001`, `PULSE-SC-001`                      |
-| `PULSE-FR-002`                 | `spec-schedule.md` turn-on, `spec-round.md` expiry, `PULSE-SC-003`              |
-| `PULSE-FR-003`                 | `spec-schedule.md` pause and tick step 3, `PULSE-SC-004`, `PULSE-SC-005`        |
-| `PULSE-FR-004`                 | Section 4.3 pages, `host.timeZone`, `PULSE-SC-006`                              |
-| `PULSE-FR-005`                 | `spec-schedule.md` time math, `PULSE-DD-003`, `PULSE-SC-007`, `PULSE-SC-008`    |
-| `PULSE-FR-006`                 | Tick step 4, `PULSE-DD-004`, `PULSE-DD-005`, `PULSE-SC-009`, `PULSE-SC-010`     |
-| `PULSE-FR-007`                 | Tick step 3, `PULSE-DD-005`, `PULSE-SC-011`                                     |
-| `PULSE-FR-008`                 | `fires_after`, `PULSE-DD-004`, `PULSE-SC-012`                                   |
-| `PULSE-FR-009`                 | `schedule.Resolve`, `PULSE-DD-006`, `PULSE-SC-013`                              |
-| `PULSE-FR-010`                 | Tick step 5, `spec-round.md` expiry, `PULSE-SC-014`                             |
-| `PULSE-FR-011`                 | `spec-round.md` messages, `PULSE-SC-017`                                        |
-| `PULSE-FR-012`                 | `spec-round.md` press, `PULSE-SC-018`                                           |
-| `PULSE-FR-013`, `PULSE-FR-014` | `spec-round.md` press, `PULSE-DD-008`, `PULSE-SC-019`                           |
-| `PULSE-FR-015`, `PULSE-FR-016` | `spec-round.md` press, `PULSE-SC-020`                                           |
-| `PULSE-FR-017`                 | `spec-round.md` messages, `PULSE-SC-021`                                        |
-| `PULSE-FR-018`                 | `spec-round.md` reply, `PULSE-DD-010`, `PULSE-SC-022`                           |
-| `PULSE-FR-019`                 | `spec-round.md` reply, `PULSE-SC-023`                                           |
-| `PULSE-FR-020`                 | `spec-round.md` reply, `PULSE-DD-011`, `PULSE-SC-024`                           |
-| `PULSE-FR-021`                 | `spec-round.md` press, `PULSE-DD-009`, `PULSE-SC-025`                           |
-| `PULSE-FR-022`                 | `PULSE-DD-010`, `PULSE-SC-026`                                                  |
-| `PULSE-FR-023`                 | `questions`, `api.yaml` `QuestionInput`, `PULSE-SC-027`                         |
-| `PULSE-FR-024`                 | `PULSE-DD-014`, `PULSE-SC-028`                                                  |
-| `PULSE-FR-025`                 | `archived_at`, `PULSE-DD-014`, `PULSE-SC-029`                                   |
-| `PULSE-FR-026`                 | `choices`, `PULSE-DD-013`, `PULSE-SC-030`                                       |
-| `PULSE-FR-027`                 | `checkins`, `checkin_questions`, `PULSE-SC-031`                                 |
-| `PULSE-FR-028`                 | `PULSE-DD-012`, `PULSE-SC-032`                                                  |
-| `PULSE-FR-029`                 | `catalog/defaults.go`, `PULSE-SC-033`                                           |
-| `PULSE-FR-030`                 | `question_values`, `PULSE-SC-019`, `PULSE-SC-034`                               |
-| `PULSE-FR-031`                 | `GET /questions`, `PULSE-SC-035`                                                |
-| `PULSE-FR-032`                 | `GET /questions/{id}/values`, `PULSE-SC-036`                                    |
-| `PULSE-FR-033`                 | `GET /questions/{id}/days`, `PULSE-DD-015`, `PULSE-SC-037`                      |
-| `PULSE-FR-034`                 | The data page, `PULSE-DD-016`, `PULSE-SC-038`                                   |
-| `PULSE-FR-035`, `PULSE-FR-036` | `GET /rounds`, the history page, `PULSE-DD-019`, `PULSE-SC-042`, `PULSE-SC-044` |
-| `PULSE-FR-037`                 | `GET /rounds` filters, `PULSE-SC-043`                                           |
-| `PULSE-NFR-001`                | `PULSE-DD-003`, `PULSE-SC-016`                                                  |
-| `PULSE-NFR-002`                | Tick step 1, `PULSE-SC-002`                                                     |
-| `PULSE-INV-001`                | Section 4.2 scope, `PULSE-SC-039`                                               |
-| `PULSE-INV-002`                | `question_values_prompt_key`, `PULSE-DD-009`, `PULSE-SC-025`                    |
-| `PULSE-INV-003`                | `rounds_occurrence_key`, `PULSE-DD-007`, `PULSE-SC-015`                         |
-| `PULSE-INV-004`                | `question_values_frozen`, `PULSE-DD-012`, `PULSE-SC-040`                        |
+| Requirement                    | Where this specification realizes it                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `PULSE-FR-001`                 | `spec-schedule.md` turn-on, `PULSE-DD-001`, `PULSE-SC-001`                                       |
+| `PULSE-FR-002`                 | `spec-schedule.md` turn-on, `spec-round.md` expiry, `PULSE-SC-003`                               |
+| `PULSE-FR-003`                 | `spec-schedule.md` pause and tick step 3, `PULSE-SC-004`, `PULSE-SC-005`                         |
+| `PULSE-FR-004`                 | Section 4.3 pages, `host.timeZone`, `PULSE-SC-006`                                               |
+| `PULSE-FR-005`                 | `spec-schedule.md` time math, `PULSE-DD-003`, `PULSE-SC-007`, `PULSE-SC-008`                     |
+| `PULSE-FR-006`                 | Tick step 4, `PULSE-DD-004`, `PULSE-DD-005`, `PULSE-SC-009`, `PULSE-SC-010`                      |
+| `PULSE-FR-007`                 | Tick step 3, `PULSE-DD-005`, `PULSE-SC-011`                                                      |
+| `PULSE-FR-008`                 | `fires_after`, `PULSE-DD-004`, `PULSE-SC-012`                                                    |
+| `PULSE-FR-009`                 | `schedule.Resolve`, `PULSE-DD-006`, `PULSE-SC-013`                                               |
+| `PULSE-FR-010`                 | Tick step 5, `spec-round.md` expiry, `PULSE-SC-014`                                              |
+| `PULSE-FR-011`                 | `spec-round.md` messages, `PULSE-SC-017`                                                         |
+| `PULSE-FR-012`                 | `spec-round.md` press, `PULSE-SC-018`                                                            |
+| `PULSE-FR-013`, `PULSE-FR-089` | `spec-round.md` press, `PULSE-DD-008`, `PULSE-SC-019`, `PULSE-SC-084`                            |
+| `PULSE-FR-016`                 | `spec-round.md` press, `PULSE-SC-081`                                                            |
+| `PULSE-FR-017`                 | `spec-round.md` messages, `PULSE-SC-021`                                                         |
+| `PULSE-FR-018`                 | `spec-round.md` reply, `PULSE-DD-010`, `PULSE-SC-022`                                            |
+| `PULSE-FR-019`                 | `spec-round.md` reply, `PULSE-SC-023`                                                            |
+| `PULSE-FR-020`                 | `spec-round.md` reply, `PULSE-DD-011`, `PULSE-SC-024`                                            |
+| `PULSE-FR-088`                 | `spec-round.md` press, `PULSE-DD-009`, `PULSE-DD-046`, `PULSE-SC-025`, `PULSE-SC-092`            |
+| `PULSE-FR-022`                 | `PULSE-DD-010`, `PULSE-SC-026`                                                                   |
+| `PULSE-FR-082`                 | `spec-round.md` messages, `PULSE-SC-081`                                                         |
+| `PULSE-FR-083`                 | The closing message, `PULSE-SC-081` to `PULSE-SC-083`                                            |
+| `PULSE-FR-084`                 | Change on an answer, `PULSE-DD-041`, `PULSE-DD-046`, `PULSE-SC-084`, `PULSE-SC-092`              |
+| `PULSE-FR-085`                 | `change` and `keep`, `PULSE-DD-043`, `PULSE-SC-085`, `PULSE-SC-086`, `PULSE-SC-088`              |
+| `PULSE-FR-086`                 | `PULSE-DD-042`, `PULSE-SC-085`, `PULSE-SC-087`, `PULSE-SC-089`                                   |
+| `PULSE-FR-087`                 | `PULSE-DD-041`, `PULSE-DD-044`, `PULSE-DD-045`, `PULSE-SC-088` to `PULSE-SC-091`, `PULSE-SC-094` |
+| `PULSE-FR-023`                 | `questions`, `api.yaml` `QuestionInput`, `PULSE-SC-027`                                          |
+| `PULSE-FR-024`                 | `PULSE-DD-014`, `PULSE-SC-028`                                                                   |
+| `PULSE-FR-025`                 | `archived_at`, `PULSE-DD-014`, `PULSE-SC-029`                                                    |
+| `PULSE-FR-026`                 | `choices`, `PULSE-DD-013`, `PULSE-SC-030`                                                        |
+| `PULSE-FR-027`                 | `checkins`, `checkin_questions`, `PULSE-SC-031`                                                  |
+| `PULSE-FR-028`                 | `PULSE-DD-012`, `PULSE-SC-032`                                                                   |
+| `PULSE-FR-029`                 | `catalog/defaults.go`, `PULSE-SC-033`                                                            |
+| `PULSE-FR-030`                 | `question_values`, `PULSE-SC-019`, `PULSE-SC-034`                                                |
+| `PULSE-FR-031`                 | `GET /questions`, `PULSE-SC-035`                                                                 |
+| `PULSE-FR-032`                 | `GET /questions/{id}/values`, `PULSE-SC-036`                                                     |
+| `PULSE-FR-033`                 | `GET /questions/{id}/days`, `PULSE-DD-015`, `PULSE-SC-037`                                       |
+| `PULSE-FR-034`                 | The data page, `PULSE-DD-016`, `PULSE-SC-038`                                                    |
+| `PULSE-FR-035`, `PULSE-FR-036` | `GET /rounds`, the history page, `PULSE-DD-019`, `PULSE-SC-042`, `PULSE-SC-044`                  |
+| `PULSE-FR-037`                 | `GET /rounds` filters, `PULSE-SC-043`                                                            |
+| `PULSE-NFR-001`                | `PULSE-DD-003`, `PULSE-SC-016`                                                                   |
+| `PULSE-NFR-002`                | Tick step 1, `PULSE-SC-002`                                                                      |
+| `PULSE-INV-001`                | Section 4.2 scope, `PULSE-SC-039`                                                                |
+| `PULSE-INV-002`                | `question_values_prompt_key`, `PULSE-DD-009`, `PULSE-SC-025`                                     |
+| `PULSE-INV-003`                | `rounds_occurrence_key`, `PULSE-DD-007`, `PULSE-SC-015`                                          |
+| `PULSE-INV-004`                | `question_values_frozen`, `PULSE-DD-012`, `PULSE-SC-040`                                         |
 
 ## 3. Guideline compliance
 
