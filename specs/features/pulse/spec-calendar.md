@@ -305,7 +305,7 @@ importer, for records of the person alone.
 | --- | ---------------------------------------------------------------------------------- | ------------------------------------------------ | ---- |
 | 1   | `events.read`, `RoundEvent`, `ListEvents`, `HasEvent`, `readSpan`, `GET /events`   | `PULSE-FR-091` to `PULSE-FR-093`, `PULSE-FR-102` | [x]  |
 | 2   | The packages, `lib/calendar.ts`, `hiddenSources`, the page, the routes, the entry  | `PULSE-FR-092` to `PULSE-FR-105`                 | [x]  |
-| 3   | The build of the remote and the `.so` with `GOWORK=off`, then the manual scenarios | `PULSE-NFR-009`, `PULSE-FR-092`                  | [ ]  |
+| 3   | The build of the remote and the `.so` with `GOWORK=off`, then the manual scenarios | `PULSE-NFR-009`, `PULSE-FR-092`                  | [x]  |
 
 ## Retired identifiers
 
