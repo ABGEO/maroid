@@ -177,6 +177,10 @@ func (pages) PageURL(_ context.Context, path string) (string, error) {
 	return "https://deck.test/p/jasmine" + path, nil
 }
 
+func (pages) RouteURL(context.Context, string) (string, error) {
+	return "", pluginapi.ErrPageAddressAbsent
+}
+
 func commandMessage() *telego.Message {
 	return &telego.Message{Chat: telego.Chat{ID: chatID}}
 }

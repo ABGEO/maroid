@@ -15,7 +15,8 @@
 		type DayRange,
 		type RoundEvent,
 		type Question,
-		type Round
+		type Round,
+		type SwarmCheckin
 	} from '../../api';
 	import {
 		addressOf,
@@ -33,7 +34,9 @@
 	import { readAll } from '../../lib/pages';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import RoundItem from '../../lib/RoundItem.svelte';
-	import { eventTitle, isRoundEvent } from '../../lib/text';
+	import SourcesNote from '../../lib/Sources.svelte';
+	import SwarmItem from '../../lib/SwarmItem.svelte';
+	import { eventTitle, isRoundEvent, isSwarmEvent } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const VIEW_LABELS: Record<CalendarView, string> = { month: 'Month', week: 'Week', day: 'Day' };
@@ -69,6 +72,7 @@
 
 	let dialog = $state<HTMLDialogElement>();
 	let picked = $state<Round | null>(null);
+	let pickedSwarm = $state<SwarmCheckin | null>(null);
 	let pickStatus = $state<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle');
 	let pickedRoundID = '';
 	let questions = $state(new Map<string, Question>());
@@ -120,6 +124,7 @@
 		const request = ++latestPick;
 		pickedRoundID = id;
 		picked = null;
+		pickedSwarm = null;
 		pickStatus = 'loading';
 		dialog?.showModal();
 
@@ -145,13 +150,26 @@
 		return isRoundEvent(event) && host.can('checkins.use');
 	}
 
+	// A Swarm check-in holds every member that the dialog shows, so it needs no read.
+	function openSwarm(item: SwarmCheckin): void {
+		++latestPick;
+		picked = null;
+		pickedSwarm = item;
+		pickStatus = 'ready';
+		dialog?.showModal();
+	}
+
 	function pick(id: string): void {
 		const event = events.find((candidate) => candidate.id === id);
 
 		if (event && opens(event)) {
 			void openRound(event.round.id);
+		} else if (event && isSwarmEvent(event)) {
+			openSwarm(event.swarm_checkin);
 		}
 	}
+
+	const holdsSwarm = $derived(events.some(isSwarmEvent));
 
 	$effect(() => {
 		if (!element) {
@@ -186,7 +204,7 @@
 				id: event.id,
 				title: eventTitle(event),
 				start: event.starts_at,
-				className: opens(event) ? 'cursor-pointer' : ''
+				className: opens(event) || isSwarmEvent(event) ? 'cursor-pointer' : ''
 			}))
 		);
 	});
@@ -255,10 +273,14 @@
 		aria-label="Your calendar"
 	></div>
 
+	{#if holdsSwarm}
+		<SourcesNote {api} swarm />
+	{/if}
+
 	<dialog
 		bind:this={dialog}
 		class="modal"
-		aria-label="Check-in"
+		aria-label={pickedSwarm ? 'Swarm check-in' : 'Check-in'}
 		onclose={() => (pickStatus = 'idle')}
 	>
 		<div class="modal-box max-w-2xl">
@@ -273,6 +295,13 @@
 				</div>
 			{:else if pickStatus === 'missing'}
 				<p>This check-in no longer exists.</p>
+			{:else if pickedSwarm}
+				<ul class="list">
+					<li class="list-row items-start">
+						<SwarmItem item={pickedSwarm} {zone} />
+					</li>
+				</ul>
+				<SourcesNote {api} swarm />
 			{:else if picked}
 				<ul class="list">
 					<RoundItem round={picked} {questions} {zone} />

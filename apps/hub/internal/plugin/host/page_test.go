@@ -53,3 +53,35 @@ func TestPageURLNeedsADeckAndAWorkspace(t *testing.T) {
 	_, err = pagesOf(t, deckURL, "dev.maroid.parking").PageURL(context.Background(), "/account")
 	require.ErrorIs(t, err, pluginapi.ErrPageAddressAbsent)
 }
+
+func routesOf(t *testing.T, external string, pluginID string) pluginapi.PluginPages {
+	t.Helper()
+
+	deps := host.Dependencies{Config: &config.Config{Server: config.Server{ExternalURL: external}}}
+
+	pages, err := bind(t, deps, pluginID).Pages()
+	require.NoError(t, err)
+
+	return pages
+}
+
+// PULSE-SC-135: The address joins the hub, the acting workspace, the plugin, and the
+// pattern. No acting workspace gives no address.
+func TestRouteURLJoinsTheHubTheWorkspaceAndThePattern(t *testing.T) {
+	t.Parallel()
+
+	pages := routesOf(t, "https://hub.maroid.localhost/", "dev.maroid.pulse")
+	ctx := pluginapi.ContextWithActingWorkspace(context.Background(), workspaceID)
+
+	address, err := pages.RouteURL(ctx, "/swarm/callback")
+
+	require.NoError(t, err)
+	require.Equal(
+		t,
+		"https://hub.maroid.localhost/workspaces/"+workspaceID+"/plugins/dev.maroid.pulse/api/swarm/callback",
+		address,
+	)
+
+	_, err = pages.RouteURL(context.Background(), "/swarm/callback")
+	require.ErrorIs(t, err, pluginapi.ErrPageAddressAbsent)
+}

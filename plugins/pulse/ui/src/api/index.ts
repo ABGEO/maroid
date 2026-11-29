@@ -13,6 +13,8 @@ import type {
 	Settings,
 	SettingsPayload,
 	Sources,
+	SwarmCheckin,
+	SwarmConnection,
 	Value
 } from './types';
 
@@ -99,6 +101,18 @@ function createSourcesApi(api: ApiClient) {
 	};
 }
 
+function createSwarmApi(api: ApiClient) {
+	return {
+		connection: () => api.get<SwarmConnection>('/swarm/connection'),
+		start: () => api.post<{ url: string }>('/swarm/authorization', {}),
+		disconnect: () => api.del<null>('/swarm/connection'),
+		checkins: (link?: string) =>
+			link
+				? api.follow<Page<SwarmCheckin>>(link)
+				: api.get<Page<SwarmCheckin>>('/swarm/checkins', { params: { limit: '50' } })
+	};
+}
+
 export function createPulseApi(host: PluginHost) {
 	return {
 		settings: createSettingsApi(host.api),
@@ -107,7 +121,8 @@ export function createPulseApi(host: PluginHost) {
 		rounds: createRoundsApi(host.api),
 		sources: createSourcesApi(host.api),
 		locations: createLocationsApi(host.api),
-		events: createEventsApi(host.api)
+		events: createEventsApi(host.api),
+		swarm: createSwarmApi(host.api)
 	};
 }
 

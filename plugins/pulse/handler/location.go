@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/render"
@@ -55,6 +56,24 @@ type locationResponse struct {
 	Weather     *weatherResponse `json:"weather"`
 	RoundID     *string          `json:"round_id,omitempty"`
 	CheckinName *string          `json:"checkin_name,omitempty"`
+
+	SwarmCheckin *swarmCheckinResponse `json:"swarm_checkin,omitempty"`
+}
+
+// newSwarmLocationResponse places a Swarm check-in at its venue.
+func newSwarmLocationResponse(row model.SwarmItem) locationResponse {
+	checkin := newSwarmCheckinResponse(row)
+
+	return locationResponse{
+		ID:           row.ID,
+		OccurredAt:   checkin.OccurredAt,
+		Source:       sourceSwarm,
+		Latitude:     &checkin.Venue.Latitude,
+		Longitude:    &checkin.Venue.Longitude,
+		Place:        checkin.Place,
+		Weather:      checkin.Weather,
+		SwarmCheckin: checkin,
+	}
 }
 
 func newLocationResponse(row model.Mapped) locationResponse {
@@ -71,39 +90,22 @@ func newLocationResponse(row model.Mapped) locationResponse {
 	}
 }
 
-// List handles GET /locations: every location value of the local days from and to,
-// newest first, in one answer.
+// List handles GET /locations: every location value and every Swarm check-in of the
+// local days from and to, newest first, in one answer. The two share the bound.
 func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
 	days, ok := readSpan(w, r, daysMax)
 	if !ok {
 		return
 	}
 
-	var rows []model.Mapped
-
-	err := inTx(
-		r.Context(),
-		h.db,
-		"reading the locations",
-		func(ctx context.Context, tx *sqlx.Tx) error {
-			var txErr error
-
-			rows, txErr = repository.NewValue(tx).ListLocations(
-				ctx, days.from, days.to.AddDate(0, 0, 1), locationsMax+1)
-			if txErr != nil {
-				return fmt.Errorf("reading the locations: %w", txErr)
-			}
-
-			return nil
-		},
-	)
+	rows, swarms, err := h.read(r.Context(), days)
 	if err != nil {
 		failRead(w, r, h.logger, "failed to read the locations", err)
 
 		return
 	}
 
-	if len(rows) > locationsMax {
+	if len(rows)+len(swarms) > locationsMax {
 		writeField(
 			w,
 			r,
@@ -114,11 +116,56 @@ func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	items := make([]locationResponse, 0, len(rows))
+	items := make([]locationResponse, 0, len(rows)+len(swarms))
 	for _, row := range rows {
 		items = append(items, newLocationResponse(row))
 	}
 
+	for _, row := range swarms {
+		items = append(items, newSwarmLocationResponse(row))
+	}
+
+	slices.SortStableFunc(items, func(a, b locationResponse) int {
+		return b.OccurredAt.Compare(a.OccurredAt)
+	})
+
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, map[string]any{"items": items})
+}
+
+// read answers at most one more row than the bound, so the caller sees a range that
+// holds too many.
+func (h *LocationHandler) read(
+	ctx context.Context,
+	days dayRange,
+) ([]model.Mapped, []model.SwarmItem, error) {
+	var (
+		rows   []model.Mapped
+		swarms []model.SwarmItem
+	)
+
+	end := days.to.AddDate(0, 0, 1)
+
+	err := inTx(ctx, h.db, "reading the locations", func(ctx context.Context, tx *sqlx.Tx) error {
+		var txErr error
+
+		rows, txErr = repository.NewValue(tx).ListLocations(ctx, days.from, end, locationsMax+1)
+		if txErr != nil {
+			return fmt.Errorf("reading the locations: %w", txErr)
+		}
+
+		if len(rows) > locationsMax {
+			return nil
+		}
+
+		swarms, txErr = repository.NewSwarmCheckin(tx).ListRange(
+			ctx, days.from, end, locationsMax+1-len(rows))
+		if txErr != nil {
+			return fmt.Errorf("reading the Swarm check-ins: %w", txErr)
+		}
+
+		return nil
+	})
+
+	return rows, swarms, err
 }

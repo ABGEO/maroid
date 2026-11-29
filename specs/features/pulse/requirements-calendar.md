@@ -29,7 +29,7 @@ its own.
 
 ## 3. Out of scope
 
-- An event of another source. Swarm check-ins and flights come with their own import.
+- An event of a flight. Flights come with their own import.
 - An event with a duration, for example a flight. It waits for the first such source.
 - A round with no value, declined or expired. The list of rounds shows it (`PULSE-FR-035`).
 - A new event, a change, or a delete from the calendar.
@@ -40,11 +40,11 @@ its own.
 
 ## 4. Definitions
 
-| Term     | Meaning                                                                                      |
-| -------- | -------------------------------------------------------------------------------------------- |
-| calendar | The page of the deck that places the events of a person on the days and the hours of a view. |
-| event    | One thing that happened to the person at one moment. Today an event is a round with a value. |
-| view     | The period that the calendar shows: one month, one week, or one day.                         |
+| Term     | Meaning                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------- |
+| calendar | The page of the deck that places the events of a person on the days and the hours of a view.    |
+| event    | One thing that happened to the person at one moment: a round with a value, or a Swarm check-in. |
+| view     | The period that the calendar shows: one month, one week, or one day.                            |
 
 ## 5. Functional requirements
 

@@ -12,7 +12,7 @@ constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
 
 # Requirements: The check-ins of a person
 
-The statements divide into seven files:
+The statements divide into eight files:
 
 | File                                                   | Holds                                                     |
 | ------------------------------------------------------ | --------------------------------------------------------- |
@@ -23,6 +23,7 @@ The statements divide into seven files:
 | [`requirements-place.md`](requirements-place.md)       | The place and the day weather of a location value         |
 | [`requirements-map.md`](requirements-map.md)           | The map of the location values                            |
 | [`requirements-calendar.md`](requirements-calendar.md) | The calendar of the events                                |
+| [`requirements-swarm.md`](requirements-swarm.md)       | The Swarm check-ins: the connection, the sync, the views  |
 
 ## 1. Problem
 
@@ -47,7 +48,7 @@ reads it.
 - A value outside a check-in, for example a `/track` command.
 - Access to the values through a tool of an agent.
 - A restore of the defaults. A person recreates a deleted default by hand.
-- An import or an export, for example from Swarm, JetLovers, or Monica.
+- An import or an export, for example from JetLovers or Monica. Swarm has its own file.
 - A reminder for a check-in that the person did not answer.
 - A check-in that a workspace shares between its members.
 

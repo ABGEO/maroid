@@ -11,11 +11,13 @@ import (
 
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
+	"github.com/abgeo/maroid/plugins/pulse/config"
 	"github.com/abgeo/maroid/plugins/pulse/job"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 	"github.com/abgeo/maroid/plugins/pulse/repository"
 	"github.com/abgeo/maroid/plugins/pulse/round"
 	"github.com/abgeo/maroid/plugins/pulse/settings"
+	"github.com/abgeo/maroid/plugins/pulse/swarm"
 	pulsezone "github.com/abgeo/maroid/plugins/pulse/zone"
 )
 
@@ -33,6 +35,10 @@ type Pulse struct {
 	Weathers  *Weathers
 	Limiter   *Limiter
 	Logs      *Logs
+	Secrets   *Secrets
+	Swarm     *Swarm
+	// SwarmService serves the Swarm routes, the job swarm-sync, and the backfill.
+	SwarmService *swarm.Service
 }
 
 // The clock of New starts on 24 November 2026 at 06:00.
@@ -65,7 +71,11 @@ func New(t *testing.T) *Pulse {
 		Weathers:  &Weathers{},
 		Limiter:   &Limiter{},
 		Logs:      &Logs{},
+		Secrets:   NewSecrets(clock),
+		Swarm:     NewSwarm(),
 	}
+
+	pulse.SwarmService = pulse.NewSwarmService(SwarmConfig())
 
 	pulse.Lookup = job.NewLookup(job.LookupDeps{
 		Logger:   slog.New(slog.NewJSONHandler(pulse.Logs, nil)),
@@ -78,6 +88,19 @@ func New(t *testing.T) *Pulse {
 	})
 
 	return pulse
+}
+
+// NewSwarmService answers a Swarm service of the configuration over the fakes of the
+// Pulse.
+func (p *Pulse) NewSwarmService(cfg config.SwarmConfig) *swarm.Service {
+	return swarm.NewService(swarm.Deps{
+		DB:      p.DB,
+		Secrets: p.Secrets,
+		Pages:   Pages{},
+		Source:  p.Swarm,
+		Config:  cfg,
+		Now:     p.Clock.Now,
+	})
 }
 
 // LookupAt moves the clock to the moment and runs the lookup for the user.

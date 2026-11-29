@@ -8,6 +8,7 @@ import (
 	"github.com/mymmrac/telego"
 	"github.com/stretchr/testify/require"
 
+	"github.com/abgeo/maroid/libs/pluginapi"
 	conversationapi "github.com/abgeo/maroid/libs/pluginapi/telegram/conversation"
 	"github.com/abgeo/maroid/plugins/parking/dto"
 	"github.com/abgeo/maroid/plugins/parking/errs"
@@ -104,6 +105,10 @@ type fakePages struct{}
 
 func (fakePages) PageURL(context.Context, string) (string, error) {
 	return accountURL, nil
+}
+
+func (fakePages) RouteURL(context.Context, string) (string, error) {
+	return "", pluginapi.ErrPageAddressAbsent
 }
 
 func newNotice() *command.Notice {

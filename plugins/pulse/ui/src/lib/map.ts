@@ -13,9 +13,9 @@ const WORLD_CENTER: L.LatLngTuple = [20, 0];
 
 /** The map of the location values, behind which Leaflet stays. */
 export interface LocationMap {
-	/** Puts each location into the layer of its source, and frames the shown ones. */
+	/** Puts the locations of the shown sources into the groups, and frames them. */
 	fill(locations: Location[], hidden: ReadonlySet<string>): void;
-	/** Hides the layers of the hidden sources, and shows the others. */
+	/** Takes the locations of the hidden sources out of the groups, and puts the others back. */
 	hide(hidden: ReadonlySet<string>): void;
 	remove(): void;
 }
@@ -94,58 +94,51 @@ export function createMap(
 	const resizing = new ResizeObserver(() => map.invalidateSize());
 	resizing.observe(element);
 
-	const layers = new Map<string, L.MarkerClusterGroup>();
+	// One group layer for every source, so the values of one point form one group
+	// whatever their source.
+	const groups = L.markerClusterGroup({
+		maxClusterRadius: GROUP_RADIUS,
+		spiderfyOnMaxZoom: false,
+		showCoverageOnHover: false,
+		iconCreateFunction: groupIcon
+	}).addTo(map);
 	const locationOf = new WeakMap<L.Layer, Location>();
+	const markersOf = new Map<string, L.Marker[]>();
+	const inGroups = new Set<string>();
 
-	function layerOf(name: string): L.MarkerClusterGroup {
-		const existing = layers.get(name);
-		if (existing) {
-			return existing;
+	groups.on('click', (event: L.LeafletEvent) => {
+		const picked = locationOf.get(event.propagatedFrom);
+		if (picked) {
+			onpick([picked]);
+		}
+	});
+	groups.on('clusterclick', (event: L.LeafletEvent) => {
+		if (map.getZoom() < map.getMaxZoom()) {
+			return;
 		}
 
-		const layer = L.markerClusterGroup({
-			maxClusterRadius: GROUP_RADIUS,
-			spiderfyOnMaxZoom: false,
-			showCoverageOnHover: false,
-			iconCreateFunction: groupIcon
-		});
-
-		layer.on('click', (event: L.LeafletEvent) => {
-			const picked = locationOf.get(event.propagatedFrom);
-			if (picked) {
-				onpick([picked]);
-			}
-		});
-		layer.on('clusterclick', (event: L.LeafletEvent) => {
-			if (map.getZoom() < map.getMaxZoom()) {
-				return;
-			}
-
-			const cluster = event.propagatedFrom as L.MarkerCluster;
-			onpick(cluster.getAllChildMarkers().flatMap((marker) => locationOf.get(marker) ?? []));
-		});
-		layers.set(name, layer);
-
-		return layer;
-	}
+		const cluster = event.propagatedFrom as L.MarkerCluster;
+		onpick(cluster.getAllChildMarkers().flatMap((marker) => locationOf.get(marker) ?? []));
+	});
 
 	function hide(hidden: ReadonlySet<string>): void {
-		for (const [name, layer] of layers) {
-			if (hidden.has(name)) {
-				layer.remove();
-			} else {
-				layer.addTo(map);
+		for (const [source, markers] of markersOf) {
+			if (hidden.has(source) && inGroups.has(source)) {
+				groups.removeLayers(markers);
+				inGroups.delete(source);
+			} else if (!hidden.has(source) && !inGroups.has(source)) {
+				groups.addLayers(markers);
+				inGroups.add(source);
 			}
 		}
 	}
 
 	return {
 		fill(locations, hidden) {
-			for (const layer of layers.values()) {
-				layer.clearLayers();
-			}
+			groups.clearLayers();
+			markersOf.clear();
+			inGroups.clear();
 
-			const markers = new Map<string, L.Marker[]>();
 			const shown: L.LatLng[] = [];
 
 			for (const location of locations) {
@@ -153,17 +146,13 @@ export function createMap(
 				const marker = L.marker(point, { icon: valueIcon, title: label(location) });
 				locationOf.set(marker, location);
 
-				const list = markers.get(location.source) ?? [];
-				list.push(marker);
-				markers.set(location.source, list);
+				const markers = markersOf.get(location.source) ?? [];
+				markers.push(marker);
+				markersOf.set(location.source, markers);
 
 				if (!hidden.has(location.source)) {
 					shown.push(point);
 				}
-			}
-
-			for (const [name, list] of markers) {
-				layerOf(name).addLayers(list);
 			}
 
 			hide(hidden);

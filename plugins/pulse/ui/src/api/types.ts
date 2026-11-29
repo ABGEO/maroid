@@ -89,12 +89,36 @@ export interface MapSource extends Source {
 	max_zoom: number;
 }
 
-/** The tile source, and the sources of the place and the weather data, whose licences demand the credit. */
+/** The tile source, and the sources of the place, the weather, and the Swarm data, whose licences demand the credit. */
 export interface Sources {
 	map: MapSource;
 	place: Source;
 	weather: Source;
+	swarm: Source;
 }
+
+/** The connection of the person to Swarm. Available is false when the installation holds no credentials of Swarm. */
+export interface SwarmConnection {
+	available: boolean;
+	state: 'not_connected' | 'connected' | 'needs_reconnect';
+	synced_at?: string;
+	failed_at?: string;
+	failure?: string;
+}
+
+/** A Swarm check-in: the moment in UTC, the offset at the venue in minutes, and the venue. */
+export interface SwarmCheckin {
+	id: string;
+	occurred_at: string;
+	offset_minutes: number;
+	shout?: string;
+	venue: { name: string; category?: string; latitude: number; longitude: number };
+	place?: Place;
+	weather?: DayWeather;
+}
+
+/** The outcome of a connect, in the query swarm of the return to Preferences. */
+export type SwarmOutcome = 'connected' | 'refused' | 'invalid' | 'account_differs' | 'failed';
 
 /** A location value of a range, with the round that recorded it. */
 export interface Location {
@@ -108,6 +132,8 @@ export interface Location {
 	/** Present on a value of a round. */
 	round_id?: string;
 	checkin_name?: string;
+	/** Present when the source is swarm. */
+	swarm_checkin?: SwarmCheckin;
 }
 
 export interface Question {
@@ -204,7 +230,13 @@ export interface RoundEvent extends EventBase {
 	round: { id: string; value_count: number };
 }
 
-export type CalendarEvent = RoundEvent | EventBase;
+/** An event of a Swarm check-in, titled with its venue. */
+export interface SwarmEvent extends EventBase {
+	type: 'swarm_checkin';
+	swarm_checkin: SwarmCheckin;
+}
+
+export type CalendarEvent = RoundEvent | SwarmEvent | EventBase;
 
 export interface EventList {
 	items: CalendarEvent[];

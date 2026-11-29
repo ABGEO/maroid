@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/render"
@@ -22,7 +23,13 @@ const (
 	// eventDaysMax holds the six weeks of the grid of a month.
 	eventDaysMax = 42
 
-	eventTypeRound = "round"
+	eventTypeRound        = "round"
+	eventTypeSwarmCheckin = "swarm_checkin"
+
+	sourceSwarm = "swarm"
+
+	// eventSwarmMax bounds the Swarm check-ins of one span, far above six weeks of use.
+	eventSwarmMax = 10_000
 )
 
 // EventHandler provides the route that reads the events of a span for the calendar.
@@ -55,6 +62,8 @@ type eventResponse struct {
 	StartsAt time.Time           `json:"starts_at"`
 	Title    string              `json:"title"`
 	Round    *roundEventResponse `json:"round,omitempty"`
+
+	SwarmCheckin *swarmCheckinResponse `json:"swarm_checkin,omitempty"`
 }
 
 type roundEventResponse struct {
@@ -75,6 +84,20 @@ func newRoundEventResponse(row model.RoundEvent) eventResponse {
 		StartsAt: row.OccurrenceAt.UTC(),
 		Title:    row.CheckinName,
 		Round:    &roundEventResponse{ID: row.ID, ValueCount: row.ValueCount},
+	}
+}
+
+// newSwarmEventResponse titles a Swarm check-in with its venue.
+func newSwarmEventResponse(row model.SwarmItem) eventResponse {
+	checkin := newSwarmCheckinResponse(row)
+
+	return eventResponse{
+		ID:           row.ID,
+		Type:         eventTypeSwarmCheckin,
+		Source:       sourceSwarm,
+		StartsAt:     checkin.OccurredAt,
+		Title:        checkin.Venue.Name,
+		SwarmCheckin: checkin,
 	}
 }
 
@@ -113,7 +136,7 @@ func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
 				answer.Sources = append(answer.Sources, model.SourceTelegram)
 			}
 
-			return nil
+			return h.addSwarm(ctx, tx, days, &answer)
 		},
 	)
 	if err != nil {
@@ -122,6 +145,39 @@ func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slices.SortStableFunc(answer.Items, func(a, b eventResponse) int {
+		return a.StartsAt.Compare(b.StartsAt)
+	})
+
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, answer)
+}
+
+func (h *EventHandler) addSwarm(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	days dayRange,
+	answer *eventListResponse,
+) error {
+	checkins := repository.NewSwarmCheckin(tx)
+
+	rows, err := checkins.ListRange(ctx, days.from, days.to.AddDate(0, 0, 1), eventSwarmMax)
+	if err != nil {
+		return fmt.Errorf("reading the events of the Swarm check-ins: %w", err)
+	}
+
+	for _, row := range rows {
+		answer.Items = append(answer.Items, newSwarmEventResponse(row))
+	}
+
+	found, err := checkins.HasAny(ctx)
+	if err != nil {
+		return fmt.Errorf("reading the source of the Swarm check-ins: %w", err)
+	}
+
+	if found {
+		answer.Sources = append(answer.Sources, sourceSwarm)
+	}
+
+	return nil
 }

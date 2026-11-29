@@ -23,6 +23,8 @@ const (
 	// LookupID names the job.
 	LookupID = "lookup"
 
+	swarmWeatherLimit = 100
+
 	adoptLimit   = 500
 	placeLimit   = 20
 	weatherLimit = 100
@@ -106,7 +108,8 @@ func (l *Lookup) Meta() pluginapi.CronJobMeta {
 }
 
 // Run adopts the location values whose local day ended, then looks up the due
-// places and day weathers. A failed lookup is no error of the run.
+// places and day weathers. It does the same for the Swarm check-ins, which need no
+// place. A failed lookup is no error of the run.
 func (l *Lookup) Run(ctx context.Context) error {
 	now := l.now()
 
@@ -123,7 +126,15 @@ func (l *Lookup) Run(ctx context.Context) error {
 		return err
 	}
 
-	return l.lookUpWeathers(ctx, now)
+	if err = l.lookUpWeathers(ctx, now); err != nil {
+		return err
+	}
+
+	if err = l.adoptSwarm(ctx, now); err != nil {
+		return err
+	}
+
+	return l.lookUpSwarmWeathers(ctx, now)
 }
 
 func (l *Lookup) enabled(ctx context.Context) (bool, error) {

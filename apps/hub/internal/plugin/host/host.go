@@ -73,8 +73,9 @@ func (b *Binder) Bind(meta pluginapi.Metadata) *Host {
 		secrets:  &boundSecrets{store: b.deps.Secrets, pluginID: &pluginID},
 		files:    &boundFiles{store: b.deps.Files, pluginID: &pluginID},
 		pages: &boundPages{
-			deckURL:  b.deps.Config.Auth.DeckURL,
-			pluginID: &pluginID,
+			deckURL:     b.deps.Config.Auth.DeckURL,
+			externalURL: b.deps.Config.Server.ExternalURL,
+			pluginID:    &pluginID,
 		},
 	}
 }
