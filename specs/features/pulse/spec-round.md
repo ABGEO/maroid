@@ -334,7 +334,7 @@ notice of `PULSE-FR-088` already answers the press. The owner chose this on
 | 6   | The `.so` with `GOWORK=off`, then `PULSE-SC-093` on Telegram                          | `PULSE-FR-082` to `PULSE-FR-089`               | [x]  |
 | 7   | `question_count` on the prompt, `round.Place`, and the prefix of each question text   | `PULSE-FR-090`                                 | [x]  |
 | 8   | The tests of the older scenarios compare the text after the position                  | `PULSE-FR-090`                                 | [x]  |
-| 9   | The `.so` with `GOWORK=off`, then `PULSE-SC-099` on Telegram                          | `PULSE-FR-090`                                 | [ ]  |
+| 9   | The `.so` with `GOWORK=off`, then `PULSE-SC-099` on Telegram                          | `PULSE-FR-090`                                 | [x]  |
 
 The repository gains `Prompt.Reopen(ctx, id string) (*model.Prompt, error)`,
 `Prompt.Settle(ctx, id string, to model.PromptState) (*model.Prompt, error)`,
