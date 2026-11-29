@@ -29,10 +29,11 @@
 	} from '../../lib/calendar';
 	import { hiddenSources } from '../../lib/calendar.svelte';
 	import OffPanel from '../../lib/OffPanel.svelte';
+	import PeriodBar from '../../lib/PeriodBar.svelte';
 	import { readAll } from '../../lib/pages';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import RoundItem from '../../lib/RoundItem.svelte';
-	import { eventTitle, isRoundEvent, sourceLabel } from '../../lib/text';
+	import { eventTitle, isRoundEvent } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const VIEW_LABELS: Record<CalendarView, string> = { month: 'Month', week: 'Week', day: 'Day' };
@@ -198,64 +199,50 @@
 </script>
 
 <div>
-	<ZoneHeader
-		{host}
-		title="Calendar"
-		lead="What happened, on the days and the hours it happened."
-	/>
+	<ZoneHeader {host} title="Calendar" lead="What happened, on the days and the hours it happened.">
+		{#snippet actions()}
+			<div class="flex flex-wrap items-center gap-2">
+				<nav class="join" aria-label="The period of the calendar">
+					<a class="btn btn-sm join-item" href={host.href(addressOf(links.previous))}>Previous</a>
+					<a class="btn btn-sm join-item" href={host.href(addressOf(todayPeriod))}>Today</a>
+					<a class="btn btn-sm join-item" href={host.href(addressOf(links.next))}>Next</a>
+				</nav>
+				<div role="tablist" class="tabs tabs-box tabs-sm">
+					{#each VIEWS as view (view)}
+						<a
+							role="tab"
+							class={['tab', view === period.view && 'tab-active']}
+							aria-selected={view === period.view}
+							href={host.href(addressOf({ view, date: holdsToday ? today(zone) : period.date }))}
+						>
+							{VIEW_LABELS[view]}
+						</a>
+					{/each}
+				</div>
+			</div>
+		{/snippet}
+	</ZoneHeader>
 
 	{#if pulse.enabled === false}
 		<OffPanel {host} />
 	{/if}
 
-	<nav class="mb-4 flex flex-wrap items-center gap-2" aria-label="The period of the calendar">
-		<div class="join">
-			<a class="btn btn-sm join-item" href={host.href(addressOf(links.previous))}>Previous</a>
-			<a class="btn btn-sm join-item" href={host.href(addressOf(todayPeriod))}>Today</a>
-			<a class="btn btn-sm join-item" href={host.href(addressOf(links.next))}>Next</a>
-		</div>
-		<h2 class="grow font-medium" aria-live="polite">{title}</h2>
-		{#if status === 'loading'}
-			<span class="loading loading-spinner loading-sm" aria-label="Loading the events"></span>
-		{/if}
-		<div role="tablist" class="tabs tabs-box tabs-sm">
-			{#each VIEWS as view (view)}
-				<a
-					role="tab"
-					class={['tab', view === period.view && 'tab-active']}
-					aria-selected={view === period.view}
-					href={host.href(addressOf({ view, date: holdsToday ? today(zone) : period.date }))}
-				>
-					{VIEW_LABELS[view]}
-				</a>
-			{/each}
-		</div>
-	</nav>
-
 	{#if status === 'error'}
-		<div role="alert" class="alert alert-error alert-soft mb-4">
-			<span>The events did not load.</span>
+		<div role="alert" class="alert alert-error alert-soft mb-4 max-w-xl">
+			<span>Failed to load the events.</span>
 			<button type="button" class="btn btn-sm" onclick={() => range && load(range)}>Retry</button>
 		</div>
 	{/if}
 
-	{#if sources.length > 0}
-		<fieldset class="mb-4 flex flex-wrap gap-4">
-			<legend class="sr-only">Sources</legend>
-			{#each sources as source (source)}
-				<label class="label cursor-pointer gap-2">
-					<input
-						type="checkbox"
-						class="checkbox checkbox-sm checkbox-primary"
-						checked={!hiddenSources.has(source)}
-						onchange={() => toggle(source)}
-					/>
-					{sourceLabel(source)}
-					<span class="badge badge-ghost badge-sm tabular-nums">{counts.get(source) ?? 0}</span>
-				</label>
-			{/each}
-		</fieldset>
-	{/if}
+	<PeriodBar
+		label={title}
+		loading={status === 'loading'}
+		loadingLabel="Loading the events"
+		{sources}
+		{counts}
+		hidden={hiddenSources}
+		ontoggle={toggle}
+	/>
 
 	{#if status === 'ready' && shown.length === 0}
 		<p class="meta mb-2" role="status">No event falls in this period.</p>
