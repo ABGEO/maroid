@@ -254,7 +254,7 @@ November.
 | 2   | `ListLocations`, `readSpan`, and `GET /locations`                                  | `PULSE-FR-069` to `PULSE-FR-072`, `PULSE-NFR-008` | [x]  |
 | 3   | `GET /rounds/{id}`                                                                 | `PULSE-FR-079`                                    | [x]  |
 | 4   | `RoundItem`, the page of one round, and History on `RoundItem`                     | `PULSE-FR-079`                                    | [x]  |
-| 5   | The packages, `lib/map.ts`, the page `/map`, and the entry                         | `PULSE-FR-069` to `PULSE-FR-080`, `PULSE-INV-008` | [ ]  |
+| 5   | The packages, `lib/map.ts`, the page `/map`, and the entry                         | `PULSE-FR-069` to `PULSE-FR-080`, `PULSE-INV-008` | [x]  |
 | 6   | The build of the remote and the `.so` with `GOWORK=off`, then the manual scenarios | `PULSE-NFR-008`, `PULSE-INV-008`                  | [ ]  |
 
 ## Retired identifiers
