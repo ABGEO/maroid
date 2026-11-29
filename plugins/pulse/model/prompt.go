@@ -25,4 +25,7 @@ type Prompt struct {
 	MessageID  *string     `db:"message_id"`
 	CreatedAt  time.Time   `db:"created_at"`
 	UpdatedAt  time.Time   `db:"updated_at"`
+	// QuestionCount is the highest position of the prompts of the round, read with the
+	// prompt.
+	QuestionCount int `db:"question_count"`
 }

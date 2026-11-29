@@ -99,7 +99,11 @@ func TestOnlyATypedQuestionClaimsAReply(t *testing.T) {
 		model.QuestionTypeChoice,
 	}
 	for _, kind := range pressed {
-		msg := round.QuestionMessage(question(t, kind, model.ScaleConfig{Min: 1, Max: 5}), now)
+		msg := round.QuestionMessage(
+			question(t, kind, model.ScaleConfig{Min: 1, Max: 5}),
+			round.Place{},
+			now,
+		)
 		assert.True(t, msg.ClaimReplyUntil.IsZero(), kind)
 	}
 
@@ -109,7 +113,11 @@ func TestOnlyATypedQuestionClaimsAReply(t *testing.T) {
 		model.QuestionTypeLocation,
 	}
 	for _, kind := range typed {
-		msg := round.QuestionMessage(question(t, kind, model.NumberConfig{Min: 0, Max: 10}), now)
+		msg := round.QuestionMessage(
+			question(t, kind, model.NumberConfig{Min: 0, Max: 10}),
+			round.Place{},
+			now,
+		)
 		assert.Equal(t, now.Add(29*24*time.Hour), msg.ClaimReplyUntil, kind)
 		assert.True(t, msg.ClaimReplyUntil.Before(now.Add(message.Lifetime)), kind)
 	}

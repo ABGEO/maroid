@@ -118,6 +118,11 @@ func (m *Messenger) Text(id message.ID) string {
 	return ""
 }
 
+// Question answers the latest text of a question message, after its position.
+func (m *Messenger) Question(id message.ID) string {
+	return Unnumbered(m.Text(id))
+}
+
 // Buttons answers the latest inline buttons of the message: those of its last edit,
 // or of its send.
 func (m *Messenger) Buttons(id message.ID) [][]message.Button {

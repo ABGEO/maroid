@@ -197,6 +197,59 @@ Telegram.
 6. Change after the end answers `This check-in is closed.`
 7. Data and History show the changed values.
 
+### `PULSE-SC-095`
+
+**Verifies:** `PULSE-FR-090`
+**Layer:** integration
+
+**When** Nina presses 4 on `m2`, Skip on `m3`, and Skip on the next 3 questions.
+**Then** `m2` asks `1/6: How is your mood? (1 bad, 5 great)`, then reads `1/6: How is
+your mood? 4`. `m3` reads `2/6: How many hours did you sleep? (h) skipped`. `m7` asks
+`6/6: Weight (kg)`. The start prompt carries no position.
+
+### `PULSE-SC-096`
+
+**Verifies:** `PULSE-FR-085`, `PULSE-FR-090`
+**Layer:** integration
+
+**Given** Nina answered 4 on `m2` and 8 on `m3`, and `sleep_quality` waits as `m4`.
+**When** Nina presses Change on `m2`, then Keep. She presses Change on `m3`, then 7.
+**Then** `m2` asks `1/6: How is your mood? (1 bad, 5 great)` again, then reads `1/6:
+How is your mood? 4`. `m3` reads `2/6: How many hours did you sleep? (h) asked again
+below.` `m5` asks `2/6: How many hours did you sleep? (h)`, then reads `2/6: How many
+hours did you sleep? (h) 7`.
+
+### `PULSE-SC-097`
+
+**Verifies:** `PULSE-FR-090`
+**Layer:** integration
+
+**When** Nina starts Midday and presses 4. She starts Morning of the next day, and
+Midday of that day expires it.
+**Then** the question of Midday asks `How is your mood? (1 bad, 5 great)`, then reads
+`How is your mood? 4`, with no `1/1`. The first question of Morning reads `1/6: How is
+your mood? expired`.
+
+### `PULSE-SC-098`
+
+**Verifies:** `PULSE-FR-090`
+**Layer:** integration
+
+**Given** Morning fired and Nina started it.
+**When** Nina removes `bedtime` from Morning, then presses Skip on each question.
+**Then** the last question asks `6/6: Weight (kg)`, and the next Morning holds 5
+questions.
+
+### `PULSE-SC-099`
+
+**Verifies:** `PULSE-FR-090`
+**Layer:** manual
+
+**Given** the compose stack with the new `pulse.so`.
+**When** the owner answers Morning and Midday on a phone.
+**Then** each question of Morning starts with `1/6: ` to `6/6: `, before and after its
+answer, and after a Change. The question of Midday shows no position.
+
 ## Retired identifiers
 
 This file has no retired identifier.

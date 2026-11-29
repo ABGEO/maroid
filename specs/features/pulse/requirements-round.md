@@ -37,6 +37,26 @@ and the bot asks nothing and records nothing.
 Start must send the first question. The start prompt then shows that the round
 started. The bot sends one question at a time, in the order of the check-in.
 
+### `PULSE-FR-090`
+
+In a round of two or more questions, every text of a question message must start
+with the position of the question in the round and the count of the questions of the
+round. A round of one question shows no position.
+
+**Why:** In a long round, and after a change asks a question again below, the person
+sees which question it is and how many remain.
+
+**Examples:**
+
+- Morning asks 6 questions. The first asks "1/6: How is your mood? (1 bad, 5 great)",
+  and after 4 it reads "1/6: How is your mood? 4".
+- A change asks the second question again. The old message reads "2/6: How many
+  hours did you sleep? (h) asked again below.", and the new one asks "2/6: How many
+  hours did you sleep? (h)".
+- Midday asks one question: "How is your mood? (1 bad, 5 great)", with no "1/1".
+- The check-in loses a question after its round fired. The round keeps its count, and
+  its last question reads "6/6".
+
 ### `PULSE-FR-089`
 
 The first answer to a question must change its question message to show the answer,

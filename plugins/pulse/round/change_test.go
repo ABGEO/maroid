@@ -157,7 +157,7 @@ func TestARoundOfSkipsCloses(t *testing.T) {
 		"When did you go to bed last night?", "Did you wake up by yourself?", "Weight (kg)",
 	} {
 		id := message.ID("m" + strconv.Itoa(index+2))
-		assert.Equal(t, prompt+" skipped", pulse.Messenger.Text(id))
+		assert.Equal(t, prompt+" skipped", pulse.Messenger.Question(id))
 		assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons(id))
 	}
 
@@ -226,18 +226,18 @@ func TestAnAnswerShowsChange(t *testing.T) {
 	mood := start(t, pulse, pulsetest.At(24, 9, 5), offer(t, pulse, 24, 9))
 
 	press(t, pulse, pulsetest.At(24, 9, 6), mood, four)
-	assert.Equal(t, sleepHoursText, pulse.Messenger.Text("m3"))
+	assert.Equal(t, sleepHoursText, pulse.Messenger.Question("m3"))
 	press(t, pulse, pulsetest.At(24, 9, 7), "m3", round.ValueSkip)
 
-	assert.Equal(t, moodPrompt+" 4", pulse.Messenger.Text(mood))
+	assert.Equal(t, moodPrompt+" 4", pulse.Messenger.Question(mood))
 	assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons(mood))
-	assert.Equal(t, sleepHoursText+" skipped", pulse.Messenger.Text("m3"))
+	assert.Equal(t, sleepHoursText+" skipped", pulse.Messenger.Question("m3"))
 	assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons("m3"))
 	assert.Equal(t, message.ID("m4"), pulse.Messenger.Last().ID)
 	assert.Equal(
 		t,
 		"How well did you sleep? (1 badly, 5 very well)",
-		pulse.Messenger.Last().Message.Text,
+		pulsetest.Unnumbered(pulse.Messenger.Last().Message.Text),
 	)
 }
 
@@ -252,12 +252,12 @@ func TestAChangeInPlaceReplacesTheValue(t *testing.T) {
 	sent := len(pulse.Messenger.Sent())
 
 	press(t, pulse, pulsetest.At(24, 9, 20), mood, round.ValueChange)
-	assert.Equal(t, moodText, pulse.Messenger.Text(mood))
+	assert.Equal(t, moodText, pulse.Messenger.Question(mood))
 	assert.Equal(t, reopenedMood(), pulse.Messenger.Buttons(mood))
 	assert.Equal(t, "changing", promptState(t, pulse, mood))
 
 	press(t, pulse, pulsetest.At(24, 9, 20), mood, "v:3")
-	assert.Equal(t, moodPrompt+" 3", pulse.Messenger.Text(mood))
+	assert.Equal(t, moodPrompt+" 3", pulse.Messenger.Question(mood))
 	assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons(mood))
 	assert.Equal(t, "answered", promptState(t, pulse, mood))
 	assert.Equal(t, []storedValue{{
@@ -283,7 +283,7 @@ func TestKeepLeavesTheAnswer(t *testing.T) {
 	valueID := pulsetest.ID(t, pulse.DB, nina, "SELECT id::text FROM question_values")
 
 	press(t, pulse, pulsetest.At(24, 9, 20), mood, round.ValueChange, round.ValueKeep)
-	assert.Equal(t, moodPrompt+" 4", pulse.Messenger.Text(mood))
+	assert.Equal(t, moodPrompt+" 4", pulse.Messenger.Question(mood))
 	assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons(mood))
 	assert.Equal(t, "answered", promptState(t, pulse, mood))
 	assert.Equal(
@@ -298,8 +298,8 @@ func TestKeepLeavesTheAnswer(t *testing.T) {
 	assert.Equal(t, message.ID("m5"), again)
 	press(t, pulse, pulsetest.At(24, 9, 21), again, round.ValueKeep)
 
-	assert.Equal(t, sleepHoursText+" asked again below.", pulse.Messenger.Text("m3"))
-	assert.Equal(t, sleepHoursText+" skipped", pulse.Messenger.Text(again))
+	assert.Equal(t, sleepHoursText+" asked again below.", pulse.Messenger.Question("m3"))
+	assert.Equal(t, sleepHoursText+" skipped", pulse.Messenger.Question(again))
 	assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons(again))
 	assert.Equal(t, "skipped", promptState(t, pulse, again))
 	assert.Zero(t, changing(t, pulse))
@@ -316,7 +316,7 @@ func TestASkipOnAChangeRemovesTheValue(t *testing.T) {
 
 	press(t, pulse, pulsetest.At(24, 9, 20), mood, round.ValueChange, round.ValueSkip)
 	assert.Empty(t, storedValues(t, pulse))
-	assert.Equal(t, moodPrompt+" skipped", pulse.Messenger.Text(mood))
+	assert.Equal(t, moodPrompt+" skipped", pulse.Messenger.Question(mood))
 	assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons(mood))
 
 	press(t, pulse, pulsetest.At(24, 9, 21), mood, round.ValueChange, "v:5")
@@ -340,12 +340,12 @@ func TestAChangedNumberTakesTheNextReply(t *testing.T) {
 
 	press(t, pulse, pulsetest.At(24, 9, 10), "m3", round.ValueChange)
 
-	assert.Equal(t, sleepHoursText+" asked again below.", pulse.Messenger.Text("m3"))
+	assert.Equal(t, sleepHoursText+" asked again below.", pulse.Messenger.Question("m3"))
 	assert.Nil(t, pulse.Messenger.Buttons("m3"))
 
 	again := pulse.Messenger.Last()
 	assert.Equal(t, message.ID("m8"), again.ID)
-	assert.Equal(t, sleepHoursText, again.Message.Text)
+	assert.Equal(t, sleepHoursText, pulsetest.Unnumbered(again.Message.Text))
 	assert.Equal(t, [][]message.Button{
 		{
 			{Label: "6", Value: "v:6"},
@@ -359,7 +359,7 @@ func TestAChangedNumberTakesTheNextReply(t *testing.T) {
 
 	pulse.Reply(t, pulsetest.At(24, 9, 11), message.Reply{Message: weight, Text: "7"})
 
-	assert.Equal(t, sleepHoursText+" 7", pulse.Messenger.Text("m8"))
+	assert.Equal(t, sleepHoursText+" 7", pulse.Messenger.Question("m8"))
 	assert.Equal(t, round.ChangeMarkup(), pulse.Messenger.Buttons("m8"))
 	assert.True(t, pulse.Messenger.Released("m8"))
 	assert.False(t, pulse.Messenger.Released(weight))
@@ -396,7 +396,7 @@ func TestAChangedLocationKeepsTheWaitingKeyboard(t *testing.T) {
 	require.Equal(t, 1, pulsetest.Count(t, pulse.DB, nina, "SELECT count(*) FROM location_lookups"))
 
 	press(t, pulse, pulsetest.At(25, 0, 10), where, round.ValueChange)
-	assert.Equal(t, "Where are you? asked again below.", pulse.Messenger.Text(where))
+	assert.Equal(t, "Where are you? asked again below.", pulse.Messenger.Question(where))
 
 	again := pulse.Messenger.Last()
 	assert.Equal(t, message.ID("m5"), again.ID)
@@ -467,9 +467,9 @@ func TestAnExpiryEndsTheChange(t *testing.T) {
 	stored := storedValues(t, pulse)
 	require.Len(t, stored, 1)
 	assert.InDelta(t, 4.0, *stored[0].Number, 0)
-	assert.Equal(t, moodPrompt+" 4", pulse.Messenger.Text(mood))
+	assert.Equal(t, moodPrompt+" 4", pulse.Messenger.Question(mood))
 	assert.Nil(t, pulse.Messenger.Buttons(mood))
-	assert.Equal(t, sleepHoursText+" expired", pulse.Messenger.Text("m3"))
+	assert.Equal(t, sleepHoursText+" expired", pulse.Messenger.Question("m3"))
 	assert.True(t, pulse.Messenger.Released("m3"))
 }
 

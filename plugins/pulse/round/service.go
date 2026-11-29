@@ -195,7 +195,8 @@ func (s *Service) Expire(ctx context.Context, closed []Closed) {
 			}
 
 			messageID := *waiting.Prompt.MessageID
-			s.edit(ctx, item.Round.ID, messageID, ClosedQuestionText(&waiting.Question, "expired"))
+			s.edit(ctx, item.Round.ID, messageID, ClosedQuestionText(
+				&waiting.Question, PlaceOf(&waiting.Prompt), "expired"))
 			s.closeClaim(ctx, item.Round.ID, &waiting.Question, messageID,
 				AfterLocation(LocationExpired, ""))
 		}
@@ -295,7 +296,10 @@ func (s *Service) replyWaiting(
 func (s *Service) expireChange(ctx context.Context, item Closed, changing Changing) {
 	messageID := *changing.Prompt.MessageID
 	s.edit(ctx, item.Round.ID, messageID, ClosedQuestionText(
-		&changing.Question, ShownValue(&changing.Question, changing.Value)))
+		&changing.Question,
+		PlaceOf(&changing.Prompt),
+		ShownValue(&changing.Question, changing.Value),
+	))
 
 	if changing.Question.Type == model.QuestionTypeLocation && waitedForLocation(item.Waiting) {
 		s.releaseClaim(ctx, item.Round.ID, messageID)
@@ -527,7 +531,13 @@ func (s *Service) step(
 
 	round := done.round
 	messageID := *prompt.MessageID
-	s.editMarkup(ctx, round.ID, messageID, ClosedQuestionText(asked, answer.Shown), ChangeMarkup())
+	s.editMarkup(
+		ctx,
+		round.ID,
+		messageID,
+		ClosedQuestionText(asked, PlaceOf(prompt), answer.Shown),
+		ChangeMarkup(),
+	)
 	s.closeClaim(ctx, round.ID, asked, messageID, AfterLocation(afterText(answer.Skip), ""))
 
 	if done.next != nil {
@@ -664,14 +674,15 @@ func (s *Service) change(ctx context.Context, prompt *model.Prompt, asked *model
 	messageID := *prompt.MessageID
 
 	if !asked.Type.ClaimsReply() {
-		s.editMarkup(ctx, prompt.RoundID, messageID, AskText(asked), ReopenMarkup(asked))
+		s.editMarkup(ctx, prompt.RoundID, messageID,
+			PlaceOf(prompt).Numbered(AskText(asked)), ReopenMarkup(asked))
 
 		return nil
 	}
 
-	s.edit(ctx, prompt.RoundID, messageID, AskedAgainText(asked))
+	s.edit(ctx, prompt.RoundID, messageID, AskedAgainText(asked, PlaceOf(prompt)))
 
-	return s.send(ctx, prompt, ReopenMessage(asked, s.now()))
+	return s.send(ctx, prompt, ReopenMessage(asked, PlaceOf(prompt), s.now()))
 }
 
 // settle replaces the value of a changing prompt with the answer, or removes it for
@@ -773,7 +784,13 @@ func (s *Service) finishChange(
 	waiting model.QuestionType,
 ) {
 	messageID := *prompt.MessageID
-	s.editMarkup(ctx, prompt.RoundID, messageID, ClosedQuestionText(asked, shown), ChangeMarkup())
+	s.editMarkup(
+		ctx,
+		prompt.RoundID,
+		messageID,
+		ClosedQuestionText(asked, PlaceOf(prompt), shown),
+		ChangeMarkup(),
+	)
 	s.closeClaim(ctx, prompt.RoundID, asked, messageID, AfterLocation(after, waiting))
 }
 
@@ -855,7 +872,7 @@ func (s *Service) insertValue(
 
 // ask sends the question of the prompt, and stores its message.
 func (s *Service) ask(ctx context.Context, prompt *model.Prompt, asked *model.Question) error {
-	return s.send(ctx, prompt, QuestionMessage(asked, s.now()))
+	return s.send(ctx, prompt, QuestionMessage(asked, PlaceOf(prompt), s.now()))
 }
 
 // send sends the message that asks the prompt, and stores it as the message of the

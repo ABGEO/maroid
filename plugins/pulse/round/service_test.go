@@ -128,13 +128,21 @@ func TestAnAnswerRecordsTheValueAndAsksTheNext(t *testing.T) {
 
 	assert.Equal(t, message.ID("m2"), mood)
 	assert.Equal(t, "Morning check-in, 6 questions. Started.", pulse.Messenger.Text(first))
-	assert.Equal(t, "How is your mood? (1 bad, 5 great)", pulse.Messenger.Last().Message.Text)
+	assert.Equal(
+		t,
+		"How is your mood? (1 bad, 5 great)",
+		pulsetest.Unnumbered(pulse.Messenger.Last().Message.Text),
+	)
 
 	assert.Empty(t, pulse.Press(t, pulsetest.At(24, 9, 40), mood, four))
 
-	assert.Equal(t, "How is your mood? 4", pulse.Messenger.Text(mood))
+	assert.Equal(t, "How is your mood? 4", pulse.Messenger.Question(mood))
 	assert.Equal(t, message.ID("m3"), pulse.Messenger.Last().ID)
-	assert.Equal(t, "How many hours did you sleep? (h)", pulse.Messenger.Last().Message.Text)
+	assert.Equal(
+		t,
+		"How many hours did you sleep? (h)",
+		pulsetest.Unnumbered(pulse.Messenger.Last().Message.Text),
+	)
 
 	assert.Equal(t, []storedValue{{
 		Prompt:     moodPrompt,
@@ -180,7 +188,7 @@ func TestANumberTakesAReplyInsideItsBounds(t *testing.T) {
 
 	pulse.Reply(t, pulsetest.At(24, 9, 8), message.Reply{Message: weight, Text: "72,5"})
 	assert.True(t, pulse.Messenger.Released(weight))
-	assert.Equal(t, "Weight (kg) 72.5", pulse.Messenger.Text(weight))
+	assert.Equal(t, "Weight (kg) 72.5", pulse.Messenger.Question(weight))
 
 	second := offer(t, pulse, 25, 9)
 	sleep := skip(

@@ -18,8 +18,9 @@ requirements: features/pulse/requirements.md
 Every integration scenario runs against the container of `testdb.Start`, with the
 migrations of the hub and of pulse. Nina, in `Asia/Tbilisi` (UTC+4), turned pulse on
 unless a scenario says otherwise. Beka never turned it on. Both are members of
-workspace H, which enables pulse. A fake `message.Messenger` records each send, edit,
-and release, and gives each message the identifier `m1`, `m2`, and so on. The clock
+workspace H, which enables pulse. A quoted question text leaves out the
+position of `PULSE-FR-090`, except in its own scenarios (`PULSE-DD-048`). A fake
+`message.Messenger` records each send, edit, and release, and gives each message the identifier `m1`, `m2`, and so on. The clock
 is fixed. A time with no zone is local to Nina. A name in code, `mood` for example,
 stands for the copy of that default question of `spec-data.md` that Nina holds, and
 `<mood>` stands for its `id`.

@@ -49,6 +49,8 @@ const (
 	// hub forgets the message.
 	claimLife = 29 * 24 * time.Hour
 
+	numberedFrom = 2
+
 	widestRow          = 5
 	wideScaleRows      = 2
 	choicesPerRow      = 2
@@ -95,8 +97,8 @@ func ClosingText(name string, answered int, skipped int) string {
 }
 
 // AskedAgainText is the old message of a question that a change asks again below.
-func AskedAgainText(question *model.Question) string {
-	return Title(question) + " asked again below."
+func AskedAgainText(question *model.Question, place Place) string {
+	return place.Numbered(Title(question) + " asked again below.")
 }
 
 // ShownValue is the text that the question message shows for the value. No value
@@ -141,8 +143,8 @@ func ReopenMarkup(question *model.Question) [][]message.Button {
 
 // ReopenMessage is the message that asks a number, a text, or a location again for
 // a change. It claims the next reply.
-func ReopenMessage(question *model.Question, now time.Time) message.Message {
-	msg := QuestionMessage(question, now)
+func ReopenMessage(question *model.Question, place Place, now time.Time) message.Message {
+	msg := QuestionMessage(question, place, now)
 
 	if question.Type == model.QuestionTypeLocation {
 		msg.Keyboard[0] = append(msg.Keyboard[0], message.Key{Label: keepLabel})
@@ -206,10 +208,31 @@ func AskText(question *model.Question) string {
 	return question.Prompt + " (" + strings.Join(ends, ", ") + ")"
 }
 
-// ClosedQuestionText is the question after its answer, its skip, or its expiry. An
-// empty shown text reads "skipped".
-func ClosedQuestionText(question *model.Question, shown string) string {
-	return Title(question) + " " + shown
+// Place is the position of a question in its round, and the count of the questions
+// of the round.
+type Place struct {
+	Position int
+	Count    int
+}
+
+// PlaceOf answers the place of the question of the prompt.
+func PlaceOf(prompt *model.Prompt) Place {
+	return Place{Position: prompt.Position, Count: prompt.QuestionCount}
+}
+
+// Numbered starts the text with the place, as "2/6: ". A round of one question shows
+// the text alone.
+func (p Place) Numbered(text string) string {
+	if p.Count < numberedFrom {
+		return text
+	}
+
+	return fmt.Sprintf("%d/%d: %s", p.Position, p.Count, text)
+}
+
+// ClosedQuestionText is the question after its answer, its skip, or its expiry.
+func ClosedQuestionText(question *model.Question, place Place, shown string) string {
+	return place.Numbered(Title(question) + " " + shown)
 }
 
 // RetryNumber is the answer to a reply that is no number of the range.
@@ -225,8 +248,8 @@ func FormatNumber(value float64) string {
 
 // QuestionMessage is the message that asks the question. A number, a text, and a
 // location claim the next reply.
-func QuestionMessage(question *model.Question, now time.Time) message.Message {
-	msg := message.Message{Text: AskText(question)}
+func QuestionMessage(question *model.Question, place Place, now time.Time) message.Message {
+	msg := message.Message{Text: place.Numbered(AskText(question))}
 
 	if question.Type == model.QuestionTypeLocation {
 		msg.Keyboard = locationKeyboard()
