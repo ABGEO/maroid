@@ -9,9 +9,12 @@ import (
 	"slices"
 	"time"
 
+	"github.com/spf13/cobra"
+
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
 	"github.com/abgeo/maroid/libs/pluginconfig"
+	"github.com/abgeo/maroid/plugins/pulse/cli"
 	"github.com/abgeo/maroid/plugins/pulse/config"
 	"github.com/abgeo/maroid/plugins/pulse/db"
 	"github.com/abgeo/maroid/plugins/pulse/handler"
@@ -20,6 +23,7 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/round"
 	"github.com/abgeo/maroid/plugins/pulse/service"
 	"github.com/abgeo/maroid/plugins/pulse/settings"
+	"github.com/abgeo/maroid/plugins/pulse/swarm"
 	"github.com/abgeo/maroid/plugins/pulse/telegram"
 	"github.com/abgeo/maroid/plugins/pulse/telegram/command"
 	"github.com/abgeo/maroid/plugins/pulse/widget"
@@ -33,7 +37,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.pulse"),
 	Name:        "Pulse",
 	Description: "Check-ins that ask about your day on Telegram, and the values of the answers.",
-	Version:     "0.2.0",
+	Version:     "0.3.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -47,6 +51,7 @@ type PulsePlugin struct {
 	receiver *telegram.Receiver
 	config   config.Config
 	lookup   *job.Lookup
+	swarm    *swarm.Service
 	now      func() time.Time
 }
 
@@ -59,10 +64,11 @@ var (
 	_ pluginapi.TelegramCommandPlugin = (*PulsePlugin)(nil)
 	_ pluginapi.TelegramMessagePlugin = (*PulsePlugin)(nil)
 	_ pluginapi.WidgetPlugin          = (*PulsePlugin)(nil)
+	_ pluginapi.CommandPlugin         = (*PulsePlugin)(nil)
 )
 
-// New creates a plugin instance from the configuration of the place and the weather
-// sources.
+// New creates a plugin instance from the configuration of the place, the weather, and
+// the Swarm sources.
 //
 //nolint:gochecknoglobals // the loader of the hub looks up the symbol New.
 var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (pluginapi.Plugin, error) {
@@ -91,6 +97,16 @@ var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (p
 		return nil, fmt.Errorf("getting host telegram bot instance: %w", err)
 	}
 
+	secrets, err := host.Secrets()
+	if err != nil {
+		return nil, fmt.Errorf("getting host secrets: %w", err)
+	}
+
+	pages, err := host.Pages()
+	if err != nil {
+		return nil, fmt.Errorf("getting host pages: %w", err)
+	}
+
 	plugin := newPlugin(host.Logger(), database, messenger, bot, time.Now)
 	plugin.config = pluginConfig
 	plugin.lookup = job.NewLookup(job.LookupDeps{
@@ -101,6 +117,15 @@ var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (p
 		Weathers: service.NewWeatherClient(pluginConfig.Weather),
 		Limiter:  job.NewPlaceLimiter(),
 		Now:      time.Now,
+	})
+	plugin.swarm = swarm.NewService(swarm.Deps{
+		Logger:  host.Logger(),
+		DB:      database,
+		Secrets: secrets,
+		Pages:   pages,
+		Source:  service.NewSwarmClient(pluginConfig.Swarm),
+		Config:  pluginConfig.Swarm,
+		Now:     time.Now,
 	})
 
 	return plugin, nil
@@ -149,6 +174,7 @@ func (p *PulsePlugin) UIManifest() (*pluginapi.UIManifest, error) {
 			{Path: "/history", Label: "History"},
 			{Path: "/map", Label: "Map"},
 			{Path: "/calendar", Label: "Calendar"},
+			{Path: "/swarm", Label: "Swarm"},
 			{Path: "/checkins", Label: "Check-ins"},
 			{Path: "/questions", Label: "Questions"},
 			{Path: "/preferences", Label: "Preferences"},
@@ -168,13 +194,23 @@ func (p *PulsePlugin) Routes() ([]pluginapi.Route, error) {
 		handler.NewSourceHandler(p.config).Routes(),
 		handler.NewLocationHandler(p.logger, p.db).Routes(),
 		handler.NewEventHandler(p.logger, p.db).Routes(),
+		handler.NewSwarmHandler(p.logger, p.db, p.swarm).Routes(),
 	), nil
 }
 
-// CronJobs returns the tick, which runs every minute, and the lookup, which runs every
-// hour, each for each active user.
+// CronJobs returns the tick, which runs every minute, and the lookup and the Swarm
+// sync, which run every hour, each for each active user.
 func (p *PulsePlugin) CronJobs() ([]pluginapi.CronJob, error) {
-	return []pluginapi.CronJob{job.NewTick(p.db, p.rounds, p.now), p.lookup}, nil
+	return []pluginapi.CronJob{
+		job.NewTick(p.db, p.rounds, p.now),
+		p.lookup,
+		job.NewSwarmSync(p.logger, p.swarm),
+	}, nil
+}
+
+// Commands returns the backfill of the Swarm check-ins of one person.
+func (p *PulsePlugin) Commands() []*cobra.Command {
+	return []*cobra.Command{cli.NewSwarmCommand(cli.NewSwarmBackfill(p.logger, p.swarm))}
 }
 
 // Permissions returns the permissions that the routes and the commands name.

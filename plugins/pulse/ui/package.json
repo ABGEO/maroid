@@ -5,7 +5,8 @@
 	"type": "module",
 	"scripts": {
 		"build": "vite build",
-		"dev": "vite build --watch"
+		"dev": "vite build --watch",
+		"test": "node --experimental-strip-types --no-warnings --test src/**/*.test.ts"
 	},
 	"dependencies": {
 		"@maroid/plugin-sdk": "workspace:*",

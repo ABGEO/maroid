@@ -191,7 +191,7 @@ func (r *Value) Days(
 		ORDER BY 1;`,
 		map[string]any{
 			paramQuestionID: questionID,
-			"zone":          zone.String(),
+			paramZone:       zone.String(),
 			paramFrom:       from.Format(time.DateOnly),
 			"to":            to.Format(time.DateOnly),
 		},

@@ -33,9 +33,31 @@ type MapConfig struct {
 	MaxZoom        int    `default:"19"                                             mapstructure:"max_zoom"        validate:"gte=1,lte=22"`
 }
 
+// SwarmConfig holds the app of Maroid at Swarm, and the source of the Swarm check-ins.
+//
+//nolint:lll // the tags of one field share one line.
+type SwarmConfig struct {
+	ClientID       string        `mapstructure:"client_id"             validate:"required_with=ClientSecret"`
+	ClientSecret   string        `mapstructure:"client_secret"         validate:"required_with=ClientID"`
+	APIURL         string        `default:"https://api.foursquare.com" mapstructure:"api_url"                validate:"required,url"`
+	AuthURL        string        `default:"https://foursquare.com"     mapstructure:"auth_url"               validate:"required,url"`
+	Version        string        `default:"20261129"                   mapstructure:"version"                validate:"len=8,numeric"`
+	Attribution    string        `default:"Powered by Foursquare"      mapstructure:"attribution"            validate:"required"`
+	AttributionURL string        `default:"https://foursquare.com"     mapstructure:"attribution_url"        validate:"required,url"`
+	Timeout        time.Duration `default:"10s"                        mapstructure:"timeout"                validate:"gt=0,lte=30s"`
+}
+
+// Available reports whether the installation holds the credentials of Maroid at Swarm.
+//
+// PULSE-FR-111: a person connects only when the installation holds both.
+func (c SwarmConfig) Available() bool {
+	return c.ClientID != "" && c.ClientSecret != ""
+}
+
 // Config represents the root plugin configuration.
 type Config struct {
 	Map     MapConfig     `mapstructure:"map"`
 	Place   PlaceConfig   `mapstructure:"place"`
 	Weather WeatherConfig `mapstructure:"weather"`
+	Swarm   SwarmConfig   `mapstructure:"swarm"`
 }

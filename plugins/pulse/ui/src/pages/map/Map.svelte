@@ -11,6 +11,7 @@
 	import PeriodBar from '../../lib/PeriodBar.svelte';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import SourcesNote from '../../lib/Sources.svelte';
+	import SwarmItem from '../../lib/SwarmItem.svelte';
 	import { coordinates, placeText, sourceLabel, weatherText } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
@@ -64,8 +65,12 @@
 	}
 
 	function nameOf(location: Location): string {
-		return location.checkin_name ?? sourceLabel(location.source);
+		return (
+			location.checkin_name ?? location.swarm_checkin?.venue.name ?? sourceLabel(location.source)
+		);
 	}
+
+	const holdsSwarm = $derived(locations.some((location) => location.swarm_checkin));
 
 	function pick(next: Location[]): void {
 		picked = [...next].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
@@ -266,26 +271,33 @@
 			</div>
 			<ul class="list">
 				{#each picked as location (location.id)}
-					<li class="list-row items-center">
-						<div class="list-col-grow">
-							<div class="font-medium">{nameOf(location)}, {moment(location.occurred_at)}</div>
-							<div>{placeText(location)}</div>
-							<div class="meta tabular-nums">
-								{weatherText(location)} · {coordinates(location)}
+					{#if location.swarm_checkin}
+						<!-- PULSE-FR-125: a press on a Swarm check-in shows it as the list does. -->
+						<li class="list-row items-start">
+							<SwarmItem item={location.swarm_checkin} {zone} />
+						</li>
+					{:else}
+						<li class="list-row items-center">
+							<div class="list-col-grow">
+								<div class="font-medium">{nameOf(location)}, {moment(location.occurred_at)}</div>
+								<div>{placeText(location)}</div>
+								<div class="meta tabular-nums">
+									{weatherText(location)} · {coordinates(location)}
+								</div>
 							</div>
-						</div>
-						{#if location.round_id}
-							<a class="link" href={host.href(`/history/rounds/${location.round_id}`)}>
-								Open the check-in
-							</a>
-						{/if}
-					</li>
+							{#if location.round_id}
+								<a class="link" href={host.href(`/history/rounds/${location.round_id}`)}>
+									Open the check-in
+								</a>
+							{/if}
+						</li>
+					{/if}
 				{/each}
 			</ul>
 		</section>
 	{/if}
 
 	{#if sourcesStatus === 'ready'}
-		<SourcesNote {api} />
+		<SourcesNote {api} swarm={holdsSwarm} />
 	{/if}
 </div>

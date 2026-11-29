@@ -38,6 +38,14 @@ func TestAnEmptyConfigurationHoldsTheDefaults(t *testing.T) {
 			AttributionURL: "https://open-meteo.com/",
 			Timeout:        10 * time.Second,
 		},
+		Swarm: config.SwarmConfig{
+			APIURL:         "https://api.foursquare.com",
+			AuthURL:        "https://foursquare.com",
+			Version:        "20261129",
+			Attribution:    "Powered by Foursquare",
+			AttributionURL: "https://foursquare.com",
+			Timeout:        10 * time.Second,
+		},
 	}, cfg)
 }
 
@@ -68,4 +76,50 @@ func TestAWrongTileSourceIsRefused(t *testing.T) {
 	err = pluginconfig.DecodeAndValidateConfig(
 		map[string]any{"map": map[string]any{"max_zoom": 23}}, &cfg)
 	require.ErrorContains(t, err, "MaxZoom")
+}
+
+const swarmKey = "swarm"
+
+// PULSE-SC-118: No credentials start the plugin with Swarm not available. One
+// credential alone fails the start.
+func TestSwarmIsAvailableWithBothCredentialsOnly(t *testing.T) {
+	t.Parallel()
+
+	var empty config.Config
+
+	require.NoError(t, pluginconfig.DecodeAndValidateConfig(map[string]any{}, &empty))
+	assert.False(t, empty.Swarm.Available())
+
+	var both config.Config
+
+	require.NoError(t, pluginconfig.DecodeAndValidateConfig(map[string]any{
+		swarmKey: map[string]any{"client_id": "id", "client_secret": "secret"},
+	}, &both))
+	assert.True(t, both.Swarm.Available())
+
+	var idOnly, secretOnly config.Config
+
+	err := pluginconfig.DecodeAndValidateConfig(
+		map[string]any{swarmKey: map[string]any{"client_id": "id"}}, &idOnly)
+	require.ErrorContains(t, err, "ClientSecret")
+
+	err = pluginconfig.DecodeAndValidateConfig(
+		map[string]any{swarmKey: map[string]any{"client_secret": "secret"}}, &secretOnly)
+	require.ErrorContains(t, err, "ClientID")
+}
+
+// PULSE-SC-118: A version that is not eight digits, or a timeout over 30 seconds, is
+// refused.
+func TestAWrongSwarmSourceIsRefused(t *testing.T) {
+	t.Parallel()
+
+	var wrongVersion, wrongTimeout config.Config
+
+	err := pluginconfig.DecodeAndValidateConfig(
+		map[string]any{swarmKey: map[string]any{"version": "2026-11-29"}}, &wrongVersion)
+	require.ErrorContains(t, err, "Version")
+
+	err = pluginconfig.DecodeAndValidateConfig(
+		map[string]any{swarmKey: map[string]any{"timeout": "31s"}}, &wrongTimeout)
+	require.ErrorContains(t, err, "Timeout")
 }

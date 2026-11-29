@@ -83,7 +83,7 @@ func (r *Lookup) Insert(ctx context.Context, entity *model.Lookup) error {
 			"value_id":        entity.ValueID,
 			paramCellLat:      entity.Latitude,
 			paramCellLng:      entity.Longitude,
-			"zone":            entity.Zone,
+			paramZone:         entity.Zone,
 			paramLocalDate:    entity.LocalDate.Format(time.DateOnly),
 			"place_state":     entity.PlaceState,
 			"place_next_at":   entity.PlaceNextAt,
@@ -159,19 +159,9 @@ func (r *Lookup) listDue(
 }
 
 func (r *Lookup) set(ctx context.Context, half string, id string, recordID string) error {
-	_, err := execNamed(ctx, r.tx, `
-		UPDATE location_lookups SET `+half+`_state = 'done', `+half+`_id = :record_id
-		WHERE id = :id AND `+half+`_state = 'pending';`,
-		map[string]any{paramID: id, "record_id": recordID})
-	if err != nil {
-		return fmt.Errorf("recording the %s of the Lookup: %w", half, err)
-	}
-
-	return nil
+	return setHalf(ctx, r.tx, "location_lookups", half, id, recordID)
 }
 
-// fail doubles the wait from 1 hour up to 24 hours. The first failure that comes 7
-// days or more after the first one stops the half as unknown.
 func (r *Lookup) fail(
 	ctx context.Context,
 	half string,
@@ -180,8 +170,57 @@ func (r *Lookup) fail(
 ) (*model.Lookup, error) {
 	var entity model.Lookup
 
-	err := getNamed(ctx, r.tx, &entity, `
-		UPDATE location_lookups SET
+	if err := failHalf(
+		ctx,
+		r.tx,
+		"location_lookups",
+		half,
+		id,
+		now,
+		lookupColumns,
+		&entity,
+	); err != nil {
+		return nil, err
+	}
+
+	return &entity, nil
+}
+
+// setHalf records the place or the day weather of a lookup of the table.
+func setHalf(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	table string,
+	half string,
+	id string,
+	recordID string,
+) error {
+	_, err := execNamed(ctx, tx, `
+		UPDATE `+table+` SET `+half+`_state = 'done', `+half+`_id = :record_id
+		WHERE id = :id AND `+half+`_state = 'pending';`,
+		map[string]any{paramID: id, "record_id": recordID})
+	if err != nil {
+		return fmt.Errorf("recording the %s of the lookup: %w", half, err)
+	}
+
+	return nil
+}
+
+// failHalf doubles the wait from 1 hour up to 24 hours. The first failure that comes 7
+// days or more after the first one stops the half as unknown. It reads the lookup
+// after it into dest.
+func failHalf(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	table string,
+	half string,
+	id string,
+	now time.Time,
+	columns string,
+	dest any,
+) error {
+	err := getNamed(ctx, tx, dest, `
+		UPDATE `+table+` SET
 				`+half+`_failures = `+half+`_failures + 1,
 				`+half+`_failed_since = COALESCE(`+half+`_failed_since, CAST(:now AS timestamptz)),
 				`+half+`_state = CASE
@@ -192,11 +231,11 @@ func (r *Lookup) fail(
 				`+half+`_next_at = CAST(:now AS timestamptz)
 					+ least(power(2, `+half+`_failures) * interval '1 hour', interval '24 hours')
 		WHERE id = :id AND `+half+`_state = 'pending'
-		RETURNING `+lookupColumns+`;`,
+		RETURNING `+columns+`;`,
 		map[string]any{paramID: id, paramNow: now})
 	if err != nil {
-		return nil, fmt.Errorf("recording a failed %s of the Lookup: %w", half, err)
+		return fmt.Errorf("recording a failed %s of the lookup: %w", half, err)
 	}
 
-	return &entity, nil
+	return nil
 }

@@ -12,8 +12,8 @@ import (
 
 const pathSources = "/sources"
 
-// SourceHandler names the tile source, and the sources of the place and the weather
-// data, whose licences demand the attribution.
+// SourceHandler names the tile source, and the sources of the place, the weather, and
+// the Swarm data, whose licences demand the attribution.
 type SourceHandler struct {
 	sources sourcesResponse
 }
@@ -34,6 +34,7 @@ func NewSourceHandler(cfg config.Config) *SourceHandler {
 			Attribution: cfg.Weather.Attribution,
 			URL:         cfg.Weather.AttributionURL,
 		},
+		Swarm: sourceResponse{Attribution: cfg.Swarm.Attribution, URL: cfg.Swarm.AttributionURL},
 	}}
 }
 
@@ -62,11 +63,14 @@ type mapSourceResponse struct {
 	MaxZoom int    `json:"max_zoom"`
 }
 
-// sourcesResponse is the attribution of the three sources on the wire.
+// sourcesResponse is the attribution of the four sources on the wire.
+//
+// PULSE-FR-127: the attribution of Swarm.
 type sourcesResponse struct {
 	Map     mapSourceResponse `json:"map"`
 	Place   sourceResponse    `json:"place"`
 	Weather sourceResponse    `json:"weather"`
+	Swarm   sourceResponse    `json:"swarm"`
 }
 
 // Get handles GET /sources.

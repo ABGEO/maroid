@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { PulseApi, Sources } from '../api';
 
-	let { api }: { api: PulseApi } = $props();
+	// PULSE-FR-127: a page that shows a Swarm check-in credits Swarm.
+	let { api, swarm = false }: { api: PulseApi; swarm?: boolean } = $props();
 
 	let sources = $state<Sources | null>(null);
 	let failed = $state(false);
@@ -40,6 +41,12 @@
 		<a class="link" href={sources.weather.url} target="_blank" rel="noopener noreferrer">
 			{sources.weather.attribution}
 		</a>.
+		{#if swarm}
+			Swarm data
+			<a class="link" href={sources.swarm.url} target="_blank" rel="noopener noreferrer">
+				{sources.swarm.attribution}
+			</a>.
+		{/if}
 	</p>
 {:else if failed}
 	<div role="alert" class="alert alert-error alert-soft mt-4">

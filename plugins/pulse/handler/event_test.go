@@ -137,7 +137,7 @@ func TestTheEventsOfADayAreTheRoundsWithAValue(t *testing.T) {
 		item := items[index]
 		assert.Equal(t, want.id, item.ID)
 		assert.Equal(t, "round", item.Type)
-		assert.Equal(t, "telegram", item.Source)
+		assert.Equal(t, sourceTelegram, item.Source)
 		assert.Equal(t, want.title, item.Title)
 		require.NotNil(t, item.Round)
 		assert.Equal(t, want.id, item.Round.ID)
@@ -228,7 +228,7 @@ func TestTheSourcesHoldEverySourceWithAnEvent(t *testing.T) {
 
 	ninas := app.events(t, nina, "2026-11-24", "2026-11-24")
 	assert.Empty(t, ninas.Items)
-	assert.Equal(t, []string{"telegram"}, ninas.Sources)
+	assert.Equal(t, []string{sourceTelegram}, ninas.Sources)
 
 	bekas := app.events(t, beka, "2026-11-24", "2026-11-24")
 	assert.NotNil(t, bekas.Items)

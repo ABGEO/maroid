@@ -11,6 +11,7 @@
 	import { createPulseApi, type Settings } from '../../api';
 	import { addDays } from '../../lib/days';
 	import { scheduleZone } from '../../lib/pulse.svelte';
+	import SwarmConnection from '../../lib/SwarmConnection.svelte';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	let { host }: { host: PluginHost } = $props();
@@ -95,7 +96,11 @@
 </script>
 
 <div class="max-w-xl">
-	<ZoneHeader {host} title="Preferences" lead="Turn the check-ins on or off, or pause them." />
+	<ZoneHeader
+		{host}
+		title="Preferences"
+		lead="Turn the check-ins on or off, pause them, or connect Swarm."
+	/>
 
 	{#if failure}
 		<div role="alert" class="alert alert-error alert-soft mb-4">
@@ -169,5 +174,7 @@
 				</form>
 			{/if}
 		</section>
+
+		<SwarmConnection {host} {api} {zone} />
 	{/if}
 </div>

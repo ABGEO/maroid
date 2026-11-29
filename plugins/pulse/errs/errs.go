@@ -96,3 +96,18 @@ var (
 	// ErrNoPlace is returned when the place source finds no place at the cell.
 	ErrNoPlace = errors.New("place: the place source names no place")
 )
+
+var (
+	// ErrSwarmSource is returned when Swarm gives no answer that pulse reads.
+	ErrSwarmSource = errors.New("swarm: the Swarm source failed")
+	// ErrSwarmRefused is returned when Swarm refuses the Swarm token of the person.
+	ErrSwarmRefused = errors.New("swarm: Swarm refused the token")
+	// ErrSwarmUnavailable is returned for a connect while the installation holds no
+	// credentials of Maroid at Swarm.
+	ErrSwarmUnavailable = errors.New("swarm: the installation holds no Swarm credentials")
+	// ErrSwarmAccountDiffers is returned for a connect of a Swarm account that is not
+	// the account of the first connection.
+	ErrSwarmAccountDiffers = errors.New("swarm: the Swarm account differs from the first")
+	// ErrNotConnected is returned for a backfill of a person with no Swarm connection.
+	ErrNotConnected = errors.New("swarm: the person has no Swarm connection")
+)

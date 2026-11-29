@@ -27,6 +27,7 @@ const (
 	paramMessageID  = "message_id"
 	paramQuestionID = "question_id"
 	paramIfMatch    = "if_match"
+	paramZone       = "zone"
 
 	everyRow = "TRUE"
 )

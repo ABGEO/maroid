@@ -7,6 +7,9 @@ import type {
 	QuestionType,
 	RoundEvent,
 	ScaleConfig,
+	SwarmCheckin,
+	SwarmEvent,
+	SwarmOutcome,
 	Value
 } from '../api';
 
@@ -144,6 +147,11 @@ export function isRoundEvent(event: CalendarEvent): event is RoundEvent {
 	return event.type === 'round' && 'round' in event;
 }
 
+/** Whether the event is of a Swarm check-in, so it holds the member swarm_checkin. */
+export function isSwarmEvent(event: CalendarEvent): event is SwarmEvent {
+	return event.type === 'swarm_checkin' && 'swarm_checkin' in event;
+}
+
 /** The text of an event on the grid: a round reads "Evening, 5 values". */
 export function eventTitle(event: CalendarEvent): string {
 	if (!isRoundEvent(event)) {
@@ -155,9 +163,80 @@ export function eventTitle(event: CalendarEvent): string {
 	return `${event.title}, ${count} ${count === 1 ? 'value' : 'values'}`;
 }
 
-const SOURCE_LABELS: Record<string, string> = { telegram: 'Check-ins' };
+const SOURCE_LABELS: Record<string, string> = { telegram: 'Check-ins', swarm: 'Swarm' };
 
 /** The name of a source of values as a person reads it. */
 export function sourceLabel(source: string): string {
 	return SOURCE_LABELS[source] ?? source;
+}
+
+const MINUTE_MS = 60_000;
+
+const clock = (zone: string) =>
+	new Intl.DateTimeFormat('en-GB', {
+		timeZone: zone,
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	});
+
+/** The offset of the zone from UTC at the moment, in minutes. */
+function offsetOf(moment: Date, zone: string): number {
+	const parts = Object.fromEntries(
+		new Intl.DateTimeFormat('en-US', {
+			timeZone: zone,
+			year: 'numeric',
+			month: 'numeric',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: 'numeric',
+			hourCycle: 'h23'
+		})
+			.formatToParts(moment)
+			.map((part) => [part.type, Number(part.value)])
+	);
+	const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+
+	return Math.round((wall - Math.floor(moment.getTime() / MINUTE_MS) * MINUTE_MS) / MINUTE_MS);
+}
+
+/**
+ * The time of a Swarm check-in in the zone of the person: `22:00`. When the offset at the
+ * venue differs, it adds the local time there: `22:00 (13:00 local)`.
+ *
+ * PULSE-FR-124.
+ */
+export function swarmTime(
+	item: Pick<SwarmCheckin, 'occurred_at' | 'offset_minutes'>,
+	zone: string
+): string {
+	const moment = new Date(item.occurred_at);
+	const time = clock(zone).format(moment);
+
+	if (offsetOf(moment, zone) === item.offset_minutes) {
+		return time;
+	}
+
+	const local = clock('UTC').format(new Date(moment.getTime() + item.offset_minutes * MINUTE_MS));
+
+	return `${time} (${local} local)`;
+}
+
+const SWARM_OUTCOMES: Record<SwarmOutcome, { text: string; success: boolean }> = {
+	connected: {
+		text: 'Swarm is connected. Pulse reads your Swarm check-ins every hour.',
+		success: true
+	},
+	refused: { text: 'Swarm was not connected, because you did not allow Maroid.', success: false },
+	invalid: { text: 'The connect expired or did not start here. Try again.', success: false },
+	account_differs: {
+		text: 'That is another Swarm account. Connect the account that you connected first.',
+		success: false
+	},
+	failed: { text: 'Swarm did not answer. Try again later.', success: false }
+};
+
+/** The message of the outcome of a connect, or undefined for an unknown code. */
+export function swarmOutcome(code: string | null): { text: string; success: boolean } | undefined {
+	return code && code in SWARM_OUTCOMES ? SWARM_OUTCOMES[code as SwarmOutcome] : undefined;
 }
