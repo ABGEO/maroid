@@ -72,7 +72,7 @@
 	});
 </script>
 
-<div class="max-w-3xl">
+<div>
 	{#if status === 'missing'}
 		<header class="page-header">
 			<div>
@@ -87,7 +87,7 @@
 		{#if status === 'loading'}
 			<span class="skeleton h-32 w-full" aria-hidden="true"></span>
 		{:else if status === 'error' || round === null}
-			<div role="alert" class="alert alert-error alert-soft">
+			<div role="alert" class="alert alert-error alert-soft max-w-xl">
 				<span>Failed to load the check-in.</span>
 				<button type="button" class="btn btn-sm" onclick={() => load(params.round ?? '')}>
 					Retry

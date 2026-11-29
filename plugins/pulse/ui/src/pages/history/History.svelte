@@ -108,7 +108,7 @@
 	});
 </script>
 
-<div class="max-w-3xl">
+<div>
 	<ZoneHeader {host} title="History" lead="Every check-in that pulse sent, newest first." />
 
 	{#if pulse.enabled === false}

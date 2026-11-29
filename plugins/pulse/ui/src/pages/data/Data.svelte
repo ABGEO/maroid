@@ -89,7 +89,7 @@
 	});
 </script>
 
-<div class="max-w-4xl">
+<div>
 	<ZoneHeader {host} title="Data" lead="Your answers, one question at a time." />
 
 	{#if pulse.enabled === false}
@@ -151,7 +151,7 @@
 			<section class="panel p-4">
 				<div class="mb-4 flex flex-wrap items-center gap-2">
 					<h2 class="grow font-medium">{question.prompt}</h2>
-					<div class="join">
+					<div class="join" role="group" aria-label="Period">
 						{#each RANGES as count (count)}
 							<button
 								type="button"
@@ -187,28 +187,47 @@
 				{:else if values.page?.items.length === 0}
 					<div class="empty-state">No value in these {span} days.</div>
 				{:else}
-					<ul class="list">
-						{#each values.page?.items ?? [] as value (value.id)}
-							<li class="list-row items-center">
-								<span class="meta tabular-nums">{moment(value.occurred_at)}</span>
-								{#if question.type === 'location'}
-									<span class="list-col-grow">
-										<span class="block">{placeText(value)}</span>
-										<span class="meta block tabular-nums">
-											{weatherText(value)} · {valueText(question, value)}
-										</span>
-									</span>
-								{:else}
-									<span class="list-col-grow tabular-nums">{valueText(question, value)}</span>
-								{/if}
-								{#if question.type === 'location'}
-									<a class="link" href={mapLink(value)} target="_blank" rel="noopener noreferrer">
-										Open the map
-									</a>
-								{/if}
-							</li>
-						{/each}
-					</ul>
+					<div class="overflow-x-auto">
+						<table class="table-zebra table">
+							<thead>
+								<tr>
+									<th>Moment</th>
+									{#if question.type === 'location'}
+										<th>Place</th>
+										<th>Weather</th>
+										<th>Coordinates</th>
+										<th><span class="sr-only">Map</span></th>
+									{:else}
+										<th>Value</th>
+									{/if}
+								</tr>
+							</thead>
+							<tbody>
+								{#each values.page?.items ?? [] as value (value.id)}
+									<tr>
+										<td class="whitespace-nowrap tabular-nums">{moment(value.occurred_at)}</td>
+										{#if question.type === 'location'}
+											<td>{placeText(value)}</td>
+											<td class="whitespace-nowrap tabular-nums">{weatherText(value)}</td>
+											<td class="whitespace-nowrap tabular-nums">{valueText(question, value)}</td>
+											<td class="text-right">
+												<a
+													class="link"
+													href={mapLink(value)}
+													target="_blank"
+													rel="noopener noreferrer"
+												>
+													Open the map
+												</a>
+											</td>
+										{:else}
+											<td class="tabular-nums">{valueText(question, value)}</td>
+										{/if}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 					<Pagination pager={values} class="mt-4 ml-auto w-fit" />
 					{#if question.type === 'location'}
 						<Sources {api} />
