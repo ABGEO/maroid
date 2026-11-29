@@ -91,7 +91,6 @@
 	});
 </script>
 
-<!-- PULSE-FR-106, PULSE-FR-109: the connect, and the state of the connection. -->
 <section class="panel mt-6 p-4">
 	<h2 class="font-medium">Swarm</h2>
 
@@ -127,10 +126,12 @@
 			Connect Swarm
 		</button>
 	{:else if connection.state === 'needs_reconnect'}
-		<p class="mb-1">Swarm needs a reconnect.</p>
-		{#if connection.failure}
-			<p class="meta mb-3">{connection.failure}</p>
-		{/if}
+		<p class="meta mb-3">
+			Swarm needs a reconnect.
+			{#if connection.failure}
+				{connection.failure}
+			{/if}
+		</p>
 		<div class="flex gap-2">
 			<button type="button" class="btn btn-primary btn-sm" disabled={busy} onclick={connect}>
 				Reconnect Swarm
@@ -140,14 +141,15 @@
 			</button>
 		</div>
 	{:else}
-		<p class="mb-1">Connected.</p>
-		<p class="meta">
-			{connection.synced_at ? `Last read ${moment(connection.synced_at)}.` : 'Not read yet.'}
+		<p class="meta mb-3">
+			Connected. {connection.synced_at
+				? `Last read ${moment(connection.synced_at)}.`
+				: 'Not read yet.'}
 			{#if connection.failure && connection.failed_at}
 				The read of {moment(connection.failed_at)} failed: {connection.failure}
 			{/if}
 		</p>
-		<div class="mt-3 flex gap-2">
+		<div class="flex gap-2">
 			<a class="btn btn-sm" href={host.href('/swarm')}>Open the Swarm check-ins</a>
 			<button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={disconnect}>
 				Disconnect

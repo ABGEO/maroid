@@ -4,8 +4,6 @@
 	import type { SwarmCheckin } from '../api';
 	import { mapLink, placeText, swarmTime, weatherText } from './text';
 
-	// PULSE-FR-123: the venue and its category, the moment, the place, the day weather,
-	// and the shout.
 	let { item, zone }: { item: SwarmCheckin; zone: string } = $props();
 
 	const point = $derived({ latitude: item.venue.latitude, longitude: item.venue.longitude });

@@ -27,11 +27,9 @@ const (
 
 // Sync records the new Swarm check-ins of the acting user. A failure of Swarm is
 // recorded on the connection and is no error. Only a failure of the database is.
-//
-// PULSE-FR-112 to PULSE-FR-114, PULSE-NFR-012: pulse off, or no connection, sends no
-// request. A pause does not stop the sync.
+// Pulse off, or no connection, sends no request. A pause does not stop the sync.
 func (s *Service) Sync(ctx context.Context, logger *slog.Logger) error {
-	logger = logger.With(slog.String("user", pluginapi.ActingUserFromContext(ctx)))
+	logger = logger.With(slog.String("user_id", pluginapi.ActingUserFromContext(ctx)))
 
 	connection, err := s.syncable(ctx)
 	if err != nil || connection == nil {
@@ -178,10 +176,8 @@ func (s *Service) read(
 	return result, nil
 }
 
-// settle records the end of a read on the connection.
-//
-// PULSE-FR-113, PULSE-FR-115: a refused token needs a reconnect, and another failure
-// of Swarm stays until a read succeeds.
+// settle records the end of a read on the connection. A refused token needs a
+// reconnect, and another failure of Swarm stays until a read succeeds.
 func (s *Service) settle(ctx context.Context, logger *slog.Logger, readErr error) error {
 	now := s.now()
 

@@ -13,7 +13,6 @@
 
 	const api = $derived(createPulseApi(host));
 	const zone = $derived(scheduleZone(host));
-	// PULSE-FR-122: newest first, 50 on a page.
 	const pager = createPager((link?: string) => api.swarm.checkins(link));
 
 	$effect(() => {

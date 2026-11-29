@@ -3,6 +3,7 @@ package pulsetest
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"slices"
 	"sync"
@@ -372,6 +373,11 @@ func StoreSwarm(
 	}))
 }
 
+// Logger answers a logger that writes to the logs of the Pulse.
+func (p *Pulse) Logger() *slog.Logger {
+	return slog.New(slog.NewJSONHandler(p.Logs, nil))
+}
+
 // ConnectSwarm connects the Swarm account of the fake for the user at the moment of
 // the clock.
 func (p *Pulse) ConnectSwarm(t *testing.T, user string) {
@@ -387,6 +393,7 @@ func (p *Pulse) ConnectSwarm(t *testing.T, user string) {
 
 	outcome := p.SwarmService.Finish(
 		ctx,
+		p.Logger(),
 		swarm.Callback{State: parsed.Query().Get("state"), Code: "abc"},
 	)
 	require.Equal(t, swarm.OutcomeConnected, outcome)

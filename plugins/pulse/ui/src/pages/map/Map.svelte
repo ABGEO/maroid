@@ -272,7 +272,6 @@
 			<ul class="list">
 				{#each picked as location (location.id)}
 					{#if location.swarm_checkin}
-						<!-- PULSE-FR-125: a press on a Swarm check-in shows it as the list does. -->
 						<li class="list-row items-start">
 							<SwarmItem item={location.swarm_checkin} {zone} />
 						</li>

@@ -47,9 +47,7 @@ type SwarmConfig struct {
 	Timeout        time.Duration `default:"10s"                        mapstructure:"timeout"                validate:"gt=0,lte=30s"`
 }
 
-// Available reports whether the installation holds the credentials of Maroid at Swarm.
-//
-// PULSE-FR-111: a person connects only when the installation holds both.
+// Available reports whether the installation holds both credentials of Maroid at Swarm.
 func (c SwarmConfig) Available() bool {
 	return c.ClientID != "" && c.ClientSecret != ""
 }

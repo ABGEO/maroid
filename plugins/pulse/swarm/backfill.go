@@ -22,16 +22,14 @@ type BackfillResult struct {
 
 // Backfill records the Swarm check-ins of the acting user from the first UTC day to
 // the last, both included. The first failure stops it, and the pages before it stay.
-//
-// PULSE-FR-120, PULSE-FR-121, PULSE-INV-010: a second run of the same days records
-// what the first missed, and nothing twice.
+// A second run of the same days records what the first missed, and nothing twice.
 func (s *Service) Backfill(
 	ctx context.Context,
 	logger *slog.Logger,
 	from time.Time,
 	to time.Time,
 ) (BackfillResult, error) {
-	logger = logger.With(slog.String("user", pluginapi.ActingUserFromContext(ctx)))
+	logger = logger.With(slog.String("user_id", pluginapi.ActingUserFromContext(ctx)))
 
 	connection, err := s.Connection(ctx)
 	if err != nil {

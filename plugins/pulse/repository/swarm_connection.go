@@ -65,10 +65,8 @@ func (r *SwarmConnection) Get(ctx context.Context) (*model.SwarmConnection, erro
 }
 
 // Connect inserts the connection of the account with the first connection at the
-// moment, or connects the row of the same account again.
-//
-// PULSE-FR-108: a row of another account changes nothing and answers
-// errs.ErrSwarmAccountDiffers.
+// moment, or connects the row of the same account again. A row of another account
+// changes nothing and answers errs.ErrSwarmAccountDiffers.
 func (r *SwarmConnection) Connect(ctx context.Context, swarmUserID string, now time.Time) error {
 	affected, err := execNamed(ctx, r.tx, `
 		INSERT INTO swarm_connections (swarm_user_id, state, connected_at)

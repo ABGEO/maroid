@@ -119,7 +119,6 @@ var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (p
 		Now:      time.Now,
 	})
 	plugin.swarm = swarm.NewService(swarm.Deps{
-		Logger:  host.Logger(),
 		DB:      database,
 		Secrets: secrets,
 		Pages:   pages,

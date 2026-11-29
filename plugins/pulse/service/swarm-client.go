@@ -77,7 +77,7 @@ func NewSwarmClient(cfg config.SwarmConfig) *SwarmClient {
 		api:  build(cfg.APIURL),
 		auth: build(cfg.AuthURL),
 		cfg:  cfg,
-		// PULSE-NFR-011: one request a second for the process.
+		// Swarm allows 500 requests an hour, and one limiter serves every user.
 		limiter: rate.NewLimiter(rate.Every(swarmInterval), 1),
 	}
 }
@@ -120,9 +120,8 @@ func (c *SwarmClient) Self(ctx context.Context, token string) (string, error) {
 }
 
 // Checkins reads one page of the Swarm check-ins of the window, oldest first.
-//
-// PULSE-DD-059: Swarm does not document afterTimestamp, so the client keeps only the
-// items inside the window.
+// Swarm does not document afterTimestamp, so the client keeps only the items inside
+// the window.
 func (c *SwarmClient) Checkins(
 	ctx context.Context,
 	token string,
@@ -182,8 +181,6 @@ func (c *SwarmClient) authorized(token string) *resty.Request {
 
 // send waits on the limiter and runs the request. An error names the status and the
 // kind of error of Swarm, never the address or the body, which can carry a secret.
-//
-// PULSE-INV-012: no error carries the token, the code, or the client secret.
 func (c *SwarmClient) send(
 	ctx context.Context,
 	request *resty.Request,
@@ -212,7 +209,7 @@ func (c *SwarmClient) send(
 
 	_ = json.Unmarshal(resp.Bytes(), &answer)
 
-	// PULSE-FR-113: Swarm refused the token, and only a new connect gives another.
+	// Swarm refused the token, and only a new connect gives another.
 	if resp.StatusCode() == http.StatusUnauthorized && answer.Meta.ErrorType == swarmRefusedType {
 		return nil, errs.ErrSwarmRefused
 	}

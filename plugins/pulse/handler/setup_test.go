@@ -2,7 +2,6 @@ package handler_test
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -52,7 +51,7 @@ func (app *api) router(user string) http.Handler {
 
 // routerIn mounts the routes with the user as the acting user, in the zone.
 func (app *api) routerIn(user string, location *time.Location) http.Handler {
-	logger := slog.New(slog.DiscardHandler)
+	logger := app.Logger()
 
 	routes := slices.Concat(
 		handler.NewSettingsHandler(logger, app.Settings, app.Clock.Now).Routes(),

@@ -94,7 +94,6 @@ func New(t *testing.T) *Pulse {
 // Pulse.
 func (p *Pulse) NewSwarmService(cfg config.SwarmConfig) *swarm.Service {
 	return swarm.NewService(swarm.Deps{
-		Logger:  slog.New(slog.NewJSONHandler(p.Logs, nil)),
 		DB:      p.DB,
 		Secrets: p.Secrets,
 		Pages:   Pages{},

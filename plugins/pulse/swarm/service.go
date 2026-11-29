@@ -54,7 +54,6 @@ type Callback struct {
 
 // Deps holds what a Service needs.
 type Deps struct {
-	Logger  *slog.Logger
 	DB      pluginapi.PluginDB
 	Secrets pluginapi.PluginSecrets
 	Pages   pluginapi.PluginPages
@@ -65,7 +64,6 @@ type Deps struct {
 
 // Service connects, syncs, and backfills the Swarm account of the acting user.
 type Service struct {
-	logger  *slog.Logger
 	db      pluginapi.PluginDB
 	secrets pluginapi.PluginSecrets
 	pages   pluginapi.PluginPages
@@ -77,7 +75,6 @@ type Service struct {
 // NewService creates a Service.
 func NewService(deps Deps) *Service {
 	return &Service{
-		logger:  deps.Logger.With(slog.String("component", "swarm")),
 		db:      deps.DB,
 		secrets: deps.Secrets,
 		pages:   deps.Pages,
@@ -117,8 +114,6 @@ func (s *Service) Connection(ctx context.Context) (*model.SwarmConnection, error
 
 // Start stores a new state for 10 minutes, and answers the address of Swarm that asks
 // the person to allow Maroid.
-//
-// PULSE-FR-106, PULSE-FR-111: a connect needs the credentials of the installation.
 func (s *Service) Start(ctx context.Context) (string, error) {
 	if !s.Available() {
 		return "", errs.ErrSwarmUnavailable
@@ -161,11 +156,10 @@ func (s *Service) Start(ctx context.Context) (string, error) {
 }
 
 // Finish takes the return from Swarm and answers its outcome. The state serves once.
-//
-// PULSE-FR-106 to PULSE-FR-108: the token of the account of the first connection is
-// stored, and the token of another account is not.
-func (s *Service) Finish(ctx context.Context, callback Callback) Outcome {
-	logger := s.logger.With(slog.String("user", pluginapi.ActingUserFromContext(ctx)))
+// The token of the account of the first connection is stored, and the token of
+// another account is not.
+func (s *Service) Finish(ctx context.Context, logger *slog.Logger, callback Callback) Outcome {
+	logger = logger.With(slog.String("user_id", pluginapi.ActingUserFromContext(ctx)))
 
 	stored, err := s.secrets.Get(ctx, pluginapi.SecretScopeUser, secretState)
 	if deleteErr := s.secrets.Delete(
@@ -178,9 +172,13 @@ func (s *Service) Finish(ctx context.Context, callback Callback) Outcome {
 
 	switch {
 	case callback.Error != "":
+		logger.WarnContext(ctx, "the person did not allow Maroid at Swarm")
+
 		return OutcomeRefused
 	case err != nil || callback.Code == "" ||
 		subtle.ConstantTimeCompare([]byte(stored), []byte(callback.State)) != 1:
+		logger.WarnContext(ctx, "the return from Swarm holds no valid state or code")
+
 		return OutcomeInvalid
 	}
 
@@ -206,8 +204,6 @@ func (s *Service) ReturnURL(ctx context.Context, outcome Outcome) (string, error
 
 // Disconnect deletes the Swarm token and marks the connection disconnected. The
 // Swarm check-ins stay, and a person with no connection is no failure.
-//
-// PULSE-FR-110.
 func (s *Service) Disconnect(ctx context.Context) error {
 	if err := s.secrets.Delete(ctx, pluginapi.SecretScopeUser, secretToken); err != nil {
 		return fmt.Errorf("deleting the Swarm token: %w", err)
@@ -257,6 +253,8 @@ func (s *Service) connect(
 	}
 
 	if connection != nil && connection.SwarmUserID != swarmUserID {
+		logger.WarnContext(ctx, "the Swarm account differs from the first connection")
+
 		return OutcomeAccountDiffers
 	}
 
@@ -283,6 +281,8 @@ func (s *Service) connect(
 	}
 
 	if errors.Is(err, errs.ErrSwarmAccountDiffers) {
+		logger.WarnContext(ctx, "the Swarm account differs from the first connection")
+
 		return OutcomeAccountDiffers
 	}
 

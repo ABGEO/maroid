@@ -88,8 +88,6 @@ func newRoundEventResponse(row model.RoundEvent) eventResponse {
 }
 
 // newSwarmEventResponse titles a Swarm check-in with its venue.
-//
-// PULSE-FR-126.
 func newSwarmEventResponse(row model.SwarmItem) eventResponse {
 	checkin := newSwarmCheckinResponse(row)
 

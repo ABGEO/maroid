@@ -87,10 +87,7 @@ type SwarmCategoryDTO struct {
 }
 
 // Model answers the Swarm check-in, and false for an item with no venue or a venue
-// with no coordinate, which pulse skips.
-//
-// PULSE-FR-116, PULSE-FR-117: the moment, the offset, the shout, the venue with its
-// primary category, and the place that Swarm names for the venue.
+// with no coordinate, which pulse skips. The venue keeps its primary category alone.
 func (d SwarmCheckinDTO) Model() (model.SwarmCheckin, bool) {
 	venue := d.Venue
 	if venue == nil || venue.Location.Latitude == nil || venue.Location.Longitude == nil {

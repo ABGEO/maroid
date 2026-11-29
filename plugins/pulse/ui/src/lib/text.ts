@@ -203,8 +203,6 @@ function offsetOf(moment: Date, zone: string): number {
 /**
  * The time of a Swarm check-in in the zone of the person: `22:00`. When the offset at the
  * venue differs, it adds the local time there: `22:00 (13:00 local)`.
- *
- * PULSE-FR-124.
  */
 export function swarmTime(
 	item: Pick<SwarmCheckin, 'occurred_at' | 'offset_minutes'>,

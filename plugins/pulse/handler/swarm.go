@@ -86,9 +86,7 @@ func (h *SwarmHandler) Routes() []pluginapi.Route {
 
 // swarmCheckinResponse is one Swarm check-in on the wire. The list, a location, and an
 // event share it.
-//
-// PULSE-FR-118, PULSE-FR-123, PULSE-DD-062: the moment in UTC with the offset at the
-// venue, the venue and its category, the place of the venue, and the day weather.
+// The moment travels in UTC, and the offset gives the local time at the venue.
 type swarmCheckinResponse struct {
 	ID            string             `json:"id"`
 	OccurredAt    time.Time          `json:"occurred_at"`
@@ -125,8 +123,6 @@ func newSwarmCheckinResponse(row model.SwarmItem) *swarmCheckinResponse {
 
 // ListCheckins handles GET /swarm/checkins: the Swarm check-ins of the acting user,
 // newest first.
-//
-// PULSE-FR-122.
 func (h *SwarmHandler) ListCheckins(w http.ResponseWriter, r *http.Request) {
 	asked, failure := page.ReadRequest(r, page.Options{})
 	if failure != nil {
@@ -167,8 +163,6 @@ type swarmConnectionResponse struct {
 }
 
 // newSwarmConnectionResponse reads a disconnected row as not connected.
-//
-// PULSE-FR-109: the state, the last sync, and the last failure.
 func newSwarmConnectionResponse(
 	available bool,
 	row *model.SwarmConnection,
@@ -239,7 +233,7 @@ func (h *SwarmHandler) StartAuthorization(w http.ResponseWriter, r *http.Request
 // code and the state.
 func (h *SwarmHandler) FinishAuthorization(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	outcome := h.swarm.Finish(r.Context(), swarm.Callback{
+	outcome := h.swarm.Finish(r.Context(), h.logger, swarm.Callback{
 		State: query.Get("state"),
 		Code:  query.Get("code"),
 		Error: query.Get("error"),

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { PulseApi, Sources } from '../api';
 
-	// PULSE-FR-127: a page that shows a Swarm check-in credits Swarm.
 	let { api, swarm = false }: { api: PulseApi; swarm?: boolean } = $props();
 
 	let sources = $state<Sources | null>(null);

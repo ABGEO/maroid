@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abgeo/maroid/plugins/pulse/config"
+	"github.com/abgeo/maroid/plugins/pulse/errs"
 	"github.com/abgeo/maroid/plugins/pulse/pulsetest"
 )
 
@@ -313,4 +315,54 @@ func TestNoCredentialsRefuseAConnect(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "/problems/dev.maroid.pulse/swarm-unavailable")
 	assert.Zero(t, app.Swarm.Requests())
+}
+
+// PULSE-SC-134: The connect, a sync, a backfill, and a refused sync leave the token, the
+// code, and the state in no log line, no answer of a route, and no failure.
+func TestNoTraceHoldsTheTokenTheCodeOrTheState(t *testing.T) {
+	t.Parallel()
+
+	const code = "code-of-nina-7f3k9q"
+
+	app := newAPI(t)
+	app.TurnOn(t, nina)
+
+	state := app.start(t).Query().Get(queryState)
+
+	var answers strings.Builder
+
+	callback := app.send(t, nina, http.MethodGet,
+		"/swarm/callback?"+url.Values{queryCode: {code}, queryState: {state}}.Encode(), "", "")
+	require.Equal(t, http.StatusFound, callback.Code)
+	answers.WriteString(callback.Header().Get("Location") + callback.Body.String())
+
+	app.Swarm.Hold(pulsetest.Checkin("a", app.Clock.Now().Add(time.Minute)))
+	app.Clock.Set(app.Clock.Now().Add(time.Hour))
+
+	ctx := pulsetest.ActingAs(nina)
+	require.NoError(t, app.SwarmService.Sync(ctx, app.Logger()))
+
+	_, err := app.SwarmService.Backfill(ctx, app.Logger(), app.Clock.Now(), app.Clock.Now())
+	require.NoError(t, err)
+
+	app.Swarm.CheckinsErrs = []error{errs.ErrSwarmRefused}
+	require.NoError(t, app.SwarmService.Sync(ctx, app.Logger()))
+
+	for _, target := range []string{targetConnection, "/swarm/checkins"} {
+		recorder := app.send(t, nina, http.MethodGet, target, "", "")
+		require.Equal(t, http.StatusOK, recorder.Code)
+		answers.WriteString(recorder.Body.String())
+	}
+
+	failure := pulsetest.ID(t, app.DB, nina, "SELECT coalesce(failure, '') FROM swarm_connections")
+	logs := app.Logs.String()
+
+	assert.Contains(t, logs, "Swarm refused the token")
+	assert.Equal(t, "Swarm refused the token", failure)
+
+	for _, secret := range []string{pulsetest.SwarmToken, code, state} {
+		assert.NotContains(t, logs, secret)
+		assert.NotContains(t, answers.String(), secret)
+		assert.NotContains(t, failure, secret)
+	}
 }

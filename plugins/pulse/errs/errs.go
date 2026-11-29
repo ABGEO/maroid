@@ -110,4 +110,6 @@ var (
 	ErrSwarmAccountDiffers = errors.New("swarm: the Swarm account differs from the first")
 	// ErrNotConnected is returned for a backfill of a person with no Swarm connection.
 	ErrNotConnected = errors.New("swarm: the person has no Swarm connection")
+	// ErrReversedDays is returned for a backfill whose first day is after its last day.
+	ErrReversedDays = errors.New("swarm: the first day is after the last day")
 )

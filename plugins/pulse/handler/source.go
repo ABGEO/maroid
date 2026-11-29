@@ -64,8 +64,6 @@ type mapSourceResponse struct {
 }
 
 // sourcesResponse is the attribution of the four sources on the wire.
-//
-// PULSE-FR-127: the attribution of Swarm.
 type sourcesResponse struct {
 	Map     mapSourceResponse `json:"map"`
 	Place   sourceResponse    `json:"place"`

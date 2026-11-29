@@ -150,7 +150,7 @@
 		return isRoundEvent(event) && host.can('checkins.use');
 	}
 
-	// PULSE-FR-126: a Swarm check-in holds every member that the dialog shows.
+	// A Swarm check-in holds every member that the dialog shows, so it needs no read.
 	function openSwarm(item: SwarmCheckin): void {
 		++latestPick;
 		picked = null;

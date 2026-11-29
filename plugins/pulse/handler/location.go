@@ -61,8 +61,6 @@ type locationResponse struct {
 }
 
 // newSwarmLocationResponse places a Swarm check-in at its venue.
-//
-// PULSE-FR-125.
 func newSwarmLocationResponse(row model.SwarmItem) locationResponse {
 	checkin := newSwarmCheckinResponse(row)
 

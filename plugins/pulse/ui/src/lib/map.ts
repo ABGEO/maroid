@@ -94,8 +94,8 @@ export function createMap(
 	const resizing = new ResizeObserver(() => map.invalidateSize());
 	resizing.observe(element);
 
-	// PULSE-DD-064: one group layer for every source, so the values of one point form
-	// one group whatever their source.
+	// One group layer for every source, so the values of one point form one group
+	// whatever their source.
 	const groups = L.markerClusterGroup({
 		maxClusterRadius: GROUP_RADIUS,
 		spiderfyOnMaxZoom: false,

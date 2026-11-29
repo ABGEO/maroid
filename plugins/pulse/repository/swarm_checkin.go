@@ -60,9 +60,7 @@ func NewSwarmCheckin(tx *sqlx.Tx) *SwarmCheckin {
 
 // Store writes the categories, then the venues, then the Swarm check-ins, and answers
 // the count of Swarm check-ins that it recorded. A venue and a category take the
-// latest read.
-//
-// PULSE-INV-010: a Swarm check-in that the person holds records nothing.
+// latest read. A Swarm check-in that the person holds records nothing.
 func (r *SwarmCheckin) Store(ctx context.Context, checkins []model.SwarmCheckin) (int, error) {
 	recorded := 0
 

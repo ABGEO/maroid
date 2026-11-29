@@ -51,7 +51,7 @@ func (app *api) addSwarm(t *testing.T, start string, count int) {
 		start, count)
 }
 
-// PULSE-SC-128, PULSE-SC-114: The Swarm check-ins of Nina read newest first in pages,
+// PULSE-SC-114: The Swarm check-ins of Nina read newest first in pages,
 // each with its venue, its category, its place, and its weather, and Beka reads none.
 func TestTheSwarmCheckinsReadNewestFirst(t *testing.T) {
 	t.Parallel()

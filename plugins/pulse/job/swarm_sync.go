@@ -32,8 +32,7 @@ func NewSwarmSync(logger *slog.Logger, service *swarm.Service) *SwarmSync {
 }
 
 // Meta runs the sync at minute 30 of every hour for each active user.
-//
-// PULSE-NFR-010: a Swarm check-in records within 75 minutes.
+// A Swarm check-in waits at most one hour and one run.
 func (j *SwarmSync) Meta() pluginapi.CronJobMeta {
 	return pluginapi.CronJobMeta{
 		ID:       SwarmSyncID,

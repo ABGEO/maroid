@@ -16,9 +16,8 @@ import (
 )
 
 // adoptSwarm gives a lookup to each Swarm check-in whose local day at the venue ended.
-//
-// PULSE-FR-119, PULSE-DD-057: the local day comes from the offset of the Swarm
-// check-in, and the zone of the request from the venue.
+// The local day comes from the offset of the Swarm check-in, and the zone of the
+// request from the venue.
 func (l *Lookup) adoptSwarm(ctx context.Context, now time.Time) error {
 	err := l.db.WithTx(ctx, func(tx *sqlx.Tx) error {
 		lookups := repository.NewSwarmLookup(tx)
@@ -91,9 +90,7 @@ func (l *Lookup) lookUpSwarmWeathers(ctx context.Context, now time.Time) error {
 
 // lookUpSwarmWeather records the day weather that pulse holds for the cell and the day,
 // and asks the weather source only when it holds none.
-//
-// PULSE-NFR-005: one cell and one day cost one request, for a value or a Swarm
-// check-in.
+// One cell and one day cost one request, for a value or a Swarm check-in.
 func (l *Lookup) lookUpSwarmWeather(
 	ctx context.Context,
 	lookup model.SwarmLookup,

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -10,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
+	"github.com/abgeo/maroid/plugins/pulse/errs"
 	"github.com/abgeo/maroid/plugins/pulse/swarm"
 )
 
@@ -18,8 +18,6 @@ const (
 	flagFrom = "from"
 	flagTo   = "to"
 )
-
-var errReversedDays = errors.New("the first day is after the last day")
 
 // SwarmBackfill is the command that records the Swarm check-ins of one person for an
 // earlier period.
@@ -97,7 +95,7 @@ func (b *SwarmBackfill) prepare(*cobra.Command, []string) error {
 	}
 
 	if from.After(to) {
-		return fmt.Errorf("reading --%s and --%s: %w", flagFrom, flagTo, errReversedDays)
+		return fmt.Errorf("reading --%s and --%s: %w", flagFrom, flagTo, errs.ErrReversedDays)
 	}
 
 	b.from, b.to = from, to
