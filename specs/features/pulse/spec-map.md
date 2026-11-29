@@ -72,6 +72,7 @@ reads the location values of a range, the page of one round, and the tile source
 | `ui/package.json`                     | change | `leaflet` 1.9.4 and `leaflet.markercluster` 1.5.3, with their types for the build            |
 | `ui/src/api/types.ts`, `api/index.ts` | change | `Location`, `MapSource`, `locations.list(range)`, `rounds.get(id)`                           |
 | `ui/src/entry.ts`                     | change | `/map` and `/history/rounds/:round`                                                          |
+| `ui/src/vite-env.d.ts`                | create | The Vite client types, so the type check reads the imports of a stylesheet                   |
 | `ui/src/lib/map.ts`                   | create | `createMap(element, source)`, `groupIcon(cluster)`, `frame(map, points)`                     |
 | `ui/src/lib/RoundItem.svelte`         | create | One round with its questions, as the list of History draws it                                |
 | `ui/src/lib/text.ts`                  | change | `sourceLabel(source)`: `telegram` reads "Check-ins", another source reads its own name       |
@@ -232,8 +233,10 @@ route reuses `Round.GetByID` and `presentRounds`.
 
 **Realizes:** `PULSE-FR-073`
 **Decision:** `frame` fits the bounds of the shown items with a padding of 32 pixels.
-One item centers at zoom 12. No item shows the world at zoom 2, with the empty state.
-**Rationale:** Zoom 12 shows a city with its districts.
+Items that all share one point, one item included, center on it at zoom 12. No item
+shows the world at zoom 2, with the empty state.
+**Rationale:** Zoom 12 shows a city with its districts. A fit of the bounds of one
+point zooms to `max_zoom`, where a street fills the map.
 **Alternatives:** Keep the view of the person on a change of the range: the new values
 can lie outside it.
 
