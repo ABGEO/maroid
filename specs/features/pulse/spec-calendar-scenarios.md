@@ -128,10 +128,11 @@ expired, and the rest not asked. Its link opens `/history/rounds/:round` of Even
 **Layer:** manual
 
 **Given** the profile holds `Asia/Tbilisi`, and the computer of the owner is set to
-`America/New_York`, where it is 25 November 15:00 while Tbilisi reads 26 November
-00:00.
+`Pacific/Auckland`, where it is 30 November 02:45 while Tbilisi reads 29 November
+17:45.
 **When** the owner opens `/calendar`.
-**Then** today is marked on 26 November, and Evening of 24 November sits at 22:00.
+**Then** today is marked on 29 November, and Midday of 13:00 on 29 November sits at
+13:00.
 
 ### `PULSE-SC-110`
 

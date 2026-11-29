@@ -5,9 +5,10 @@
 
 	import '../../app.css';
 	import { createPulseApi, type DayRange, type Location, type Sources } from '../../api';
-	import { addDays, dayCount } from '../../lib/days';
+	import { addDays, dayCount, formatSpan } from '../../lib/days';
 	import { createMap, type LocationMap } from '../../lib/map';
 	import OffPanel from '../../lib/OffPanel.svelte';
+	import PeriodBar from '../../lib/PeriodBar.svelte';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import SourcesNote from '../../lib/Sources.svelte';
 	import { coordinates, placeText, sourceLabel, weatherText } from '../../lib/text';
@@ -109,7 +110,7 @@
 			failure =
 				error instanceof ApiError && error.status === 422
 					? `These days hold more than ${LOCATIONS_MAX.toLocaleString()} locations. Choose a shorter range.`
-					: 'The locations did not load.';
+					: 'Failed to load the locations.';
 		}
 	}
 
@@ -178,68 +179,59 @@
 </script>
 
 <div>
-	<ZoneHeader {host} title="Map" lead="Where you answered, over the days you choose." />
+	<ZoneHeader {host} title="Map" lead="Where you answered, over the days you choose.">
+		{#snippet actions()}
+			<div class="flex flex-wrap items-center gap-2">
+				<div class="join" role="group" aria-label="Period">
+					{#each RANGES as count (count)}
+						<button
+							type="button"
+							class={['btn btn-sm join-item', isSpan(count) && 'btn-active']}
+							aria-pressed={isSpan(count)}
+							onclick={() => setSpan(count)}
+						>
+							{count} days
+						</button>
+					{/each}
+				</div>
+				<label class="input input-sm w-auto">
+					<span class="label">From</span>
+					<input type="date" bind:value={from} max={to} onchange={apply} />
+				</label>
+				<label class="input input-sm w-auto">
+					<span class="label">To</span>
+					<input type="date" bind:value={to} min={from} onchange={apply} />
+				</label>
+			</div>
+		{/snippet}
+	</ZoneHeader>
 
 	{#if pulse.enabled === false}
 		<OffPanel {host} />
 	{/if}
 
-	<div class="mb-4 flex flex-wrap items-end gap-2">
-		<div class="join">
-			{#each RANGES as count (count)}
-				<button
-					type="button"
-					class={['btn btn-sm join-item', isSpan(count) && 'btn-active']}
-					aria-pressed={isSpan(count)}
-					onclick={() => setSpan(count)}
-				>
-					{count} days
-				</button>
-			{/each}
-		</div>
-		<label class="input input-sm w-auto">
-			<span class="label">From</span>
-			<input type="date" bind:value={from} max={to} onchange={apply} />
-		</label>
-		<label class="input input-sm w-auto">
-			<span class="label">To</span>
-			<input type="date" bind:value={to} min={from} onchange={apply} />
-		</label>
-		{#if status === 'loading'}
-			<span class="loading loading-spinner loading-sm" aria-label="Loading the locations"></span>
-		{/if}
-	</div>
-
 	{#if rangeError}
-		<div role="alert" class="alert alert-warning alert-soft mb-4">
+		<div role="alert" class="alert alert-warning alert-soft mb-4 max-w-xl">
 			<span>{rangeError}</span>
 		</div>
 	{/if}
 
 	{#if failure}
-		<div role="alert" class="alert alert-error alert-soft mb-4">
+		<div role="alert" class="alert alert-error alert-soft mb-4 max-w-xl">
 			<span>{failure}</span>
 			<button type="button" class="btn btn-sm" onclick={() => load({ from, to })}>Retry</button>
 		</div>
 	{/if}
 
-	{#if layers.length > 0}
-		<fieldset class="mb-4 flex flex-wrap gap-4">
-			<legend class="sr-only">Layers</legend>
-			{#each layers as source (source)}
-				<label class="label cursor-pointer gap-2">
-					<input
-						type="checkbox"
-						class="checkbox checkbox-sm checkbox-primary"
-						checked={!hidden.has(source)}
-						onchange={() => toggle(source)}
-					/>
-					{sourceLabel(source)}
-					<span class="badge badge-ghost badge-sm tabular-nums">{counts.get(source) ?? 0}</span>
-				</label>
-			{/each}
-		</fieldset>
-	{/if}
+	<PeriodBar
+		label={formatSpan(range.from, range.to)}
+		loading={status === 'loading'}
+		loadingLabel="Loading the locations"
+		sources={layers}
+		{counts}
+		{hidden}
+		ontoggle={toggle}
+	/>
 
 	{#if status === 'ready' && locations.length === 0}
 		<p class="meta mb-2" role="status">No location falls in these days.</p>

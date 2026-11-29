@@ -13,6 +13,14 @@ export function formatDay(day: string): string {
 	});
 }
 
+/** A range of two days as YYYY-MM-DD, in the medium form of the browser. */
+export function formatSpan(from: string, to: string): string {
+	return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(
+		new Date(`${from}T00:00:00Z`),
+		new Date(`${to}T00:00:00Z`)
+	);
+}
+
 /** The count of days in a range, both days included. */
 export function dayCount(from: string, to: string): number {
 	return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;

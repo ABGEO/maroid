@@ -94,7 +94,7 @@
 	});
 </script>
 
-<div class="max-w-2xl">
+<div class="max-w-xl">
 	<ZoneHeader {host} title="Preferences" lead="Turn the check-ins on or off, or pause them." />
 
 	{#if failure}

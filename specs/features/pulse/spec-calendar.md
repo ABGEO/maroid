@@ -79,6 +79,7 @@ and `PULSE-FR-098` in a browser whose zone is not the zone of the person.
 | `ui/src/lib/calendar.ts`                | create | `createCalendar(element, setup)`, `readAddress(params, today)`, `periodLinks(period)`              |
 | `ui/src/lib/calendar.svelte.ts`         | create | `hiddenSources`: a `SvelteSet` of the module, which a remount of the page keeps                    |
 | `ui/src/lib/text.ts`                    | change | `isRoundEvent(event)`, `eventTitle(event)`: a round reads "Evening, 5 values", another its `title` |
+| `ui/src/lib/PeriodBar.svelte`           | create | The title of the period, the load, and the sources, under the header of the calendar and the map   |
 | `ui/src/pages/calendar/Calendar.svelte` | create | The bar, the sources, the grid, and the dialog of an event                                         |
 
 ### 4.2 Data model
@@ -208,8 +209,9 @@ with no value.
 
 **Realizes:** `PULSE-FR-094`, `PULSE-FR-097` to `PULSE-FR-099`, `PULSE-FR-101`
 **Decision:** The address holds the view and the date: `/calendar/week/2026-11-23`.
-The bar is the page's own: the title of the period, the links previous, today, and
-next, and the three views as tabs. `periodLinks` gives a link of a month its first
+The bar is the page's own. The links previous, today, and next, and the three views
+as tabs, sit in the actions of the page header. Under the header, `PeriodBar`, which
+the map shares, shows the title of the period, the load, and the sources. `periodLinks` gives a link of a month its first
 day and a link of a week its Monday. The option `headerToolbar` is false, and
 `firstDay` is 1.
 **Rationale:** `host.navigate` changes the path, and the deck mounts the page again on
@@ -303,7 +305,7 @@ importer, for records of the person alone.
 | --- | ---------------------------------------------------------------------------------- | ------------------------------------------------ | ---- |
 | 1   | `events.read`, `RoundEvent`, `ListEvents`, `HasEvent`, `readSpan`, `GET /events`   | `PULSE-FR-091` to `PULSE-FR-093`, `PULSE-FR-102` | [x]  |
 | 2   | The packages, `lib/calendar.ts`, `hiddenSources`, the page, the routes, the entry  | `PULSE-FR-092` to `PULSE-FR-105`                 | [x]  |
-| 3   | The build of the remote and the `.so` with `GOWORK=off`, then the manual scenarios | `PULSE-NFR-009`, `PULSE-FR-092`                  | [ ]  |
+| 3   | The build of the remote and the `.so` with `GOWORK=off`, then the manual scenarios | `PULSE-NFR-009`, `PULSE-FR-092`                  | [x]  |
 
 ## Retired identifiers
 
