@@ -5,6 +5,7 @@ package pulsetest
 import (
 	"context"
 	"io/fs"
+	"regexp"
 	"testing"
 	"time"
 
@@ -134,4 +135,12 @@ func ID(t *testing.T, database pluginapi.PluginDB, user string, query string, ar
 	}))
 
 	return id
+}
+
+var position = regexp.MustCompile(`^[0-9]+/[0-9]+: `)
+
+// Unnumbered answers the text of a question after its position in the round, as the
+// scenarios before the position quote it.
+func Unnumbered(text string) string {
+	return position.ReplaceAllString(text, "")
 }

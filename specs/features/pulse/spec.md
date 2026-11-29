@@ -66,6 +66,7 @@ questions and the check-ins and show the values.
 | `PULSE-FR-085`                 | `change` and `keep`, `PULSE-DD-043`, `PULSE-SC-085`, `PULSE-SC-086`, `PULSE-SC-088`              |
 | `PULSE-FR-086`                 | `PULSE-DD-042`, `PULSE-SC-085`, `PULSE-SC-087`, `PULSE-SC-089`                                   |
 | `PULSE-FR-087`                 | `PULSE-DD-041`, `PULSE-DD-044`, `PULSE-DD-045`, `PULSE-SC-088` to `PULSE-SC-091`, `PULSE-SC-094` |
+| `PULSE-FR-090`                 | `spec-round.md` messages, `PULSE-DD-047`, `PULSE-DD-048`, `PULSE-SC-095` to `PULSE-SC-099`       |
 | `PULSE-FR-023`                 | `questions`, `api.yaml` `QuestionInput`, `PULSE-SC-027`                                          |
 | `PULSE-FR-024`                 | `PULSE-DD-014`, `PULSE-SC-028`                                                                   |
 | `PULSE-FR-025`                 | `archived_at`, `PULSE-DD-014`, `PULSE-SC-029`                                                    |

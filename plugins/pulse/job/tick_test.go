@@ -179,12 +179,12 @@ func TestAFiringRoundExpiresTheEarlierRound(t *testing.T) {
 		require.Empty(t, pulse.Press(t, pulsetest.At(24, 9, 6), id, round.ValueSkip))
 	}
 
-	require.Equal(t, "Weight (kg)", pulse.Messenger.Text("m7"))
+	require.Equal(t, "Weight (kg)", pulse.Messenger.Question("m7"))
 
 	pulse.TickAt(t, nina, pulsetest.At(24, 13, 0))
 
 	assert.Equal(t, "Morning check-in: expired.", pulse.Messenger.Text("m1"))
-	assert.Equal(t, "Weight (kg) expired", pulse.Messenger.Text("m7"))
+	assert.Equal(t, "Weight (kg) expired", pulse.Messenger.Question("m7"))
 	assert.True(t, pulse.Messenger.Released("m7"))
 	assert.Equal(t, 0, pulsetest.Count(t, pulse.DB, nina, "SELECT count(*) FROM question_values"))
 	assert.Equal(t, 0, pulsetest.Count(t, pulse.DB, nina,

@@ -79,6 +79,12 @@ changing prompt holds its old value until its answer, Skip, or Keep settles it.
 | Location expired | `The location question expired.`                       | remove the keyboard                               | `PULSE-FR-010` |
 | Closed, a notice | `This check-in is closed.`                             | the answer of the press                           | `PULSE-FR-088` |
 
+In a round of two or more questions, the text of each question row starts with
+`<position>/<count>: `, from the asked text to `Expired question`: `1/6: How is your
+mood? 4`, `2/6: Weight (kg) asked again below.` (`PULSE-FR-090`, `PULSE-DD-047`). A
+round of one question shows the text alone. The start prompt, the closing message,
+the notices, and the retries carry no position.
+
 A check-in with one question reads `1 question`. A scale with no label shows no
 parentheses. A number shows its unit in parentheses. A scale of more than 5 values
 takes two rows. A number prints with no trailing zero, `72.5`, `8`.
@@ -214,6 +220,32 @@ removal and its buttons both.
 **Alternatives:** A location question last in each check-in, with the removal on the
 done edit: an edit cannot remove a reply keyboard.
 
+### `PULSE-DD-047`
+
+**Realizes:** `PULSE-FR-090`
+**Decision:** A prompt reads the highest position of the prompts of its round with
+each read, as `question_count`, and `round.Place{Position, Count}` builds the prefix
+of each question text from it.
+**Rationale:** A press, a reply, a change, and an expiry each hold the prompt, not
+the round. A round stores its prompts when it fires and never adds one, so its
+highest position is its count. A delete of a question with no value deletes its
+prompts, and the count of the rows then falls below a later position, as `6/5`. The
+highest position never does.
+**Alternatives:** A read of the round on each path: three more reads, and a round
+passed through change, keep, and settle. A column of the count on each prompt: a copy
+of a count of rows.
+
+### `PULSE-DD-048`
+
+**Realizes:** `PULSE-FR-090`
+**Decision:** A scenario quotes a question text without its position, except a
+scenario that verifies `PULSE-FR-090`. Its test compares the text after the position.
+**Rationale:** About 50 lines of the older scenarios quote a question text. The owner
+chose this on 2026-11-29: those scenarios keep their wording, and the scenarios of
+`PULSE-FR-090` check the prefix exactly.
+**Alternatives:** The exact prefix in each quoted text: a large change of the
+scenarios, and a position to work out in each one.
+
 ### `PULSE-DD-041`
 
 **Realizes:** `PULSE-FR-084`, `PULSE-FR-087`
@@ -300,6 +332,9 @@ notice of `PULSE-FR-088` already answers the press. The owner chose this on
 | 4   | A number, a text, and a location asked again, the reply during a change, the keyboard | `PULSE-FR-085` to `PULSE-FR-087`               | [x]  |
 | 5   | The expiry of a changing prompt                                                       | `PULSE-FR-087`                                 | [x]  |
 | 6   | The `.so` with `GOWORK=off`, then `PULSE-SC-093` on Telegram                          | `PULSE-FR-082` to `PULSE-FR-089`               | [x]  |
+| 7   | `question_count` on the prompt, `round.Place`, and the prefix of each question text   | `PULSE-FR-090`                                 | [x]  |
+| 8   | The tests of the older scenarios compare the text after the position                  | `PULSE-FR-090`                                 | [x]  |
+| 9   | The `.so` with `GOWORK=off`, then `PULSE-SC-099` on Telegram                          | `PULSE-FR-090`                                 | [x]  |
 
 The repository gains `Prompt.Reopen(ctx, id string) (*model.Prompt, error)`,
 `Prompt.Settle(ctx, id string, to model.PromptState) (*model.Prompt, error)`,
@@ -307,7 +342,8 @@ The repository gains `Prompt.Reopen(ctx, id string) (*model.Prompt, error)`,
 `Prompt.CountOf(ctx, roundID string) (answered, skipped int, err error)`,
 `Value.DeleteOfPrompt(ctx, promptID string) error`, and
 `Round.Lock(ctx, id string) error`. `Reopen`, `Settle`, and `Changing`
-form the interface `PromptChangeRepository`. `model.PromptStateChanging` joins
+form the interface `PromptChangeRepository`. `model.Prompt` gains `QuestionCount`, and
+every read of a prompt fills it. `model.PromptStateChanging` joins
 the states, and `errs.ErrChangeOpen` answers `Finish the change first.`
 
 ## Retired identifiers

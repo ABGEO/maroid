@@ -225,6 +225,7 @@ The question and the type of a value never change after the value exists.
 | 6   | Does the closing message link to the deck?         | Temuri | Not now. A link waits for a link button of the hub.                            |
 | 7   | Can a person change an answer during the round?    | Temuri | Yes, with Change on each answer or skip, until the round ends. `PULSE-FR-084`. |
 | 8   | Where does the round go on after a change?         | Temuri | To the question the person left. `PULSE-FR-087`.                               |
+| 9   | Does a question show its place in the round?       | Temuri | Yes, as "1/7: ", on every text of it, not in a round of one. `PULSE-FR-090`.   |
 
 ## Retired identifiers
 

@@ -11,7 +11,9 @@ import (
 )
 
 const promptColumns = `p.id, p.round_id, p.question_id, p.position, p.state, p.message_id,
-	p.created_at, p.updated_at`
+	p.created_at, p.updated_at,
+	(SELECT max(c.position) FROM prompts c
+	 WHERE c.user_id = p.user_id AND c.round_id = p.round_id) AS question_count`
 
 // PromptRepository defines the data access contract for Prompt entities.
 type PromptRepository interface {
@@ -161,7 +163,8 @@ func (r *Prompt) ExpireOf(ctx context.Context, roundIDs []string) ([]model.Promp
 			FROM open WHERE p.id = open.id
 			RETURNING `+promptColumns+`, open.state AS was
 		)
-		SELECT id, round_id, question_id, position, state, message_id, created_at, updated_at
+		SELECT id, round_id, question_id, position, state, message_id, created_at, updated_at,
+		       question_count
 		FROM expired WHERE was = 'waiting';`,
 		map[string]any{paramIDs: roundIDs},
 	)
