@@ -10,8 +10,10 @@
 	"dependencies": {
 		"@maroid/plugin-sdk": "workspace:*",
 		"@maroid/ui": "workspace:*",
+		"fullcalendar": "7.1.5",
 		"leaflet": "1.9.4",
-		"leaflet.markercluster": "1.5.3"
+		"leaflet.markercluster": "1.5.3",
+		"temporal-polyfill": "1.0.8"
 	},
 	"peerDependencies": {
 		"svelte": "^5.55.7"

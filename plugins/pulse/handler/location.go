@@ -74,7 +74,7 @@ func newLocationResponse(row model.Mapped) locationResponse {
 // List handles GET /locations: every location value of the local days from and to,
 // newest first, in one answer.
 func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
-	days, ok := readSpan(w, r)
+	days, ok := readSpan(w, r, daysMax)
 	if !ok {
 		return
 	}

@@ -615,6 +615,43 @@ paths:
         "422":
           $ref: "../../api/components.yaml#/components/responses/Invalid"
 
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/events:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: listEvents
+      summary: List every event of the acting user over a span of local days.
+      description: >
+        Realizes `PULSE-FR-091` to `PULSE-FR-093` and `PULSE-FR-102`. One list,
+        sorted by `starts_at`, oldest first, then by `title`. The span holds at most
+        42 days. `PULSE-DD-050`. Today an event is a round with at least one value.
+        The answer holds the events of the acting user alone. The permission is
+        `events.read`. `PULSE-DD-055`.
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: The events of the span, and the sources of the person.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../../api/components.yaml#/components/responses/Invalid"
+
   /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/rounds/{id}:
     parameters:
       - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
@@ -1174,6 +1211,85 @@ components:
           maxItems: 10000
           items:
             $ref: "#/components/schemas/Location"
+
+    EventBase:
+      type: object
+      description: >
+        The members that every event holds, whatever its type. `PULSE-DD-054`.
+      required: [id, type, source, starts_at, title]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The identifier of the record that the event stands for.
+        type:
+          type: string
+          description: >
+            The kind of the event, and the name of the member that holds the members
+            of that kind. Today `round`. A later importer adds a type, so a client
+            draws an event of a type it does not know with `title` alone.
+          examples: [round]
+        source:
+          type: string
+          description: The source of the record, which the calendar hides. `PULSE-FR-102`.
+          examples: [telegram]
+        starts_at:
+          type: string
+          format: date-time
+          description: The moment of the event. For a round, its occurrence. `PULSE-FR-092`.
+        title:
+          type: string
+          description: The name that the grid draws. For a round, the name of the check-in.
+          examples: [Evening]
+
+    RoundEvent:
+      description: An event of a round that holds at least one value. `PULSE-FR-091`.
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          required: [type, round]
+          properties:
+            type:
+              const: round
+            round:
+              type: object
+              required: [id, value_count]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  description: The round, for `GET /rounds/{id}`. `PULSE-FR-105`.
+                value_count:
+                  type: integer
+                  format: int32
+                  minimum: 1
+                  description: The count of the values of the round. `PULSE-FR-093`.
+
+    CalendarEvent:
+      description: One event of the calendar, of one type. `PULSE-DD-054`.
+      oneOf:
+        - $ref: "#/components/schemas/RoundEvent"
+      discriminator:
+        propertyName: type
+        mapping:
+          round: "#/components/schemas/RoundEvent"
+
+    EventList:
+      type: object
+      required: [items, sources]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarEvent"
+        sources:
+          type: array
+          description: >
+            Each source with at least one event of the person, at any time.
+            `PULSE-DD-052`.
+          items:
+            type: string
+          examples: [[telegram]]
 
     Day:
       type: object
