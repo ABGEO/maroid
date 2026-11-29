@@ -31,6 +31,10 @@ func (p *fakePages) PageURL(_ context.Context, path string) (string, error) {
 	return p.address, p.err
 }
 
+func (p *fakePages) RouteURL(context.Context, string) (string, error) {
+	return "", pluginapi.ErrPageAddressAbsent
+}
+
 func noticeOf(pages *fakePages) *command.Notice {
 	return command.NewNotice(pages)
 }
