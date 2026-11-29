@@ -28,6 +28,9 @@ requirements: features/pulse/requirements.md
 | [`spec-round-scenarios.md`](spec-round-scenarios.md)       | The scenarios of the closing message and of a change                |
 | [`spec-calendar.md`](spec-calendar.md)                     | The calendar of the events                                          |
 | [`spec-calendar-scenarios.md`](spec-calendar-scenarios.md) | The scenarios of the calendar                                       |
+| [`spec-swarm.md`](spec-swarm.md)                           | The Swarm check-ins: the connection, the sync, and the views        |
+| [`spec-swarm-data.md`](spec-swarm-data.md)                 | The tables of the Swarm check-ins                                   |
+| [`spec-swarm-scenarios.md`](spec-swarm-scenarios.md)       | The scenarios of the Swarm check-ins                                |
 | [`api.yaml`](api.yaml)                                     | The routes                                                          |
 
 ## 1. Summary

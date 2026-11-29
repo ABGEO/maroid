@@ -3,7 +3,7 @@ title: Architecture decision records
 type: index
 status: active
 created: 2026-09-11
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Architecture decision records
@@ -73,3 +73,4 @@ The frontmatter holds the identifier.
 | `ADR-0028` | The hub creates each protection key                           | `the-hub-creates-the-protection-keys.md`         | accepted | 2026-11-24 | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `ADR-0029` | A plugin sends a photo in an update                           | `a-plugin-sends-a-photo-in-an-update.md`         | accepted | 2026-11-28 | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `ADR-0030` | A client accepts the media type that it reads                 | `a-client-accepts-the-media-type-it-reads.md`    | accepted | 2026-11-28 | `EXT-002`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `ADR-0031` | A plugin builds the address of its own route                  | `a-plugin-builds-the-address-of-its-route.md`    | accepted | 2026-11-29 | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

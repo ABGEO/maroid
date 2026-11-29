@@ -146,8 +146,8 @@ sequenceDiagram
 2. The range starts at the last 30 days of `host.timeZone`, today included.
 3. Each change of the range reads `GET /locations` once. The page keeps the items of
    the range before it until the new answer arrives, and keeps them on a failure.
-4. The page puts each item into the group layer of its source, adds the layers that
-   are shown, and frames the items that are shown.
+4. The page puts the items of the shown sources into one group layer for every source,
+   and frames them. A hidden source takes its items out of the layer.
 5. A press on a value opens its details. A press on a group zooms to its bounds, and
    at `max_zoom` it lists the values of the group, newest first.
 

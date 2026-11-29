@@ -45,7 +45,7 @@ then wants all of them on one map, and each source shown or hidden on its own.
 | map            | The page of the deck that draws the location values of a person on a map background.           |
 | map background | The picture of the world under the markers: land, water, roads, and names.                     |
 | tile source    | The external service that gives the map background to the browser.                             |
-| layer          | The location values of one source (`PULSE-FR-030`). Today the one source is `telegram`.        |
+| layer          | The location values of one source (`PULSE-FR-030`), or the Swarm check-ins (`PULSE-FR-125`).   |
 | marker         | The sign of one value, or of a group of values, at its point on the map.                       |
 | group          | The values whose markers would overlap on the screen at the current zoom, drawn as one marker. |
 | range          | The days from a first day to a last day, both included, in the time zone of the person.        |

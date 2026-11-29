@@ -708,6 +708,174 @@ paths:
         "404":
           $ref: "../../api/components.yaml#/components/responses/NotFound"
 
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/swarm/connection:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: getSwarmConnection
+      summary: Read the state of the Swarm connection of the acting user.
+      description: >
+        Realizes `PULSE-FR-109` and `PULSE-FR-111`. A disconnected row reads
+        `not_connected`. `PULSE-DD-060`. The permission is `checkins.use`.
+      responses:
+        "200":
+          description: The connection.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmConnection"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+    delete:
+      operationId: deleteSwarmConnection
+      summary: Disconnect Swarm for the acting user.
+      description: >
+        Realizes `PULSE-FR-110`. Deletes the Swarm token and keeps the recorded Swarm
+        check-ins. A user with no connection gets 204 too. `PULSE-DD-063`. The
+        permission is `checkins.use`.
+      responses:
+        "204":
+          description: The connection is gone.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/swarm/authorization:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    post:
+      operationId: startSwarmAuthorization
+      summary: Start a connect, and read the address of Swarm to open.
+      description: >
+        Realizes `PULSE-FR-106`. Stores a `state` for 10 minutes. The deck opens `url`.
+        `PULSE-DD-058`. The permission is `checkins.use`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: The address of Swarm.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmAuthorization"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "409":
+          description: >
+            The installation holds no credentials of Maroid at Swarm. The type is
+            `/problems/dev.maroid.pulse/swarm-unavailable`. `PULSE-FR-111`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/swarm/callback:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: finishSwarmAuthorization
+      summary: Receive the return from Swarm, and go back to Preferences.
+      description: >
+        Realizes `PULSE-FR-106` to `PULSE-FR-108`. The browser of the person arrives
+        from Swarm with the session cookie. `PULSE-DD-058`. The permission is
+        `checkins.use`.
+      parameters:
+        - name: state
+          in: query
+          required: true
+          description: The `state` of `startSwarmAuthorization`.
+          schema:
+            type: string
+        - name: code
+          in: query
+          required: false
+          description: The authorization code of Swarm. Absent with `error`.
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          description: The refusal of Swarm, for example `access_denied`.
+          schema:
+            type: string
+      responses:
+        "302":
+          description: >
+            The Preferences page of pulse, with the query parameter `swarm` set to one
+            of `connected`, `refused`, `invalid`, `account_differs`, or `failed`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+            Location:
+              schema:
+                type: string
+                format: uri
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/swarm/checkins:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: listSwarmCheckins
+      summary: List the Swarm check-ins of the acting user.
+      description: >
+        Realizes `PULSE-FR-122` to `PULSE-FR-124`. The page is sorted by
+        `occurred_at`, newest first, then by `id`. `PULSE-DD-062`. The permission is
+        `checkins.use`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/Limit"
+        - $ref: "../../api/components.yaml#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of Swarm check-ins.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmCheckinPage"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
 components:
   parameters:
     Id:
@@ -1159,7 +1327,7 @@ components:
 
     Sources:
       type: object
-      required: [map, place, weather]
+      required: [map, place, weather, swarm]
       properties:
         map:
           $ref: "#/components/schemas/MapSource"
@@ -1167,6 +1335,9 @@ components:
           $ref: "#/components/schemas/Source"
         weather:
           $ref: "#/components/schemas/Source"
+        swarm:
+          $ref: "#/components/schemas/Source"
+          description: The attribution of Swarm. `PULSE-FR-127`.
 
     Location:
       type: object
@@ -1182,8 +1353,8 @@ components:
           format: date-time
         source:
           type: string
-          description: The layer of the value. `PULSE-FR-074`.
-          examples: [telegram]
+          description: The layer of the value. `PULSE-FR-074`, `PULSE-FR-125`.
+          examples: [telegram, swarm]
         latitude:
           type: number
           format: double
@@ -1201,6 +1372,9 @@ components:
         checkin_name:
           type: string
           description: The name of the check-in when the round fired. Absent with `round_id`.
+        swarm_checkin:
+          $ref: "#/components/schemas/SwarmCheckin"
+          description: Present when `source` is `swarm`. `PULSE-FR-125`.
 
     LocationList:
       type: object
@@ -1226,9 +1400,9 @@ components:
           type: string
           description: >
             The kind of the event, and the name of the member that holds the members
-            of that kind. Today `round`. A later importer adds a type, so a client
-            draws an event of a type it does not know with `title` alone.
-          examples: [round]
+            of that kind: `round` or `swarm_checkin`. A later importer adds a type, so
+            a client draws an event of a type it does not know with `title` alone.
+          examples: [round, swarm_checkin]
         source:
           type: string
           description: The source of the record, which the calendar hides. `PULSE-FR-102`.
@@ -1265,14 +1439,105 @@ components:
                   minimum: 1
                   description: The count of the values of the round. `PULSE-FR-093`.
 
+    SwarmCheckinEvent:
+      description: An event of a Swarm check-in. `PULSE-FR-126`.
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          required: [type, swarm_checkin]
+          properties:
+            type:
+              const: swarm_checkin
+            swarm_checkin:
+              $ref: "#/components/schemas/SwarmCheckin"
+
     CalendarEvent:
       description: One event of the calendar, of one type. `PULSE-DD-054`.
       oneOf:
         - $ref: "#/components/schemas/RoundEvent"
+        - $ref: "#/components/schemas/SwarmCheckinEvent"
       discriminator:
         propertyName: type
         mapping:
           round: "#/components/schemas/RoundEvent"
+          swarm_checkin: "#/components/schemas/SwarmCheckinEvent"
+
+    SwarmConnection:
+      type: object
+      description: The Swarm connection of the acting user. `PULSE-FR-109`.
+      required: [available, state]
+      properties:
+        available:
+          type: boolean
+          description: False when the installation holds no credentials. `PULSE-FR-111`.
+        state:
+          type: string
+          enum: [not_connected, connected, needs_reconnect]
+        synced_at:
+          type: string
+          format: date-time
+          description: The end of the latest sync that succeeded.
+        failed_at:
+          type: string
+          format: date-time
+          description: Present while the latest sync failed. `PULSE-DD-060`.
+        failure:
+          type: string
+          maxLength: 200
+          description: The reason of the latest failed sync. Present with `failed_at`.
+
+    SwarmAuthorization:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: The address of Swarm that asks the person to allow Maroid.
+
+    SwarmCheckin:
+      type: object
+      description: >
+        One Swarm check-in with its venue, its place, and its day weather.
+        `PULSE-FR-116` to `PULSE-FR-119`, `PULSE-DD-062`.
+      required: [id, occurred_at, offset_minutes, venue, place, weather]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        offset_minutes:
+          type: integer
+          minimum: -720
+          maximum: 840
+          description: The offset of the local time at the venue from UTC. `PULSE-FR-124`.
+        shout:
+          type: string
+          description: Absent when the person wrote none.
+        venue:
+          type: object
+          required: [name, latitude, longitude]
+          properties:
+            name:
+              type: string
+              examples: [Palmebi]
+            category:
+              type: string
+              description: The primary category. Absent when Swarm names none.
+              examples: [Restaurant]
+            latitude:
+              type: number
+              format: double
+            longitude:
+              type: number
+              format: double
+        place:
+          $ref: "#/components/schemas/Place"
+          description: From the venue, `known` or `no_place`. `PULSE-FR-118`.
+        weather:
+          $ref: "#/components/schemas/DayWeather"
 
     EventList:
       type: object
@@ -1325,6 +1590,16 @@ components:
           maxItems: 366
           items:
             $ref: "#/components/schemas/Day"
+
+    SwarmCheckinPage:
+      allOf:
+        - $ref: "../../api/components.yaml#/components/schemas/Page"
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/SwarmCheckin"
 
     QuestionPage:
       allOf:
