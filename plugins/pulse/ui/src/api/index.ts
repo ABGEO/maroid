@@ -4,6 +4,7 @@ import type {
 	Checkin,
 	CheckinPayload,
 	Day,
+	Location,
 	Question,
 	QuestionPayload,
 	Round,
@@ -78,6 +79,13 @@ function createRoundsApi(api: ApiClient) {
 	};
 }
 
+function createLocationsApi(api: ApiClient) {
+	return {
+		list: (range: DayRange) =>
+			api.get<{ items: Location[] }>('/locations', { params: { ...range } })
+	};
+}
+
 function createSourcesApi(api: ApiClient) {
 	return {
 		get: () => api.get<Sources>('/sources')
@@ -90,7 +98,8 @@ export function createPulseApi(host: PluginHost) {
 		questions: createQuestionsApi(host.api),
 		checkins: createCheckinsApi(host.api),
 		rounds: createRoundsApi(host.api),
-		sources: createSourcesApi(host.api)
+		sources: createSourcesApi(host.api),
+		locations: createLocationsApi(host.api)
 	};
 }
 

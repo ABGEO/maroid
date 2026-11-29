@@ -1,0 +1,298 @@
+<script lang="ts">
+	import { ApiError, formatMoment, today, type PluginHost } from '@maroid/plugin-sdk';
+	import { untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
+
+	import '../../app.css';
+	import { createPulseApi, type DayRange, type Location, type Sources } from '../../api';
+	import { addDays, dayCount } from '../../lib/days';
+	import { createMap, type LocationMap } from '../../lib/map';
+	import OffPanel from '../../lib/OffPanel.svelte';
+	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
+	import SourcesNote from '../../lib/Sources.svelte';
+	import { coordinates, placeText, sourceLabel, weatherText } from '../../lib/text';
+	import ZoneHeader from '../../lib/ZoneHeader.svelte';
+
+	const RANGES = [7, 30, 365];
+	const DAYS_MAX = 366;
+	const LOCATIONS_MAX = 10_000;
+
+	let { host }: { host: PluginHost } = $props();
+
+	const api = $derived(createPulseApi(host));
+	const zone = $derived(scheduleZone(host));
+	const pulse = createPulseState(() => host);
+
+	function lastDays(count: number): DayRange {
+		const last = today(zone);
+
+		return { from: addDays(last, 1 - count), to: last };
+	}
+
+	const opening = lastDays(30);
+	let range = $state<DayRange>(opening);
+	let from = $state(opening.from);
+	let to = $state(opening.to);
+	let rangeError = $state<string | null>(null);
+
+	let element = $state<HTMLElement>();
+	let sources = $state<Sources | null>(null);
+	let sourcesStatus = $state<'loading' | 'ready' | 'error'>('loading');
+	let locationMap: LocationMap | null = null;
+
+	let locations = $state.raw<Location[]>([]);
+	let status = $state<'loading' | 'ready' | 'error'>('loading');
+	let failure = $state<string | null>(null);
+	let picked = $state.raw<Location[]>([]);
+	let latest = 0;
+
+	const hidden = new SvelteSet<string>();
+	const seen = new SvelteSet<string>();
+	const layers = $derived([...seen].sort());
+	const counts = $derived(
+		locations.reduce(
+			(total, location) => total.set(location.source, (total.get(location.source) ?? 0) + 1),
+			new Map<string, number>()
+		)
+	);
+
+	const MOMENT_STYLE: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
+
+	function moment(value: string): string {
+		return formatMoment(value, zone, MOMENT_STYLE);
+	}
+
+	function nameOf(location: Location): string {
+		return location.checkin_name ?? sourceLabel(location.source);
+	}
+
+	function pick(next: Location[]): void {
+		picked = [...next].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
+	}
+
+	async function loadSources(): Promise<void> {
+		sourcesStatus = 'loading';
+
+		try {
+			sources = await api.sources.get();
+			sourcesStatus = sources ? 'ready' : 'error';
+		} catch {
+			sourcesStatus = 'error';
+		}
+	}
+
+	async function load(next: DayRange): Promise<void> {
+		const request = ++latest;
+		status = 'loading';
+		failure = null;
+
+		try {
+			const items = (await api.locations.list(next))?.items ?? [];
+			if (request !== latest) {
+				return;
+			}
+
+			range = next;
+			locations = items;
+			picked = [];
+			for (const item of items) {
+				seen.add(item.source);
+			}
+			status = 'ready';
+			locationMap?.fill(items, hidden);
+		} catch (error) {
+			if (request !== latest) {
+				return;
+			}
+
+			status = 'error';
+			failure =
+				error instanceof ApiError && error.status === 422
+					? `These days hold more than ${LOCATIONS_MAX.toLocaleString()} locations. Choose a shorter range.`
+					: 'The locations did not load.';
+		}
+	}
+
+	function apply(): void {
+		if (from === '' || to === '') {
+			rangeError = 'Choose the first and the last day.';
+		} else if (from > to) {
+			rangeError = 'The first day must not come after the last day.';
+		} else if (dayCount(from, to) > DAYS_MAX) {
+			rangeError = `A range holds at most ${DAYS_MAX} days.`;
+		} else {
+			rangeError = null;
+			void load({ from, to });
+		}
+	}
+
+	function isSpan(count: number): boolean {
+		const span = lastDays(count);
+
+		return range.from === span.from && range.to === span.to;
+	}
+
+	function setSpan(count: number): void {
+		({ from, to } = lastDays(count));
+		apply();
+	}
+
+	function toggle(source: string): void {
+		if (hidden.has(source)) {
+			hidden.delete(source);
+		} else {
+			hidden.add(source);
+		}
+
+		picked = picked.filter((location) => !hidden.has(location.source));
+		locationMap?.hide(hidden);
+	}
+
+	$effect(() => {
+		if (!element || !sources) {
+			return;
+		}
+
+		// One formatter for every marker: a range of 5,000 values builds 5,000 titles.
+		const titles = new Intl.DateTimeFormat(undefined, { ...MOMENT_STYLE, timeZone: zone });
+		const created = createMap(element, sources.map, {
+			label: (location) => `${nameOf(location)}, ${titles.format(new Date(location.occurred_at))}`,
+			onpick: pick
+		});
+		locationMap = created;
+		untrack(() => created.fill(locations, hidden));
+
+		return () => {
+			created.remove();
+			locationMap = null;
+		};
+	});
+
+	$effect(() => {
+		untrack(() => {
+			void loadSources();
+			void load(range);
+			void pulse.load();
+		});
+	});
+</script>
+
+<div class="max-w-5xl">
+	<ZoneHeader {host} title="Map" lead="Where you answered, over the days you choose." />
+
+	{#if pulse.enabled === false}
+		<OffPanel {host} />
+	{/if}
+
+	<div class="mb-4 flex flex-wrap items-end gap-2">
+		<div class="join">
+			{#each RANGES as count (count)}
+				<button
+					type="button"
+					class={['btn btn-sm join-item', isSpan(count) && 'btn-active']}
+					aria-pressed={isSpan(count)}
+					onclick={() => setSpan(count)}
+				>
+					{count} days
+				</button>
+			{/each}
+		</div>
+		<label class="input input-sm w-auto">
+			<span class="label">From</span>
+			<input type="date" bind:value={from} max={to} onchange={apply} />
+		</label>
+		<label class="input input-sm w-auto">
+			<span class="label">To</span>
+			<input type="date" bind:value={to} min={from} onchange={apply} />
+		</label>
+		{#if status === 'loading'}
+			<span class="loading loading-spinner loading-sm" aria-label="Loading the locations"></span>
+		{/if}
+	</div>
+
+	{#if rangeError}
+		<div role="alert" class="alert alert-warning alert-soft mb-4">
+			<span>{rangeError}</span>
+		</div>
+	{/if}
+
+	{#if failure}
+		<div role="alert" class="alert alert-error alert-soft mb-4">
+			<span>{failure}</span>
+			<button type="button" class="btn btn-sm" onclick={() => load({ from, to })}>Retry</button>
+		</div>
+	{/if}
+
+	{#if layers.length > 0}
+		<fieldset class="mb-4 flex flex-wrap gap-4">
+			<legend class="sr-only">Layers</legend>
+			{#each layers as source (source)}
+				<label class="label cursor-pointer gap-2">
+					<input
+						type="checkbox"
+						class="checkbox checkbox-sm checkbox-primary"
+						checked={!hidden.has(source)}
+						onchange={() => toggle(source)}
+					/>
+					{sourceLabel(source)}
+					<span class="badge badge-ghost badge-sm tabular-nums">{counts.get(source) ?? 0}</span>
+				</label>
+			{/each}
+		</fieldset>
+	{/if}
+
+	{#if status === 'ready' && locations.length === 0}
+		<p class="meta mb-2" role="status">No location falls in these days.</p>
+	{/if}
+
+	{#if sourcesStatus === 'error'}
+		<div role="alert" class="alert alert-error alert-soft">
+			<span>Failed to load the map.</span>
+			<button type="button" class="btn btn-sm" onclick={() => loadSources()}>Retry</button>
+		</div>
+	{:else if sourcesStatus === 'loading'}
+		<span class="skeleton block h-[28rem] w-full" aria-hidden="true"></span>
+	{:else}
+		<div
+			bind:this={element}
+			class="panel isolate h-[28rem] w-full overflow-hidden"
+			role="region"
+			aria-label="The map of your locations"
+		></div>
+	{/if}
+
+	{#if picked.length > 0}
+		<section class="panel mt-4" aria-live="polite">
+			<div class="flex items-center gap-2 px-4 pt-3">
+				<h2 class="grow font-medium">
+					{picked.length === 1 ? 'One location' : `${picked.length} locations here`}
+				</h2>
+				<button type="button" class="btn btn-ghost btn-sm" onclick={() => (picked = [])}>
+					Close
+				</button>
+			</div>
+			<ul class="list">
+				{#each picked as location (location.id)}
+					<li class="list-row items-center">
+						<div class="list-col-grow">
+							<div class="font-medium">{nameOf(location)}, {moment(location.occurred_at)}</div>
+							<div>{placeText(location)}</div>
+							<div class="meta tabular-nums">
+								{weatherText(location)} · {coordinates(location)}
+							</div>
+						</div>
+						{#if location.round_id}
+							<a class="link" href={host.href(`/history/rounds/${location.round_id}`)}>
+								Open the check-in
+							</a>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if sourcesStatus === 'ready'}
+		<SourcesNote {api} />
+	{/if}
+</div>

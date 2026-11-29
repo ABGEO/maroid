@@ -83,10 +83,31 @@ export interface Source {
 	url: string;
 }
 
-/** The sources of the place and the weather data, whose licences demand the credit. */
+/** The tile source of the map: its attribution, the address of a tile, and its closest zoom. */
+export interface MapSource extends Source {
+	tile_url: string;
+	max_zoom: number;
+}
+
+/** The tile source, and the sources of the place and the weather data, whose licences demand the credit. */
 export interface Sources {
+	map: MapSource;
 	place: Source;
 	weather: Source;
+}
+
+/** A location value of a range, with the round that recorded it. */
+export interface Location {
+	id: string;
+	occurred_at: string;
+	source: string;
+	latitude: number;
+	longitude: number;
+	place?: Place;
+	weather?: DayWeather;
+	/** Present on a value of a round. */
+	round_id?: string;
+	checkin_name?: string;
 }
 
 export interface Question {

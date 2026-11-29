@@ -9,7 +9,9 @@
 	},
 	"dependencies": {
 		"@maroid/plugin-sdk": "workspace:*",
-		"@maroid/ui": "workspace:*"
+		"@maroid/ui": "workspace:*",
+		"leaflet": "1.9.4",
+		"leaflet.markercluster": "1.5.3"
 	},
 	"peerDependencies": {
 		"svelte": "^5.55.7"
@@ -18,6 +20,8 @@
 		"@module-federation/vite": "^1.15.4",
 		"@sveltejs/vite-plugin-svelte": "^7.0.0",
 		"@tailwindcss/vite": "^4.1.18",
+		"@types/leaflet": "1.9.22",
+		"@types/leaflet.markercluster": "1.5.6",
 		"daisyui": "^5.5.19",
 		"svelte": "^5.55.7",
 		"tailwindcss": "^4.1.18",
