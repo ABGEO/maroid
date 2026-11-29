@@ -51,11 +51,13 @@ export function choicesOf(question: Question): ChoiceConfig['choices'] {
 // The pages show a point with five decimals, about one metre.
 const COORDINATE_DECIMALS = 5;
 
-export function coordinates(value: Value): string {
+type Point = Pick<Value, 'latitude' | 'longitude'>;
+
+export function coordinates(value: Point): string {
 	return `${value.latitude?.toFixed(COORDINATE_DECIMALS)}, ${value.longitude?.toFixed(COORDINATE_DECIMALS)}`;
 }
 
-export function mapLink(value: Value): string {
+export function mapLink(value: Point): string {
 	const lat = value.latitude?.toFixed(COORDINATE_DECIMALS);
 	const lon = value.longitude?.toFixed(COORDINATE_DECIMALS);
 
@@ -77,7 +79,7 @@ const CONDITION_LABELS: Record<Condition, string> = {
  * The place of a location value as one line: the city, the region, and the country.
  * An empty part, and a region with the name of the city, are left out.
  */
-export function placeText(value: Value): string {
+export function placeText(value: Pick<Value, 'place'>): string {
 	const place = value.place;
 
 	switch (place?.state) {
@@ -96,7 +98,7 @@ export function placeText(value: Value): string {
 }
 
 /** The day weather of a location value as one line: `Rain, 12° / 4°, 3.2 mm`. */
-export function weatherText(value: Value): string {
+export function weatherText(value: Pick<Value, 'weather'>): string {
 	const weather = value.weather;
 
 	switch (weather?.state) {
@@ -133,4 +135,11 @@ export function valueText(question: Question, value: Value): string {
 		case 'location':
 			return coordinates(value);
 	}
+}
+
+const SOURCE_LABELS: Record<string, string> = { telegram: 'Check-ins' };
+
+/** The name of a source of values as a person reads it. */
+export function sourceLabel(source: string): string {
+	return SOURCE_LABELS[source] ?? source;
 }

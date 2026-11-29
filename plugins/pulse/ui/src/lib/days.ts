@@ -12,3 +12,8 @@ export function formatDay(day: string): string {
 		timeZone: 'UTC'
 	});
 }
+
+/** The count of days in a range, both days included. */
+export function dayCount(from: string, to: string): number {
+	return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+}

@@ -147,6 +147,7 @@ func (p *PulsePlugin) UIManifest() (*pluginapi.UIManifest, error) {
 		Routes: []pluginapi.UIRoute{
 			{Path: "/data", Label: "Data"},
 			{Path: "/history", Label: "History"},
+			{Path: "/map", Label: "Map"},
 			{Path: "/checkins", Label: "Check-ins"},
 			{Path: "/questions", Label: "Questions"},
 			{Path: "/preferences", Label: "Preferences"},
