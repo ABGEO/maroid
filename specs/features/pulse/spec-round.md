@@ -299,7 +299,7 @@ notice of `PULSE-FR-088` already answers the press. The owner chose this on
 | 3   | Change, Keep, and a new answer in place, the notice of an open change                 | `PULSE-FR-084` to `PULSE-FR-088`               | [x]  |
 | 4   | A number, a text, and a location asked again, the reply during a change, the keyboard | `PULSE-FR-085` to `PULSE-FR-087`               | [x]  |
 | 5   | The expiry of a changing prompt                                                       | `PULSE-FR-087`                                 | [x]  |
-| 6   | The `.so` with `GOWORK=off`, then `PULSE-SC-093` on Telegram                          | `PULSE-FR-082` to `PULSE-FR-089`               | [ ]  |
+| 6   | The `.so` with `GOWORK=off`, then `PULSE-SC-093` on Telegram                          | `PULSE-FR-082` to `PULSE-FR-089`               | [x]  |
 
 The repository gains `Prompt.Reopen(ctx, id string) (*model.Prompt, error)`,
 `Prompt.Settle(ctx, id string, to model.PromptState) (*model.Prompt, error)`,
