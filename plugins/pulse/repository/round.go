@@ -41,7 +41,17 @@ type Round struct {
 	tx *sqlx.Tx
 }
 
-var _ RoundRepository = (*Round)(nil)
+// RoundEventRepository defines the data access contract for the Rounds that the
+// calendar draws.
+type RoundEventRepository interface {
+	ListEvents(ctx context.Context, from, to time.Time) ([]model.RoundEvent, error)
+	HasEvent(ctx context.Context) (bool, error)
+}
+
+var (
+	_ RoundRepository      = (*Round)(nil)
+	_ RoundEventRepository = (*Round)(nil)
+)
 
 // NewRound creates a Round repository over the transaction.
 func NewRound(tx *sqlx.Tx) *Round {
@@ -115,6 +125,42 @@ func (r *Round) ListBetween(ctx context.Context, from, to time.Time) ([]model.Ro
 	}
 
 	return entities, nil
+}
+
+const valuedRounds = `
+	FROM rounds r
+	JOIN prompts p ON p.round_id = r.id
+	JOIN question_values v ON v.prompt_id = p.id`
+
+// ListEvents answers the rounds that hold a value, whose occurrence lies at from or
+// later and before to, oldest first, then by the name of the check-in.
+func (r *Round) ListEvents(ctx context.Context, from, to time.Time) ([]model.RoundEvent, error) {
+	entities := []model.RoundEvent{}
+
+	err := selectNamed(ctx, r.tx, &entities, `
+		SELECT r.id, r.checkin_name, r.occurrence_at, count(v.id) AS value_count`+valuedRounds+`
+		WHERE r.occurrence_at >= :from AND r.occurrence_at < :to
+		GROUP BY r.id
+		ORDER BY r.occurrence_at, r.checkin_name, r.id;`,
+		map[string]any{paramFrom: from, "to": to},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("listing the Rounds with a value: %w", err)
+	}
+
+	return entities, nil
+}
+
+// HasEvent reports whether any round holds a value.
+func (r *Round) HasEvent(ctx context.Context) (bool, error) {
+	var found bool
+
+	err := r.tx.GetContext(ctx, &found, `SELECT EXISTS (SELECT 1`+valuedRounds+`);`)
+	if err != nil {
+		return false, fmt.Errorf("finding a Round with a value: %w", err)
+	}
+
+	return found, nil
 }
 
 // Move changes the state of the round from one state to another, and answers the

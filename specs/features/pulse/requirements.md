@@ -12,16 +12,17 @@ constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
 
 # Requirements: The check-ins of a person
 
-The statements divide into six files:
+The statements divide into seven files:
 
-| File                                                 | Holds                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------- |
-| `requirements.md`                                    | The problem, the turn-on, the pause, and the schedule     |
-| [`requirements-round.md`](requirements-round.md)     | The round on Telegram: the start prompt and the questions |
-| [`requirements-catalog.md`](requirements-catalog.md) | The questions, the check-ins, the defaults, and the data  |
-| [`requirements-widget.md`](requirements-widget.md)   | The widget of today on the home page                      |
-| [`requirements-place.md`](requirements-place.md)     | The place and the day weather of a location value         |
-| [`requirements-map.md`](requirements-map.md)         | The map of the location values                            |
+| File                                                   | Holds                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------- |
+| `requirements.md`                                      | The problem, the turn-on, the pause, and the schedule     |
+| [`requirements-round.md`](requirements-round.md)       | The round on Telegram: the start prompt and the questions |
+| [`requirements-catalog.md`](requirements-catalog.md)   | The questions, the check-ins, the defaults, and the data  |
+| [`requirements-widget.md`](requirements-widget.md)     | The widget of today on the home page                      |
+| [`requirements-place.md`](requirements-place.md)       | The place and the day weather of a location value         |
+| [`requirements-map.md`](requirements-map.md)           | The map of the location values                            |
+| [`requirements-calendar.md`](requirements-calendar.md) | The calendar of the events                                |
 
 ## 1. Problem
 

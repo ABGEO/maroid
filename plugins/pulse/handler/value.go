@@ -108,7 +108,7 @@ func (h *ValueHandler) Days(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	days, ok := readSpan(w, r)
+	days, ok := readSpan(w, r, daysMax)
 	if !ok {
 		return
 	}
@@ -321,8 +321,8 @@ func readRange(w http.ResponseWriter, r *http.Request, from string, to string) (
 	return dayRange{from: first, to: last}, true
 }
 
-// readSpan reads the range of the query, and refuses one over 366 days.
-func readSpan(w http.ResponseWriter, r *http.Request) (dayRange, bool) {
+// readSpan reads the range of the query, and refuses one over most days.
+func readSpan(w http.ResponseWriter, r *http.Request, most int) (dayRange, bool) {
 	query := r.URL.Query()
 
 	days, ok := readRange(w, r, query.Get(paramFrom), query.Get(paramTo))
@@ -330,8 +330,8 @@ func readSpan(w http.ResponseWriter, r *http.Request) (dayRange, bool) {
 		return dayRange{}, false
 	}
 
-	if days.count() > daysMax {
-		writeField(w, r, paramTo, "must lie at most 366 days after from")
+	if days.count() > most {
+		writeField(w, r, paramTo, fmt.Sprintf("must lie at most %d days after from", most))
 
 		return dayRange{}, false
 	}

@@ -148,6 +148,7 @@ func (p *PulsePlugin) UIManifest() (*pluginapi.UIManifest, error) {
 			{Path: "/data", Label: "Data"},
 			{Path: "/history", Label: "History"},
 			{Path: "/map", Label: "Map"},
+			{Path: "/calendar", Label: "Calendar"},
 			{Path: "/checkins", Label: "Check-ins"},
 			{Path: "/questions", Label: "Questions"},
 			{Path: "/preferences", Label: "Preferences"},
@@ -166,6 +167,7 @@ func (p *PulsePlugin) Routes() ([]pluginapi.Route, error) {
 		handler.NewCheckinHandler(p.logger, p.db, p.now).Routes(),
 		handler.NewSourceHandler(p.config).Routes(),
 		handler.NewLocationHandler(p.logger, p.db).Routes(),
+		handler.NewEventHandler(p.logger, p.db).Routes(),
 	), nil
 }
 
@@ -175,13 +177,20 @@ func (p *PulsePlugin) CronJobs() ([]pluginapi.CronJob, error) {
 	return []pluginapi.CronJob{job.NewTick(p.db, p.rounds, p.now), p.lookup}, nil
 }
 
-// Permissions returns the one permission that every route and command names.
+// Permissions returns the permissions that the routes and the commands name.
 func (p *PulsePlugin) Permissions() ([]pluginapi.Permission, error) {
-	return []pluginapi.Permission{{
-		Name:        permission.CheckinsUse,
-		Description: "Keep your own check-ins, questions, and values",
-		Lowest:      pluginapi.RoleViewer,
-	}}, nil
+	return []pluginapi.Permission{
+		{
+			Name:        permission.CheckinsUse,
+			Description: "Keep your own check-ins, questions, and values",
+			Lowest:      pluginapi.RoleViewer,
+		},
+		{
+			Name:        permission.EventsRead,
+			Description: "Read your own events on the calendar",
+			Lowest:      pluginapi.RoleViewer,
+		},
+	}, nil
 }
 
 // TelegramCommands returns /pause and /resume.

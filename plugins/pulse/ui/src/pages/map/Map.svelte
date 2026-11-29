@@ -177,7 +177,7 @@
 	});
 </script>
 
-<div class="max-w-5xl">
+<div>
 	<ZoneHeader {host} title="Map" lead="Where you answered, over the days you choose." />
 
 	{#if pulse.enabled === false}
@@ -251,11 +251,12 @@
 			<button type="button" class="btn btn-sm" onclick={() => loadSources()}>Retry</button>
 		</div>
 	{:else if sourcesStatus === 'loading'}
-		<span class="skeleton block h-[28rem] w-full" aria-hidden="true"></span>
+		<span class="skeleton block h-[calc(100svh-26rem)] min-h-[28rem] w-full" aria-hidden="true"
+		></span>
 	{:else}
 		<div
 			bind:this={element}
-			class="panel isolate h-[28rem] w-full overflow-hidden"
+			class="panel isolate h-[calc(100svh-26rem)] min-h-[28rem] w-full overflow-hidden"
 			role="region"
 			aria-label="The map of your locations"
 		></div>

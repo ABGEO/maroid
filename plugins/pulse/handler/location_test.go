@@ -101,7 +101,7 @@ func TestARangeOfLocationsIsBounded(t *testing.T) {
 
 	tooLong := app.locations(t, "2024-01-01", "2025-01-01")
 	assert.Equal(t, http.StatusUnprocessableEntity, tooLong.Code)
-	assert.Equal(t, []string{"#/to"}, pointers(t, tooLong))
+	assert.Equal(t, []string{pointerTo}, pointers(t, tooLong))
 }
 
 // PULSE-SC-074: A range of 10,000 locations answers each of them, and one more
@@ -119,5 +119,5 @@ func TestARangeHoldsAtMostTenThousandLocations(t *testing.T) {
 
 	tooMany := app.locations(t, "2026-11-01", "2026-11-30")
 	assert.Equal(t, http.StatusUnprocessableEntity, tooMany.Code)
-	assert.Equal(t, []string{"#/to"}, pointers(t, tooMany))
+	assert.Equal(t, []string{pointerTo}, pointers(t, tooMany))
 }

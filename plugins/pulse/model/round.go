@@ -25,6 +25,14 @@ func (s RoundState) Known() bool {
 	}
 }
 
+// RoundEvent is a round that holds at least one value, as the calendar draws it.
+type RoundEvent struct {
+	ID           string    `db:"id"`
+	CheckinName  string    `db:"checkin_name"`
+	OccurrenceAt time.Time `db:"occurrence_at"`
+	ValueCount   int       `db:"value_count"`
+}
+
 // Round is one firing of a check-in. It keeps the name of the check-in, because the
 // check-in may change or go while the round stands.
 type Round struct {

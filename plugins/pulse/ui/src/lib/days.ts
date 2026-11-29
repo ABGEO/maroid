@@ -17,3 +17,22 @@ export function formatDay(day: string): string {
 export function dayCount(from: string, to: string): number {
 	return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
 }
+
+/** The day count months after a day, kept inside the month it lands in. */
+export function addMonths(day: string, count: number): string {
+	const date = new Date(`${day}T00:00:00Z`);
+	const target = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + count, 1));
+	const last = new Date(
+		Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)
+	).getUTCDate();
+	target.setUTCDate(Math.min(date.getUTCDate(), last));
+
+	return target.toISOString().slice(0, 10);
+}
+
+/** The Monday of the ISO week that holds the day. */
+export function mondayOf(day: string): string {
+	const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+
+	return addDays(day, -((weekday + 6) % 7));
+}

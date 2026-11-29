@@ -187,3 +187,27 @@ export interface RoundFilter {
 	checkin_id?: string;
 	state?: RoundState;
 }
+
+/** The members of every event of the calendar, whatever its type. */
+export interface EventBase {
+	id: string;
+	/** Names the member that holds the members of the type. A later importer adds a type. */
+	type: string;
+	source: string;
+	starts_at: string;
+	title: string;
+}
+
+/** An event of a round that holds at least one value. */
+export interface RoundEvent extends EventBase {
+	type: 'round';
+	round: { id: string; value_count: number };
+}
+
+export type CalendarEvent = RoundEvent | EventBase;
+
+export interface EventList {
+	items: CalendarEvent[];
+	/** Each source with at least one event of the person, at any time. */
+	sources: string[];
+}

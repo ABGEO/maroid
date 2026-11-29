@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
@@ -29,6 +30,8 @@ const (
 
 	targetQuestions = "/questions"
 	targetCheckins  = "/checkins"
+
+	pointerTo = "#/to"
 )
 
 // api is pulse behind its routes, as the hub mounts them.
@@ -44,6 +47,11 @@ func newAPI(t *testing.T) *api {
 
 // router mounts the routes with the user as the acting user, in the zone of the user.
 func (app *api) router(user string) http.Handler {
+	return app.routerIn(user, pluginapi.ActingTimeZone(pulsetest.ActingAs(user)))
+}
+
+// routerIn mounts the routes with the user as the acting user, in the zone.
+func (app *api) routerIn(user string, location *time.Location) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
 
 	routes := slices.Concat(
@@ -54,6 +62,7 @@ func (app *api) router(user string) http.Handler {
 		handler.NewRoundHandler(logger, app.DB).Routes(),
 		handler.NewSourceHandler(defaultConfig()).Routes(),
 		handler.NewLocationHandler(logger, app.DB).Routes(),
+		handler.NewEventHandler(logger, app.DB).Routes(),
 	)
 
 	router := chi.NewRouter()
@@ -61,13 +70,12 @@ func (app *api) router(user string) http.Handler {
 	router.Use(precondition.IfMatch)
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			acting := pulsetest.ActingAs(user)
 			ctx := pluginapi.ContextWithActingTimeZone(
 				pluginapi.ContextWithActingUser(
 					r.Context(),
 					user,
 				),
-				pluginapi.ActingTimeZone(acting),
+				location,
 			)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

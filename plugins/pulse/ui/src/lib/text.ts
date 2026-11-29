@@ -1,9 +1,11 @@
 import type {
+	CalendarEvent,
 	ChoiceConfig,
 	Condition,
 	NumberConfig,
 	Question,
 	QuestionType,
+	RoundEvent,
 	ScaleConfig,
 	Value
 } from '../api';
@@ -135,6 +137,22 @@ export function valueText(question: Question, value: Value): string {
 		case 'location':
 			return coordinates(value);
 	}
+}
+
+/** Whether the event is of a round, so it holds the member round. */
+export function isRoundEvent(event: CalendarEvent): event is RoundEvent {
+	return event.type === 'round' && 'round' in event;
+}
+
+/** The text of an event on the grid: a round reads "Evening, 5 values". */
+export function eventTitle(event: CalendarEvent): string {
+	if (!isRoundEvent(event)) {
+		return event.title;
+	}
+
+	const count = event.round.value_count;
+
+	return `${event.title}, ${count} ${count === 1 ? 'value' : 'values'}`;
 }
 
 const SOURCE_LABELS: Record<string, string> = { telegram: 'Check-ins' };
