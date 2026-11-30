@@ -4,7 +4,7 @@ title: Glossary
 type: glossary
 status: active
 created: 2026-09-11
-updated: 2026-11-28
+updated: 2026-11-30
 related: [LNG, ERR, RES, SPC]
 ---
 
@@ -117,6 +117,7 @@ A term identifier has the form `GLO-<term>`. The identifier is permanent.
 | `GLO-page-route`                 | page route                 | A path that a remote declares, and the page that the deck opens for it.                                                                                                                                                                                |
 | `GLO-parameter-segment`          | parameter segment          | A segment of a page route that takes any one value, and gives the page that value by a name.                                                                                                                                                           |
 | `GLO-navigation-entry`           | navigation entry           | A page route that the deck lists under the plugin in the navigation of the workspace.                                                                                                                                                                  |
+| `GLO-navigation-group`           | navigation group           | A label that the deck lists under the plugin in the navigation, and that folds one or more navigation entries. It has no address.                                                                                                                      |
 | `GLO-trail`                      | trail                      | The line of links above a page that names each level from the hub to the page.                                                                                                                                                                         |
 | `GLO-page-title`                 | page title                 | The name that a page gives itself for the last link of the trail.                                                                                                                                                                                      |
 | `GLO-home-page`                  | home page                  | The page of a workspace that the deck opens first for that workspace.                                                                                                                                                                                  |
