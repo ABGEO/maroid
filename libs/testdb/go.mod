@@ -3,7 +3,7 @@ module github.com/abgeo/maroid/libs/testdb
 go 1.27.4
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261129193212-a2be820f8e74
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261130065458-594f9e5d2dc0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/jmoiron/sqlx v1.4.0
