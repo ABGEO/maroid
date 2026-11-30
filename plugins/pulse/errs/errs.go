@@ -113,3 +113,16 @@ var (
 	// ErrReversedDays is returned for a backfill whose first day is after its last day.
 	ErrReversedDays = errors.New("swarm: the first day is after the last day")
 )
+
+var (
+	// ErrJetLoversSource is returned when JetLovers gives no answer that pulse reads.
+	ErrJetLoversSource = errors.New("jetlovers: the JetLovers source failed")
+	// ErrJetLoversRefused is returned when JetLovers refuses the email and the password,
+	// or the JetLovers token of the person.
+	ErrJetLoversRefused = errors.New("jetlovers: JetLovers refused the credentials")
+	// ErrJetLoversAccountDiffers is returned for a connect of a JetLovers account that is
+	// not the account of the first connection.
+	ErrJetLoversAccountDiffers = errors.New(
+		"jetlovers: the JetLovers account differs from the first",
+	)
+)

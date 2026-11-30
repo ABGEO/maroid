@@ -52,10 +52,21 @@ func (c SwarmConfig) Available() bool {
 	return c.ClientID != "" && c.ClientSecret != ""
 }
 
+// JetLoversConfig holds the source of the flights.
+//
+//nolint:lll // the tags of one field share one line.
+type JetLoversConfig struct {
+	APIURL         string        `default:"https://api.jetlovers.com" mapstructure:"api_url"         validate:"required,url"`
+	Attribution    string        `default:"Data from JetLovers"       mapstructure:"attribution"     validate:"required"`
+	AttributionURL string        `default:"https://www.jetlovers.com" mapstructure:"attribution_url" validate:"required,url"`
+	Timeout        time.Duration `default:"10s"                       mapstructure:"timeout"         validate:"gt=0,lte=30s"`
+}
+
 // Config represents the root plugin configuration.
 type Config struct {
-	Map     MapConfig     `mapstructure:"map"`
-	Place   PlaceConfig   `mapstructure:"place"`
-	Weather WeatherConfig `mapstructure:"weather"`
-	Swarm   SwarmConfig   `mapstructure:"swarm"`
+	Map       MapConfig       `mapstructure:"map"`
+	Place     PlaceConfig     `mapstructure:"place"`
+	Weather   WeatherConfig   `mapstructure:"weather"`
+	Swarm     SwarmConfig     `mapstructure:"swarm"`
+	JetLovers JetLoversConfig `mapstructure:"jetlovers"`
 }

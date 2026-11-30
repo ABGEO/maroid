@@ -46,6 +46,12 @@ func TestAnEmptyConfigurationHoldsTheDefaults(t *testing.T) {
 			AttributionURL: "https://foursquare.com",
 			Timeout:        10 * time.Second,
 		},
+		JetLovers: config.JetLoversConfig{
+			APIURL:         "https://api.jetlovers.com",
+			Attribution:    "Data from JetLovers",
+			AttributionURL: "https://www.jetlovers.com",
+			Timeout:        10 * time.Second,
+		},
 	}, cfg)
 }
 

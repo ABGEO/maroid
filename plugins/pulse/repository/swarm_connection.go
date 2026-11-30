@@ -99,7 +99,7 @@ func (r *SwarmConnection) SetState(
 		    failure = CAST(:failure AS text),
 		    failed_at = CASE WHEN CAST(:failure AS text) IS NULL THEN NULL
 		                     ELSE CAST(:now AS timestamptz) END;`,
-		map[string]any{"state": state, "failure": truncated(failure), paramNow: now})
+		map[string]any{paramState: state, paramFailure: truncated(failure), paramNow: now})
 	if err != nil {
 		return fmt.Errorf("setting the state of the SwarmConnection: %w", err)
 	}
@@ -123,7 +123,7 @@ func (r *SwarmConnection) Synced(ctx context.Context, now time.Time) error {
 func (r *SwarmConnection) Failed(ctx context.Context, now time.Time, reason string) error {
 	_, err := execNamed(ctx, r.tx, `
 		UPDATE swarm_connections SET failed_at = :now, failure = :failure;`,
-		map[string]any{paramNow: now, "failure": truncated(&reason)})
+		map[string]any{paramNow: now, paramFailure: truncated(&reason)})
 	if err != nil {
 		return fmt.Errorf("recording the failure of the SwarmConnection: %w", err)
 	}

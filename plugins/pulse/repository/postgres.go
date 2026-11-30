@@ -28,6 +28,8 @@ const (
 	paramQuestionID = "question_id"
 	paramIfMatch    = "if_match"
 	paramZone       = "zone"
+	paramState      = "state"
+	paramFailure    = "failure"
 
 	everyRow = "TRUE"
 )

@@ -136,7 +136,12 @@
 			<button type="button" class="btn btn-primary btn-sm" disabled={busy} onclick={connect}>
 				Reconnect Swarm
 			</button>
-			<button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={disconnect}>
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm text-error"
+				disabled={busy}
+				onclick={disconnect}
+			>
 				Disconnect
 			</button>
 		</div>
@@ -151,7 +156,12 @@
 		</p>
 		<div class="flex gap-2">
 			<a class="btn btn-sm" href={host.href('/swarm')}>Open the Swarm check-ins</a>
-			<button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={disconnect}>
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm text-error"
+				disabled={busy}
+				onclick={disconnect}
+			>
 				Disconnect
 			</button>
 		</div>

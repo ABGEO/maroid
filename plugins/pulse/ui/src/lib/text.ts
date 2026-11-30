@@ -2,6 +2,9 @@ import type {
 	CalendarEvent,
 	ChoiceConfig,
 	Condition,
+	Flight,
+	FlightEvent,
+	FlightReason,
 	NumberConfig,
 	Question,
 	QuestionType,
@@ -152,6 +155,11 @@ export function isSwarmEvent(event: CalendarEvent): event is SwarmEvent {
 	return event.type === 'swarm_checkin' && 'swarm_checkin' in event;
 }
 
+/** Whether the event is of a flight, so it holds the member flight and its date. */
+export function isFlightEvent(event: CalendarEvent): event is FlightEvent {
+	return event.type === 'flight' && 'flight' in event;
+}
+
 /** The text of an event on the grid: a round reads "Evening, 5 values". */
 export function eventTitle(event: CalendarEvent): string {
 	if (!isRoundEvent(event)) {
@@ -163,7 +171,11 @@ export function eventTitle(event: CalendarEvent): string {
 	return `${event.title}, ${count} ${count === 1 ? 'value' : 'values'}`;
 }
 
-const SOURCE_LABELS: Record<string, string> = { telegram: 'Check-ins', swarm: 'Swarm' };
+const SOURCE_LABELS: Record<string, string> = {
+	telegram: 'Check-ins',
+	swarm: 'Swarm',
+	jetlovers: 'Flights'
+};
 
 /** The name of a source of values as a person reads it. */
 export function sourceLabel(source: string): string {
@@ -237,4 +249,71 @@ const SWARM_OUTCOMES: Record<SwarmOutcome, { text: string; success: boolean }> =
 /** The message of the outcome of a connect, or undefined for an unknown code. */
 export function swarmOutcome(code: string | null): { text: string; success: boolean } | undefined {
 	return code && code in SWARM_OUTCOMES ? SWARM_OUTCOMES[code as SwarmOutcome] : undefined;
+}
+
+/** The airline code and the number of a flight: `LO722`, else `LOT722` with the ICAO code alone. */
+export function flightDesignator(flight: Flight): string | undefined {
+	const prefix = flight.airline?.iata ?? flight.airline?.icao;
+
+	return prefix && flight.flight_number ? `${prefix}${flight.flight_number}` : undefined;
+}
+
+/** The title of a flight on the calendar: `TBS → WAW LO722`. */
+export function flightTitle(flight: Flight): string {
+	const route = `${flight.departure.code} → ${flight.arrival.code}`;
+	const designator = flightDesignator(flight);
+
+	return designator ? `${route} ${designator}` : route;
+}
+
+const REASON_LABELS: Record<FlightReason, string> = {
+	leisure: 'Leisure',
+	business: 'Business',
+	crew: 'Crew',
+	pilot: 'Pilot'
+};
+
+// The date of a flight is a calendar day with no zone, so it formats in UTC.
+const flightDate = new Intl.DateTimeFormat('en-GB', {
+	day: 'numeric',
+	month: 'short',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
+
+const kilometres = new Intl.NumberFormat('en-GB');
+
+/**
+ * The two lines of a flight: "4 Mar 2026, TBS Tbilisi → WAW Warsaw", and
+ * "LOT LO722, Embraer 195, 2,092 km, Leisure". An empty part is left out.
+ */
+export function flightLabels(flight: Flight): { heading: string; details: string } {
+	const airport = (code: string, city?: string, name?: string) => `${code} ${city ?? name}`;
+	const date = flightDate.format(new Date(`${flight.date}T00:00:00Z`));
+	const airline = [flight.airline?.name, flightDesignator(flight)].filter(Boolean).join(' ');
+
+	return {
+		heading: `${date}, ${airport(flight.departure.code, flight.departure.city, flight.departure.name)} → ${airport(flight.arrival.code, flight.arrival.city, flight.arrival.name)}`,
+		details: [
+			airline,
+			flight.aircraft?.name,
+			`${kilometres.format(flight.distance_km)} km`,
+			flight.reason ? REASON_LABELS[flight.reason] : undefined
+		]
+			.filter(Boolean)
+			.join(', ')
+	};
+}
+
+const JETLOVERS_PROBLEMS: Record<string, string> = {
+	'/problems/dev.maroid.pulse/jetlovers-refused':
+		'JetLovers refused the email or the password. Check them and try again.',
+	'/problems/dev.maroid.pulse/jetlovers-failed': 'JetLovers did not answer. Try again later.',
+	'/problems/dev.maroid.pulse/jetlovers-account-differs':
+		'That is another JetLovers account. Connect the account that you connected first.'
+};
+
+/** The message of a refused connect of JetLovers, or undefined for another problem type. */
+export function jetloversProblem(type: string): string | undefined {
+	return JETLOVERS_PROBLEMS[type];
 }

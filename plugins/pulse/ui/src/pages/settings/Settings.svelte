@@ -11,6 +11,7 @@
 	import { createPulseApi, type Settings } from '../../api';
 	import { addDays } from '../../lib/days';
 	import { scheduleZone } from '../../lib/pulse.svelte';
+	import JetLoversConnection from '../../lib/JetLoversConnection.svelte';
 	import SwarmConnection from '../../lib/SwarmConnection.svelte';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
@@ -99,7 +100,7 @@
 	<ZoneHeader
 		{host}
 		title="Preferences"
-		lead="Turn the check-ins on or off, pause them, or connect Swarm."
+		lead="Turn the check-ins on or off, pause them, or connect Swarm and JetLovers."
 	/>
 
 	{#if failure}
@@ -176,5 +177,6 @@
 		</section>
 
 		<SwarmConnection {host} {api} {zone} />
+		<JetLoversConnection {host} {api} {zone} />
 	{/if}
 </div>

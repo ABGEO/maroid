@@ -5,7 +5,9 @@ import type {
 	CheckinPayload,
 	Day,
 	EventList,
-	Location,
+	Flight,
+	JetLoversConnection,
+	LocationList,
 	Question,
 	QuestionPayload,
 	Round,
@@ -84,8 +86,7 @@ function createRoundsApi(api: ApiClient) {
 
 function createLocationsApi(api: ApiClient) {
 	return {
-		list: (range: DayRange) =>
-			api.get<{ items: Location[] }>('/locations', { params: { ...range } })
+		list: (range: DayRange) => api.get<LocationList>('/locations', { params: { ...range } })
 	};
 }
 
@@ -113,6 +114,19 @@ function createSwarmApi(api: ApiClient) {
 	};
 }
 
+function createJetLoversApi(api: ApiClient) {
+	return {
+		connection: () => api.get<JetLoversConnection>('/jetlovers/connection'),
+		connect: (email: string, password: string) =>
+			api.put<JetLoversConnection>('/jetlovers/connection', { email, password }),
+		disconnect: () => api.del<null>('/jetlovers/connection'),
+		flights: (link?: string) =>
+			link
+				? api.follow<Page<Flight>>(link)
+				: api.get<Page<Flight>>('/jetlovers/flights', { params: { limit: '50' } })
+	};
+}
+
 export function createPulseApi(host: PluginHost) {
 	return {
 		settings: createSettingsApi(host.api),
@@ -122,7 +136,8 @@ export function createPulseApi(host: PluginHost) {
 		sources: createSourcesApi(host.api),
 		locations: createLocationsApi(host.api),
 		events: createEventsApi(host.api),
-		swarm: createSwarmApi(host.api)
+		swarm: createSwarmApi(host.api),
+		jetlovers: createJetLoversApi(host.api)
 	};
 }
 

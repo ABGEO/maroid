@@ -91,21 +91,22 @@ func newLocationResponse(row model.Mapped) locationResponse {
 }
 
 // List handles GET /locations: every location value and every Swarm check-in of the
-// local days from and to, newest first, in one answer. The two share the bound.
+// local days from and to, newest first, and the flights of those dates, the latest
+// first, in one answer. The three share the bound.
 func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
 	days, ok := readSpan(w, r, daysMax)
 	if !ok {
 		return
 	}
 
-	rows, swarms, err := h.read(r.Context(), days)
+	found, err := h.read(r.Context(), days)
 	if err != nil {
 		failRead(w, r, h.logger, "failed to read the locations", err)
 
 		return
 	}
 
-	if len(rows)+len(swarms) > locationsMax {
+	if found.count() > locationsMax {
 		writeField(
 			w,
 			r,
@@ -116,13 +117,18 @@ func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	items := make([]locationResponse, 0, len(rows)+len(swarms))
-	for _, row := range rows {
+	items := make([]locationResponse, 0, len(found.values)+len(found.swarms))
+	for _, row := range found.values {
 		items = append(items, newLocationResponse(row))
 	}
 
-	for _, row := range swarms {
+	for _, row := range found.swarms {
 		items = append(items, newSwarmLocationResponse(row))
+	}
+
+	flights := make([]*flightResponse, 0, len(found.flights))
+	for _, row := range found.flights {
+		flights = append(flights, newFlightResponse(row))
 	}
 
 	slices.SortStableFunc(items, func(a, b locationResponse) int {
@@ -130,42 +136,58 @@ func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
 	})
 
 	render.Status(r, http.StatusOK)
-	render.JSON(w, r, map[string]any{"items": items})
+	render.JSON(w, r, map[string]any{"items": items, "flights": flights})
+}
+
+// locationRows holds the rows of one range, at most one more than the bound.
+type locationRows struct {
+	values  []model.Mapped
+	swarms  []model.SwarmItem
+	flights []model.JetLoversItem
+}
+
+func (l locationRows) count() int {
+	return len(l.values) + len(l.swarms) + len(l.flights)
 }
 
 // read answers at most one more row than the bound, so the caller sees a range that
 // holds too many.
-func (h *LocationHandler) read(
-	ctx context.Context,
-	days dayRange,
-) ([]model.Mapped, []model.SwarmItem, error) {
-	var (
-		rows   []model.Mapped
-		swarms []model.SwarmItem
-	)
+func (h *LocationHandler) read(ctx context.Context, days dayRange) (locationRows, error) {
+	var found locationRows
 
 	end := days.to.AddDate(0, 0, 1)
 
 	err := inTx(ctx, h.db, "reading the locations", func(ctx context.Context, tx *sqlx.Tx) error {
 		var txErr error
 
-		rows, txErr = repository.NewValue(tx).ListLocations(ctx, days.from, end, locationsMax+1)
+		found.values, txErr = repository.NewValue(tx).
+			ListLocations(ctx, days.from, end, locationsMax+1)
 		if txErr != nil {
 			return fmt.Errorf("reading the locations: %w", txErr)
 		}
 
-		if len(rows) > locationsMax {
+		if found.count() > locationsMax {
 			return nil
 		}
 
-		swarms, txErr = repository.NewSwarmCheckin(tx).ListRange(
-			ctx, days.from, end, locationsMax+1-len(rows))
+		found.swarms, txErr = repository.NewSwarmCheckin(tx).ListRange(
+			ctx, days.from, end, locationsMax+1-found.count())
 		if txErr != nil {
 			return fmt.Errorf("reading the Swarm check-ins: %w", txErr)
+		}
+
+		if found.count() > locationsMax {
+			return nil
+		}
+
+		found.flights, txErr = repository.NewJetLoversFlight(tx).ListRange(
+			ctx, days.from, days.to, locationsMax+1-found.count())
+		if txErr != nil {
+			return fmt.Errorf("reading the flights: %w", txErr)
 		}
 
 		return nil
 	})
 
-	return rows, swarms, err
+	return found, err
 }

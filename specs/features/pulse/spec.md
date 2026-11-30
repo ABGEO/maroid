@@ -13,25 +13,28 @@ requirements: features/pulse/requirements.md
 
 # Specification: The check-ins of a person
 
-| File                                                       | Holds                                                               |
-| ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| `spec.md`                                                  | The components, the declarations, the errors, the plan              |
-| [`spec-data.md`](spec-data.md)                             | The tables of the schema `pulse`                                    |
-| [`spec-schedule.md`](spec-schedule.md)                     | The tick, the time math, the turn-on, and the pause                 |
-| [`spec-round.md`](spec-round.md)                           | The states of a round, its messages, a press, a reply, and a change |
-| [`spec-scenarios.md`](spec-scenarios.md)                   | The scenarios                                                       |
-| [`spec-widget.md`](spec-widget.md)                         | The widget of today, its decisions, scenarios, and plan             |
-| [`spec-place.md`](spec-place.md)                           | The place and the weather of a location, the job `lookup`           |
-| [`spec-place-scenarios.md`](spec-place-scenarios.md)       | The scenarios of the place and the weather                          |
-| [`spec-map.md`](spec-map.md)                               | The map of the location values, and the page of one round           |
-| [`spec-map-scenarios.md`](spec-map-scenarios.md)           | The scenarios of the map                                            |
-| [`spec-round-scenarios.md`](spec-round-scenarios.md)       | The scenarios of the closing message and of a change                |
-| [`spec-calendar.md`](spec-calendar.md)                     | The calendar of the events                                          |
-| [`spec-calendar-scenarios.md`](spec-calendar-scenarios.md) | The scenarios of the calendar                                       |
-| [`spec-swarm.md`](spec-swarm.md)                           | The Swarm check-ins: the connection, the sync, and the views        |
-| [`spec-swarm-data.md`](spec-swarm-data.md)                 | The tables of the Swarm check-ins                                   |
-| [`spec-swarm-scenarios.md`](spec-swarm-scenarios.md)       | The scenarios of the Swarm check-ins                                |
-| [`api.yaml`](api.yaml)                                     | The routes                                                          |
+| File                                                         | Holds                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `spec.md`                                                    | The components, the declarations, the errors, the plan              |
+| [`spec-data.md`](spec-data.md)                               | The tables of the schema `pulse`                                    |
+| [`spec-schedule.md`](spec-schedule.md)                       | The tick, the time math, the turn-on, and the pause                 |
+| [`spec-round.md`](spec-round.md)                             | The states of a round, its messages, a press, a reply, and a change |
+| [`spec-scenarios.md`](spec-scenarios.md)                     | The scenarios                                                       |
+| [`spec-widget.md`](spec-widget.md)                           | The widget of today, its decisions, scenarios, and plan             |
+| [`spec-place.md`](spec-place.md)                             | The place and the weather of a location, the job `lookup`           |
+| [`spec-place-scenarios.md`](spec-place-scenarios.md)         | The scenarios of the place and the weather                          |
+| [`spec-map.md`](spec-map.md)                                 | The map of the location values, and the page of one round           |
+| [`spec-map-scenarios.md`](spec-map-scenarios.md)             | The scenarios of the map                                            |
+| [`spec-round-scenarios.md`](spec-round-scenarios.md)         | The scenarios of the closing message and of a change                |
+| [`spec-calendar.md`](spec-calendar.md)                       | The calendar of the events                                          |
+| [`spec-calendar-scenarios.md`](spec-calendar-scenarios.md)   | The scenarios of the calendar                                       |
+| [`spec-swarm.md`](spec-swarm.md)                             | The Swarm check-ins: the connection, the sync, and the views        |
+| [`spec-swarm-data.md`](spec-swarm-data.md)                   | The tables of the Swarm check-ins                                   |
+| [`spec-swarm-scenarios.md`](spec-swarm-scenarios.md)         | The scenarios of the Swarm check-ins                                |
+| [`spec-jetlovers.md`](spec-jetlovers.md)                     | The flights: the connection, the sync, and the views                |
+| [`spec-jetlovers-data.md`](spec-jetlovers-data.md)           | The tables of the flights                                           |
+| [`spec-jetlovers-scenarios.md`](spec-jetlovers-scenarios.md) | The scenarios of the flights                                        |
+| [`api.yaml`](api.yaml)                                       | The routes                                                          |
 
 ## 1. Summary
 

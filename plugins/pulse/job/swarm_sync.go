@@ -1,8 +1,6 @@
 package job
 
 import (
-	"context"
-	"fmt"
 	"log/slog"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
@@ -14,39 +12,17 @@ const SwarmSyncID = "swarm-sync"
 
 // SwarmSync records the new Swarm check-ins of the acting user.
 type SwarmSync struct {
-	logger *slog.Logger
-	swarm  *swarm.Service
+	sourceSync
 }
 
 var _ pluginapi.CronJob = (*SwarmSync)(nil)
 
-// NewSwarmSync creates a SwarmSync.
+// NewSwarmSync creates a SwarmSync that runs at minute 30 of every hour for each
+// active user. A Swarm check-in waits at most one hour and one run.
 func NewSwarmSync(logger *slog.Logger, service *swarm.Service) *SwarmSync {
-	return &SwarmSync{
-		logger: logger.With(
-			slog.String("component", "worker"),
-			slog.String("worker", SwarmSyncID),
-		),
-		swarm: service,
-	}
-}
-
-// Meta runs the sync at minute 30 of every hour for each active user.
-// A Swarm check-in waits at most one hour and one run.
-func (j *SwarmSync) Meta() pluginapi.CronJobMeta {
-	return pluginapi.CronJobMeta{
+	return &SwarmSync{newSourceSync(logger, pluginapi.CronJobMeta{
 		ID:       SwarmSyncID,
 		Schedule: "30 * * * *",
 		Scope:    pluginapi.CronScopePerUser,
-	}
-}
-
-// Run syncs the Swarm check-ins of the acting user. A failure of Swarm is no error of
-// the run.
-func (j *SwarmSync) Run(ctx context.Context) error {
-	if err := j.swarm.Sync(ctx, j.logger); err != nil {
-		return fmt.Errorf("syncing Swarm: %w", err)
-	}
-
-	return nil
+	}, "Swarm", service)}
 }

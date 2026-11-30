@@ -25,11 +25,15 @@ const (
 
 	eventTypeRound        = "round"
 	eventTypeSwarmCheckin = "swarm_checkin"
+	eventTypeFlight       = "flight"
 
-	sourceSwarm = "swarm"
+	sourceSwarm     = "swarm"
+	sourceJetLovers = "jetlovers"
 
 	// eventSwarmMax bounds the Swarm check-ins of one span, far above six weeks of use.
 	eventSwarmMax = 10_000
+	// eventFlightMax bounds the flights of one span, far above six weeks of travel.
+	eventFlightMax = 10_000
 )
 
 // EventHandler provides the route that reads the events of a span for the calendar.
@@ -62,8 +66,11 @@ type eventResponse struct {
 	StartsAt time.Time           `json:"starts_at"`
 	Title    string              `json:"title"`
 	Round    *roundEventResponse `json:"round,omitempty"`
+	AllDay   bool                `json:"all_day,omitempty"`
+	Date     string              `json:"date,omitempty"`
 
 	SwarmCheckin *swarmCheckinResponse `json:"swarm_checkin,omitempty"`
+	Flight       *flightResponse       `json:"flight,omitempty"`
 }
 
 type roundEventResponse struct {
@@ -98,6 +105,24 @@ func newSwarmEventResponse(row model.SwarmItem) eventResponse {
 		StartsAt:     checkin.OccurredAt,
 		Title:        checkin.Venue.Name,
 		SwarmCheckin: checkin,
+	}
+}
+
+// newFlightEventResponse places a flight on its day, from the midnight that starts the
+// day in the zone of the person.
+func newFlightEventResponse(row model.JetLoversItem, zone *time.Location) eventResponse {
+	flight := newFlightResponse(row)
+	day := row.FlownOn
+
+	return eventResponse{
+		ID:       row.ID,
+		Type:     eventTypeFlight,
+		Source:   sourceJetLovers,
+		StartsAt: time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, zone).UTC(),
+		Title:    flight.title(),
+		AllDay:   true,
+		Date:     flight.Date,
+		Flight:   flight,
 	}
 }
 
@@ -136,7 +161,11 @@ func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
 				answer.Sources = append(answer.Sources, model.SourceTelegram)
 			}
 
-			return h.addSwarm(ctx, tx, days, &answer)
+			if txErr = h.addSwarm(ctx, tx, days, &answer); txErr != nil {
+				return txErr
+			}
+
+			return h.addFlights(ctx, tx, days, &answer)
 		},
 	)
 	if err != nil {
@@ -177,6 +206,36 @@ func (h *EventHandler) addSwarm(
 
 	if found {
 		answer.Sources = append(answer.Sources, sourceSwarm)
+	}
+
+	return nil
+}
+
+func (h *EventHandler) addFlights(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	days dayRange,
+	answer *eventListResponse,
+) error {
+	flights := repository.NewJetLoversFlight(tx)
+
+	rows, err := flights.ListRange(ctx, days.from, days.to, eventFlightMax)
+	if err != nil {
+		return fmt.Errorf("reading the events of the flights: %w", err)
+	}
+
+	zone := pluginapi.ActingTimeZone(ctx)
+	for _, row := range slices.Backward(rows) {
+		answer.Items = append(answer.Items, newFlightEventResponse(row, zone))
+	}
+
+	found, err := flights.HasAny(ctx)
+	if err != nil {
+		return fmt.Errorf("reading the source of the flights: %w", err)
+	}
+
+	if found {
+		answer.Sources = append(answer.Sources, sourceJetLovers)
 	}
 
 	return nil

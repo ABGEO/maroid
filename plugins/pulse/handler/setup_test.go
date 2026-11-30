@@ -63,6 +63,7 @@ func (app *api) routerIn(user string, location *time.Location) http.Handler {
 		handler.NewLocationHandler(logger, app.DB).Routes(),
 		handler.NewEventHandler(logger, app.DB).Routes(),
 		handler.NewSwarmHandler(logger, app.DB, app.SwarmService).Routes(),
+		handler.NewJetLoversHandler(logger, app.DB, app.JetLoversService).Routes(),
 	)
 
 	router := chi.NewRouter()

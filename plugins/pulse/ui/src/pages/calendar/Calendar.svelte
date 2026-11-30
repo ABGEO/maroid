@@ -16,6 +16,7 @@
 		type RoundEvent,
 		type Question,
 		type Round,
+		type Flight,
 		type SwarmCheckin
 	} from '../../api';
 	import {
@@ -35,8 +36,9 @@
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import RoundItem from '../../lib/RoundItem.svelte';
 	import SourcesNote from '../../lib/Sources.svelte';
+	import FlightItem from '../../lib/FlightItem.svelte';
 	import SwarmItem from '../../lib/SwarmItem.svelte';
-	import { eventTitle, isRoundEvent, isSwarmEvent } from '../../lib/text';
+	import { eventTitle, isFlightEvent, isRoundEvent, isSwarmEvent } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const VIEW_LABELS: Record<CalendarView, string> = { month: 'Month', week: 'Week', day: 'Day' };
@@ -73,6 +75,7 @@
 	let dialog = $state<HTMLDialogElement>();
 	let picked = $state<Round | null>(null);
 	let pickedSwarm = $state<SwarmCheckin | null>(null);
+	let pickedFlight = $state<Flight | null>(null);
 	let pickStatus = $state<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle');
 	let pickedRoundID = '';
 	let questions = $state(new Map<string, Question>());
@@ -125,6 +128,7 @@
 		pickedRoundID = id;
 		picked = null;
 		pickedSwarm = null;
+		pickedFlight = null;
 		pickStatus = 'loading';
 		dialog?.showModal();
 
@@ -154,7 +158,17 @@
 	function openSwarm(item: SwarmCheckin): void {
 		++latestPick;
 		picked = null;
+		pickedFlight = null;
 		pickedSwarm = item;
+		pickStatus = 'ready';
+		dialog?.showModal();
+	}
+
+	function openFlight(flight: Flight): void {
+		++latestPick;
+		picked = null;
+		pickedSwarm = null;
+		pickedFlight = flight;
 		pickStatus = 'ready';
 		dialog?.showModal();
 	}
@@ -166,10 +180,13 @@
 			void openRound(event.round.id);
 		} else if (event && isSwarmEvent(event)) {
 			openSwarm(event.swarm_checkin);
+		} else if (event && isFlightEvent(event)) {
+			openFlight(event.flight);
 		}
 	}
 
 	const holdsSwarm = $derived(events.some(isSwarmEvent));
+	const holdsFlights = $derived(events.some(isFlightEvent));
 
 	$effect(() => {
 		if (!element) {
@@ -200,11 +217,15 @@
 
 	$effect(() => {
 		grid?.show(
-			shown.map((event) => ({
+			shown.map((event, position) => ({
 				id: event.id,
+				position,
 				title: eventTitle(event),
-				start: event.starts_at,
-				className: opens(event) || isSwarmEvent(event) ? 'cursor-pointer' : ''
+				// A flight holds a day with no zone, so the grid places its date, never a moment.
+				start: isFlightEvent(event) ? event.date : event.starts_at,
+				allDay: isFlightEvent(event),
+				className:
+					opens(event) || isSwarmEvent(event) || isFlightEvent(event) ? 'cursor-pointer' : ''
 			}))
 		);
 	});
@@ -273,14 +294,14 @@
 		aria-label="Your calendar"
 	></div>
 
-	{#if holdsSwarm}
-		<SourcesNote {api} swarm />
+	{#if holdsSwarm || holdsFlights}
+		<SourcesNote {api} swarm={holdsSwarm} jetlovers={holdsFlights} />
 	{/if}
 
 	<dialog
 		bind:this={dialog}
 		class="modal"
-		aria-label={pickedSwarm ? 'Swarm check-in' : 'Check-in'}
+		aria-label={pickedSwarm ? 'Swarm check-in' : pickedFlight ? 'Flight' : 'Check-in'}
 		onclose={() => (pickStatus = 'idle')}
 	>
 		<div class="modal-box max-w-2xl">
@@ -302,6 +323,13 @@
 					</li>
 				</ul>
 				<SourcesNote {api} swarm />
+			{:else if pickedFlight}
+				<ul class="list">
+					<li class="list-row items-start">
+						<FlightItem flight={pickedFlight} />
+					</li>
+				</ul>
+				<SourcesNote {api} located={false} jetlovers />
 			{:else if picked}
 				<ul class="list">
 					<RoundItem round={picked} {questions} {zone} />
