@@ -49,6 +49,16 @@ var (
 	// ErrRootUIRoute indicates a navigation entry of a UI manifest at the root of the
 	// plugin, where the deck serves the plugin detail page.
 	ErrRootUIRoute = errors.New("ui manifest: navigation entry at the root of the plugin")
+	// ErrUIGroupWithPath indicates a navigation group with a path. A group folds its
+	// entries and opens no page.
+	ErrUIGroupWithPath = errors.New("ui manifest: navigation group with a path")
+	// ErrEmptyUIGroup indicates a navigation group that holds no navigation entry.
+	ErrEmptyUIGroup = errors.New("ui manifest: navigation group with no entry")
+	// ErrNestedUIGroup indicates a navigation group that holds a navigation group.
+	ErrNestedUIGroup = errors.New("ui manifest: navigation group inside a navigation group")
+	// ErrDuplicateUIRoute indicates two navigation entries of one plugin with one
+	// path, which makes the active entry depend on the order of the declaration.
+	ErrDuplicateUIRoute = errors.New("ui manifest: two navigation entries with one path")
 	// ErrMQTTBrokerNotConfigured indicates that MQTT subscribers are registered but no broker is configured.
 	ErrMQTTBrokerNotConfigured = errors.New("mqtt: broker not configured")
 	// ErrUnknownWorkerType indicates that a requested worker type is not registered.
