@@ -4,7 +4,7 @@ title: The car log account of a workspace
 type: spec
 status: approved
 created: 2026-11-25
-updated: 2026-11-26
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-11-25
 constrained_by: [PLG, ARC, OWN, DAT, CFG, EXT, LOG, SEC, UI, JOB, API, ERR, RES, PKG, BLD, TST]
@@ -196,6 +196,10 @@ leads the trail with it.
 | `/<history or a list>/:vehicle/:entry`    | none             | `Entry.svelte`     | `DRIVVO-FR-058`, `DRIVVO-FR-059`                                     |
 | `/reminders`, `/reminders/:vehicle`       | "Reminders"      | `Reminders.svelte` | `DRIVVO-FR-060` to `DRIVVO-FR-064`                                   |
 | `/account`                                | "Account"        | `Account.svelte`   | `DRIVVO-FR-003` to `DRIVVO-FR-014`                                   |
+
+The navigation group "Log entries" folds "Refuels", "Maintenance", "Expenses", and "Income"
+(`NAVGRP-FR-001`). The other entries sit outside a group, in the order of the table.
+`Meta.Version` becomes `0.1.1`.
 
 **Widget.**
 
