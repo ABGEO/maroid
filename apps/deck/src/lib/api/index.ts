@@ -26,6 +26,8 @@ export type {
 	Plugin,
 	ProviderIdentity,
 	UIManifest,
+	UIEntry,
+	UIGroup,
 	UIRoute,
 	SchemaProperty,
 	SettingsSchema,

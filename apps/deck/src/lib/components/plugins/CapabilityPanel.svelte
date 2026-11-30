@@ -11,6 +11,7 @@
 		uiOf,
 		type CapabilityName
 	} from '#lib/plugins/capabilities.ts';
+	import { entriesOf } from '#lib/plugins/navigation.ts';
 
 	interface Props {
 		plugin: Plugin;
@@ -23,7 +24,8 @@
 
 	const columns = $derived(columnsOf(name));
 	const items = $derived(itemsOf(plugin, name));
-	const entries = $derived(name === 'ui' ? (uiOf(plugin)?.routes ?? []) : []);
+	const entries = $derived(name === 'ui' ? entriesOf(uiOf(plugin)) : []);
+	const grouped = $derived(entries.some(({ group }) => group !== null));
 </script>
 
 {#snippet breakable(value: string)}
@@ -39,11 +41,14 @@
 				<thead>
 					<tr>
 						<th>Page</th>
+						{#if grouped}
+							<th>Group</th>
+						{/if}
 						<th>Path</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each entries as entry (entry.path)}
+					{#each entries as { entry, group } (entry.path)}
 						<tr>
 							<td>
 								{#if entryHref}
@@ -53,6 +58,9 @@
 									{entry.label}
 								{/if}
 							</td>
+							{#if grouped}
+								<td>{group?.label ?? ''}</td>
+							{/if}
 							<td class="font-mono wrap-break-word">{@render breakable(entry.path)}</td>
 						</tr>
 					{/each}

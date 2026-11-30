@@ -1,8 +1,9 @@
 import { resolve } from '$app/paths';
 import type { ResolvedPathname, RouteId } from '$app/types';
 
-import type { Plugin, Workspace } from '#lib/api/types.ts';
+import type { Plugin, UIEntry, UIGroup, Workspace } from '#lib/api/types.ts';
 import { displayNameOf, uiOf } from '#lib/plugins/capabilities.ts';
+import { entriesOf } from '#lib/plugins/navigation.ts';
 
 /**
  * One step of the trail. A crumb without a target names a place that carries no
@@ -239,7 +240,9 @@ function pluginCrumb(workspaceId: string, pluginId: string, plugins: Plugin[]): 
  * The crumbs of a plugin path: one link for each navigation entry that leads the
  * path, then the page itself. The page reads as the title it gave, as a pending
  * crumb while a page with a parameter has none, or as the entry or the last segment
- * of the path. A segment that no entry declares takes no crumb of its own.
+ * of the path. A segment that no entry declares takes no crumb of its own. A crumb
+ * with no link names the navigation group of an entry, before its first entry, so
+ * the trail follows the navigation.
  */
 function routeCrumbs(
 	workspaceId: string,
@@ -248,31 +251,50 @@ function routeCrumbs(
 	plugins: Plugin[],
 	pageState: PageState
 ): Crumb[] {
-	const routes = uiOf(find(plugins, pluginId))?.routes ?? [];
+	const entries = entriesOf(uiOf(find(plugins, pluginId)));
 	const segments = path.split('/').filter(Boolean);
 	if (segments.length === 0) {
 		return [];
 	}
 
-	const crumbOf = (route: { path: string; label: string }): Crumb => ({
-		label: route.label,
+	const crumbOf = (entry: UIEntry): Crumb => ({
+		label: entry.label,
 		href: resolve('/(dashboard)/w/[workspace]/plugins/[plugin]/[...path]', {
 			workspace: workspaceId,
 			plugin: pluginId,
-			path: trim(route.path)
+			path: trim(entry.path)
 		})
 	});
 
-	const leading = routes
-		.map((route) => ({ route, depth: trim(route.path).split('/').filter(Boolean).length }))
+	const leading = entries
+		.map((placed) => ({ placed, depth: trim(placed.entry.path).split('/').filter(Boolean).length }))
 		.filter(
-			({ route, depth }) =>
-				depth < segments.length && trim(route.path) === segments.slice(0, depth).join('/')
+			({ placed, depth }) =>
+				depth < segments.length && trim(placed.entry.path) === segments.slice(0, depth).join('/')
 		)
 		.sort((left, right) => left.depth - right.depth)
-		.map(({ route }) => crumbOf(route));
+		.map(({ placed }) => placed);
 
-	const exact = routes.find((route) => trim(route.path) === segments.join('/'));
+	const exact = entries.find(({ entry }) => trim(entry.path) === segments.join('/'));
+
+	const crumbs: Crumb[] = [];
+	let shownGroup: UIGroup | null = null;
+	const enter = (group: UIGroup | null) => {
+		if (group !== null && group !== shownGroup) {
+			crumbs.push({ label: group.label });
+		}
+
+		shownGroup = group;
+	};
+
+	for (const { entry, group } of leading) {
+		enter(group);
+		crumbs.push(crumbOf(entry));
+	}
+
+	if (exact) {
+		enter(exact.group);
+	}
 
 	let last: Crumb;
 	if (pageState.title !== null) {
@@ -280,12 +302,12 @@ function routeCrumbs(
 	} else if (pageState.parameterized) {
 		last = { label: '', pending: true };
 	} else if (exact) {
-		last = crumbOf(exact);
+		last = crumbOf(exact.entry);
 	} else {
 		last = { label: titleOf(segments[segments.length - 1]) };
 	}
 
-	return [...leading, last];
+	return [...crumbs, last];
 }
 
 function find(plugins: Plugin[], pluginId: string): Plugin | undefined {

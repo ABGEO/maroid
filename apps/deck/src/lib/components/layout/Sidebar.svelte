@@ -4,7 +4,9 @@
 	import { enabledState, loadEnabled } from '#lib/state/plugins.svelte.ts';
 	import { userState } from '#lib/state/user.svelte.ts';
 	import { actingWorkspaceId, isMember, workspaceState } from '#lib/state/workspaces.svelte.ts';
+	import type { UIEntry } from '#lib/api/types.ts';
 	import { uiOf } from '#lib/plugins/capabilities.ts';
+	import { entriesOf, isGroup } from '#lib/plugins/navigation.ts';
 	import { activeEntry } from '#lib/plugins/routes.ts';
 
 	function isActive(href: string) {
@@ -12,15 +14,14 @@
 	}
 
 	/**
-	 * Whether the entry of a plugin is the one that the current page sits under. A
+	 * The path of the entry of a plugin that the current page sits under, or null. A
 	 * page of one record sits under the entry of its list.
 	 */
-	function isActiveEntry(pluginId: string, entries: string[], entry: string): boolean {
-		return (
-			page.route.id === '/(dashboard)/w/[workspace]/plugins/[plugin]/[...path]' &&
-			page.params.plugin === pluginId &&
-			activeEntry(entries, page.params.path ?? '') === entry
-		);
+	function activePathOf(pluginId: string, paths: string[]): string | null {
+		return page.route.id === '/(dashboard)/w/[workspace]/plugins/[plugin]/[...path]' &&
+			page.params.plugin === pluginId
+			? activeEntry(paths, page.params.path ?? '')
+			: null;
 	}
 
 	const workspaceId = $derived(actingWorkspaceId(page.params.workspace));
@@ -41,9 +42,23 @@
 	const uiPlugins = $derived(
 		workspaceId === null || !isMember(workspaceId) || enabledState.workspaceId !== workspaceId
 			? []
-			: enabledState.plugins
-					.map((plugin) => ({ id: plugin.id, name: plugin.name, manifest: uiOf(plugin) }))
-					.filter((entry) => entry.manifest !== undefined)
+			: enabledState.plugins.flatMap((plugin) => {
+					const manifest = uiOf(plugin);
+					if (manifest === undefined) {
+						return [];
+					}
+
+					const paths = entriesOf(manifest).map(({ entry }) => entry.path);
+
+					return [
+						{
+							id: plugin.id,
+							name: plugin.name,
+							routes: manifest.routes,
+							activePath: activePathOf(plugin.id, paths)
+						}
+					];
+				})
 	);
 
 	const pluginsLoading = $derived(
@@ -114,6 +129,21 @@
 		return Math.abs(hash) % 360;
 	}
 </script>
+
+{#snippet entryLink(workspace: string, pluginId: string, entry: UIEntry, activePath: string | null)}
+	<li>
+		<a
+			href={resolve('/(dashboard)/w/[workspace]/plugins/[plugin]/[...path]', {
+				workspace,
+				plugin: pluginId,
+				path: entry.path.replace(/^\//, '')
+			})}
+			class:menu-active={entry.path === activePath}
+		>
+			{entry.label}
+		</a>
+	</li>
+{/snippet}
 
 <aside
 	class="border-base-300 bg-base-200 lg:bg-base-200/40 is-drawer-close:w-14 is-drawer-open:w-68 flex min-h-full shrink-0 flex-col border-r pt-14 pb-10 transition-[width] duration-200 ease-out"
@@ -192,15 +222,7 @@
 							{:else if enabledState.status === 'ready' && workspaceId !== null}
 								{#each uiPlugins as plugin (plugin.id)}
 									<li>
-										<details
-											open={plugin.manifest!.routes.some((r) =>
-												isActiveEntry(
-													plugin.id,
-													plugin.manifest!.routes.map((entry) => entry.path),
-													r.path
-												)
-											)}
-										>
+										<details open={plugin.activePath !== null}>
 											<summary>
 												<span
 													class="grid h-4 w-4 shrink-0 place-items-center rounded font-mono text-[10px] font-semibold"
@@ -213,26 +235,30 @@
 												<span class="is-drawer-close:hidden">{plugin.name}</span>
 											</summary>
 											<ul>
-												{#each plugin.manifest!.routes as route (route.path)}
-													<li>
-														<a
-															href={resolve(
-																'/(dashboard)/w/[workspace]/plugins/[plugin]/[...path]',
-																{
-																	workspace: workspaceId,
-																	plugin: plugin.id,
-																	path: route.path.replace(/^\//, '')
-																}
-															)}
-															class:menu-active={isActiveEntry(
-																plugin.id,
-																plugin.manifest!.routes.map((entry) => entry.path),
-																route.path
-															)}
-														>
-															{route.label}
-														</a>
-													</li>
+												{#each plugin.routes as route, index (index)}
+													{#if isGroup(route)}
+														<li>
+															<details
+																open={route.children.some(
+																	(entry) => entry.path === plugin.activePath
+																)}
+															>
+																<summary>{route.label}</summary>
+																<ul>
+																	{#each route.children as entry (entry.path)}
+																		{@render entryLink(
+																			workspaceId,
+																			plugin.id,
+																			entry,
+																			plugin.activePath
+																		)}
+																	{/each}
+																</ul>
+															</details>
+														</li>
+													{:else}
+														{@render entryLink(workspaceId, plugin.id, route, plugin.activePath)}
+													{/if}
 												{/each}
 											</ul>
 										</details>
