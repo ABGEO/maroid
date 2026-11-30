@@ -166,12 +166,24 @@ components:
           type: array
           items:
             type: object
-            required: [path, label]
+            required: [label]
             properties:
               path:
                 type: string
+                description: The address of a navigation entry. A navigation group has none.
               label:
                 type: string
+              children:
+                type: array
+                description: The navigation entries of a navigation group. A navigation entry has none.
+                items:
+                  type: object
+                  required: [path, label]
+                  properties:
+                    path:
+                      type: string
+                    label:
+                      type: string
 
     APIRoute:
       type: object

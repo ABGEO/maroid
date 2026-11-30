@@ -4,7 +4,7 @@ title: The web user interface
 type: guideline
 status: active
 created: 2026-09-11
-updated: 2026-10-16
+updated: 2026-11-30
 scope: [apps/deck/, plugins/*/ui/, libs/plugin-sdk/, libs/api-client/]
 related: [ARC, PLG, TS, BLD, API]
 ---
@@ -46,6 +46,10 @@ segment of the address, and the page receives the value under `name`.
 segment, and the hub refuses a plugin whose entry holds one. `ADR-0012`.
 An entry is not at the root of the address of the plugin, where the deck serves the
 plugin detail page. The hub refuses a plugin whose entry is `/` or empty. `ADR-0020`.
+A `UIRoute` with children is a navigation group. It has a label and no path, and
+its children are navigation entries. The hub refuses a group with a path, a group
+with no entry, and a group inside a group. The hub refuses a plugin whose two
+entries have one path. `ADR-0032`.
 
 ## UI-006
 

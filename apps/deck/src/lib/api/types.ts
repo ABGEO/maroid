@@ -117,10 +117,20 @@ export interface SignOut {
 	redirect: string;
 }
 
-export interface UIRoute {
+/** One navigation entry of a plugin: a page that the navigation opens. */
+export interface UIEntry {
 	path: string;
 	label: string;
 }
+
+/** A navigation group: a label with no address that folds navigation entries. */
+export interface UIGroup {
+	label: string;
+	children: UIEntry[];
+}
+
+/** One item of the navigation of a plugin. */
+export type UIRoute = UIEntry | UIGroup;
 
 export interface UIManifest {
 	routes: UIRoute[];

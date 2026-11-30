@@ -4,7 +4,7 @@ title: Traceability
 type: guideline
 status: active
 created: 2026-09-11
-updated: 2026-10-08
+updated: 2026-11-30
 scope: [specs/, code comments]
 related: [LNG, PRC, GIT, RES]
 ---
@@ -307,6 +307,7 @@ Add a row before you create the file or the directory.
 | `PENSION`  | `features/pension/`  | The pension account of a user: the connection, the contributions, the asset value, and the portfolios.    | Approved |
 | `PARKHIST` | `features/parkhist/` | The parking history of a user: the sessions, the transactions, and their pages.                           | Approved |
 | `PARKMAP`  | `features/parkmap/`  | The map of the parking lots near a person, in the conversation that starts a parking session.             | Approved |
+| `NAVGRP`   | `features/navgrp/`   | The navigation groups that fold the navigation entries of a plugin.                                       | Approved |
 
 ## Retired identifiers
 

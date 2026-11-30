@@ -2,6 +2,7 @@ package registrar
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/abgeo/maroid/apps/hub/internal/domain/errs"
@@ -59,15 +60,79 @@ func (r *UIRegistrar) Register(plugin pluginui.LoadedPlugin) error {
 	}
 
 	if manifest != nil {
-		for _, route := range manifest.Routes {
-			if err := checkNavigationEntry(route.Path); err != nil {
-				return fmt.Errorf("checking the route %s of plugin %s: %w", route.Path, id, err)
-			}
+		if err := checkNavigation(id.String(), manifest.Routes); err != nil {
+			return err
 		}
 	}
 
 	r.registry.Register(id, manifest)
 	r.capabilities.Record(id, pluginui.CapUI, manifest)
+
+	return nil
+}
+
+func checkNavigation(pluginID string, routes []pluginapi.UIRoute) error {
+	seen := make(map[string]struct{})
+
+	checkEntry := func(route pluginapi.UIRoute) error {
+		err := checkNavigationEntry(route.Path)
+		if err == nil {
+			err = claimPath(seen, route.Path)
+		}
+
+		if err != nil {
+			return fmt.Errorf("checking the route %s of plugin %s: %w", route.Path, pluginID, err)
+		}
+
+		return nil
+	}
+
+	for _, route := range routes {
+		if !route.IsGroup() {
+			if err := checkEntry(route); err != nil {
+				return err
+			}
+
+			continue
+		}
+
+		if err := checkGroup(route); err != nil {
+			return fmt.Errorf("checking the group %s of plugin %s: %w", route.Label, pluginID, err)
+		}
+
+		for _, child := range route.Children {
+			if err := checkEntry(child); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+func checkGroup(group pluginapi.UIRoute) error {
+	switch {
+	case group.Path != "":
+		return errs.ErrUIGroupWithPath
+	case len(group.Children) == 0:
+		return errs.ErrEmptyUIGroup
+	case slices.ContainsFunc(group.Children, pluginapi.UIRoute.IsGroup):
+		return errs.ErrNestedUIGroup
+	default:
+		return nil
+	}
+}
+
+// claimPath records the path of an entry, and refuses a path that an earlier
+// entry holds. The deck trims the slashes of a path when it builds an address, so
+// the comparison trims them too.
+func claimPath(seen map[string]struct{}, path string) error {
+	key := strings.Trim(path, "/")
+	if _, taken := seen[key]; taken {
+		return errs.ErrDuplicateUIRoute
+	}
+
+	seen[key] = struct{}{}
 
 	return nil
 }

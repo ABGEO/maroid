@@ -8,6 +8,7 @@
 	import { createFileClient, createPluginClient } from '#lib/api/index.ts';
 	import { pluginCan } from '#lib/permissions.ts';
 	import { uiOf } from '#lib/plugins/capabilities.ts';
+	import { entriesOf } from '#lib/plugins/navigation.ts';
 	import { knownPlugin } from '#lib/state/plugins.svelte.ts';
 	import { pageTitle } from '#lib/state/title.svelte.ts';
 	import { displayName, timeZone, userState } from '#lib/state/user.svelte.ts';
@@ -25,7 +26,7 @@
 
 	const api = $derived(createPluginClient(data.workspace.id, data.pluginId));
 	const files = $derived(createFileClient(data.workspace.id, data.pluginId));
-	const firstEntry = $derived(uiOf(knownPlugin(data.pluginId))?.routes[0]);
+	const firstEntry = $derived(entriesOf(uiOf(knownPlugin(data.pluginId)))[0]?.entry);
 
 	const host: PluginHost = {
 		get user() {
