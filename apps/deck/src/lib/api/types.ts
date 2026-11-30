@@ -143,11 +143,16 @@ export interface APIRoute {
 	permission: string;
 }
 
-/** One bot command that a plugin answers, with the prefix of the plugin. */
-export interface TelegramCommand {
-	command: string;
-	description: string;
+/**
+ * One bot action that a plugin offers in the bot menu. `link` is the start link, and
+ * is absent while the hub does not know the name of the bot.
+ */
+export interface TelegramAction {
+	id: string;
+	label: string;
 	permission: string;
+	code: string;
+	link?: string;
 }
 
 /** One tool that a plugin exposes over the Model Context Protocol. */
@@ -200,7 +205,7 @@ export interface Capabilities {
 	cli?: CLICommand[];
 	cron?: CronJob[];
 	mqtt?: MQTTSubscriber[];
-	telegram_commands?: TelegramCommand[];
+	telegram_actions?: TelegramAction[];
 	telegram_conversations?: TelegramConversation[];
 	mcp_tools?: MCPTool[];
 	widgets?: Widget[];

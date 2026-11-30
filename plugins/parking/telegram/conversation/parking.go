@@ -7,7 +7,7 @@ import (
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/conversation"
 	"github.com/abgeo/maroid/plugins/parking/service"
-	"github.com/abgeo/maroid/plugins/parking/telegram/command"
+	"github.com/abgeo/maroid/plugins/parking/telegram/action"
 	"github.com/abgeo/maroid/plugins/parking/telegram/conversation/step"
 )
 
@@ -25,7 +25,7 @@ func NewParkingConversation(
 	lots service.LotFinder,
 	maps service.LotMapRenderer,
 	mapTimeout time.Duration,
-	answers *command.Notice,
+	answers *action.Notice,
 	logger *slog.Logger,
 ) *ParkingConversation {
 	steps := []conversation.Step{

@@ -4,7 +4,7 @@ title: The detail page of a plugin
 type: spec
 status: approved
 created: 2026-10-16
-updated: 2026-10-16
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-16
 constrained_by: [UI, ARC, SEC, OWN, TS, TST]
@@ -117,7 +117,7 @@ its order:
 | `cli`                    | Command                                   |
 | `cron`                   | Job, Schedule                             |
 | `mqtt`                   | Subscriber, Topic                         |
-| `telegram_commands`      | Command, Description, Permission          |
+| `telegram_actions`       | Action, Link, Permission (`BOTMENU` 4.9)  |
 | `telegram_conversations` | Conversation, Entry                       |
 | `mcp_tools`              | Tool, Description, Permission             |
 | `widgets`                | Key, Title, Kind, Size, Permission        |
@@ -125,7 +125,8 @@ its order:
 | `notification_topics`    | Topic. The item is the identifier itself. |
 
 A column that holds an identifier, a path, an expression, or a permission renders in
-mono. `Description` and `Title` render in the body font.
+mono. `Description`, `Title`, and `Action` render in the body font. A column with
+`copy` shows a value of its field in `CopyField`.
 
 ### 4.4 Flow
 

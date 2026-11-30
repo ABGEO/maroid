@@ -124,10 +124,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MQTTSubscriber"
-        telegram_commands:
+        telegram_actions:
           type: array
           items:
-            $ref: "#/components/schemas/TelegramCommand"
+            $ref: "#/components/schemas/TelegramAction"
         telegram_conversations:
           type: array
           items:
@@ -227,18 +227,26 @@ components:
           type: string
           description: The relative topic. `MQT-002` derives the effective one.
 
-    TelegramCommand:
+    TelegramAction:
       type: object
-      required: [command, description, permission]
+      required: [id, label, permission, code]
       properties:
-        command:
+        id:
           type: string
-          description: The command with the prefix of the plugin, as the bot answers it.
-        description:
+          description: The identifier of the bot action within its plugin.
+        label:
           type: string
+          description: The text of its button in the bot menu.
         permission:
           type: string
-          description: The permission that the command needs. `SEC-013`.
+          description: The permission that the bot action needs. `SEC-013`.
+        code:
+          type: string
+          description: The link code of its start link.
+        link:
+          type: string
+          format: uri
+          description: The start link. Absent when the hub could not read the name of the bot.
 
     TelegramConversation:
       type: object

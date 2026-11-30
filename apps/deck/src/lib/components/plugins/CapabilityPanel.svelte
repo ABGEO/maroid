@@ -2,9 +2,11 @@
 	import type { ResolvedPathname } from '$app/types';
 
 	import type { Plugin } from '#lib/api/index.ts';
+	import CopyField from '#lib/components/ui/CopyField.svelte';
 	import {
 		cellOf,
 		columnsOf,
+		copyOf,
 		itemsOf,
 		labelOf,
 		partsOf,
@@ -83,8 +85,18 @@
 					{#each items as item, index (index)}
 						<tr>
 							{#each columns as column (column.label)}
-								<td class={['wrap-break-word', column.mono && 'font-mono']}>
-									{@render breakable(cellOf(item, column.field))}
+								{@const address = copyOf(item, column)}
+								<td
+									class={['wrap-break-word', column.mono && 'font-mono', column.copy && 'min-w-xl']}
+								>
+									{#if address === ''}
+										{@render breakable(cellOf(item, column))}
+									{:else}
+										<CopyField
+											value={address}
+											label={`${column.label} of ${cellOf(item, columns[0])}`}
+										/>
+									{/if}
 								</td>
 							{/each}
 						</tr>

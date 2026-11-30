@@ -16,7 +16,7 @@ import (
 	"github.com/abgeo/maroid/plugins/jasmine/model"
 	"github.com/abgeo/maroid/plugins/jasmine/mqtt/subscriber"
 	"github.com/abgeo/maroid/plugins/jasmine/permission"
-	"github.com/abgeo/maroid/plugins/jasmine/telegram/command"
+	"github.com/abgeo/maroid/plugins/jasmine/telegram/action"
 	"github.com/abgeo/maroid/plugins/jasmine/widget"
 )
 
@@ -27,7 +27,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.jasmine"),
 	Name:        "Jasmine",
 	Description: "Plants, their environments, and their care.",
-	Version:     "0.1.0",
+	Version:     "0.2.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -44,16 +44,16 @@ type JasminePlugin struct {
 }
 
 var (
-	_ pluginapi.MQTTSubscriberPlugin  = (*JasminePlugin)(nil)
-	_ pluginapi.MigrationPlugin       = (*JasminePlugin)(nil)
-	_ pluginapi.UIPlugin              = (*JasminePlugin)(nil)
-	_ pluginapi.RoutePlugin           = (*JasminePlugin)(nil)
-	_ pluginapi.PermissionPlugin      = (*JasminePlugin)(nil)
-	_ pluginapi.CronPlugin            = (*JasminePlugin)(nil)
-	_ pluginapi.NotifyingPlugin       = (*JasminePlugin)(nil)
-	_ pluginapi.WidgetPlugin          = (*JasminePlugin)(nil)
-	_ pluginapi.TelegramCommandPlugin = (*JasminePlugin)(nil)
-	_ pluginapi.FilePlugin            = (*JasminePlugin)(nil)
+	_ pluginapi.MQTTSubscriberPlugin = (*JasminePlugin)(nil)
+	_ pluginapi.MigrationPlugin      = (*JasminePlugin)(nil)
+	_ pluginapi.UIPlugin             = (*JasminePlugin)(nil)
+	_ pluginapi.RoutePlugin          = (*JasminePlugin)(nil)
+	_ pluginapi.PermissionPlugin     = (*JasminePlugin)(nil)
+	_ pluginapi.CronPlugin           = (*JasminePlugin)(nil)
+	_ pluginapi.NotifyingPlugin      = (*JasminePlugin)(nil)
+	_ pluginapi.WidgetPlugin         = (*JasminePlugin)(nil)
+	_ pluginapi.TelegramActionPlugin = (*JasminePlugin)(nil)
+	_ pluginapi.FilePlugin           = (*JasminePlugin)(nil)
 )
 
 // New creates a plugin instance.
@@ -124,10 +124,10 @@ func (p *JasminePlugin) Widgets() ([]pluginapi.Widget, error) {
 	return []pluginapi.Widget{widget.NewAttention(p.db)}, nil
 }
 
-// TelegramCommands returns the command that answers the plants that need care.
-func (p *JasminePlugin) TelegramCommands() ([]pluginapi.TelegramCommand, error) {
-	return []pluginapi.TelegramCommand{
-		command.NewCare(p.db, p.telegramBot, p.pages),
+// TelegramActions returns the bot action that answers the plants that need care.
+func (p *JasminePlugin) TelegramActions() ([]pluginapi.TelegramAction, error) {
+	return []pluginapi.TelegramAction{
+		action.NewCare(p.db, p.telegramBot, p.pages),
 	}, nil
 }
 

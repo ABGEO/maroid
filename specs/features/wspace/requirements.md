@@ -4,7 +4,7 @@ title: The workspaces, their members, and the workspace that a unit of work acts
 type: requirements
 status: approved
 created: 2026-10-01
-updated: 2026-11-23
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-01
 constrained_by: [OWN, SEC, ERR, API, TG]
@@ -145,13 +145,13 @@ Maroid must select the only workspace of a person for a chat that selected none.
 ### `WSPACE-FR-018`
 
 Maroid must ask the person to select a workspace when the chat selected none and the
-person is a member of two or more. Maroid runs the command only after the selection.
+person is a member of two or more. Maroid runs the bot action only after the selection.
 
 **Examples:**
 
-- Normal case: a person in two workspaces sends a command in a new chat. The bot
+- Normal case: a person in two workspaces starts a bot action in a new chat. The bot
   names both and runs nothing.
-- Unwanted case: the bot runs the command in one of the two that it picked.
+- Unwanted case: the bot runs the bot action in one of the two that it picked.
 
 ### `WSPACE-FR-019`
 

@@ -16,11 +16,11 @@ import (
 	"github.com/abgeo/maroid/apps/hub/internal/handler"
 	"github.com/abgeo/maroid/apps/hub/internal/plugin/registrar"
 	"github.com/abgeo/maroid/apps/hub/internal/registry"
-	tgcommand "github.com/abgeo/maroid/apps/hub/internal/telegram/command"
 	"github.com/abgeo/maroid/libs/pluginapi"
 )
 
 const (
+	noteID         = "notes"
 	notesRead      = "notes.read"
 	notesWrite     = "notes.write"
 	probeNotesRead = "dev.maroid.probe:notes.read"
@@ -32,15 +32,15 @@ type probe struct {
 	id          string
 	permissions []pluginapi.Permission
 	routes      []pluginapi.Route
-	commands    []pluginapi.TelegramCommand
+	actions     []pluginapi.TelegramAction
 	tools       []pluginapi.MCPTool
 }
 
 var (
-	_ pluginapi.PermissionPlugin      = (*probe)(nil)
-	_ pluginapi.RoutePlugin           = (*probe)(nil)
-	_ pluginapi.TelegramCommandPlugin = (*probe)(nil)
-	_ pluginapi.MCPToolPlugin         = (*probe)(nil)
+	_ pluginapi.PermissionPlugin     = (*probe)(nil)
+	_ pluginapi.RoutePlugin          = (*probe)(nil)
+	_ pluginapi.TelegramActionPlugin = (*probe)(nil)
+	_ pluginapi.MCPToolPlugin        = (*probe)(nil)
 )
 
 func (p *probe) Meta() pluginapi.Metadata {
@@ -55,24 +55,32 @@ func (p *probe) Permissions() ([]pluginapi.Permission, error) { return p.permiss
 
 func (p *probe) Routes() ([]pluginapi.Route, error) { return p.routes, nil }
 
-func (p *probe) TelegramCommands() ([]pluginapi.TelegramCommand, error) { return p.commands, nil }
+func (p *probe) TelegramActions() ([]pluginapi.TelegramAction, error) { return p.actions, nil }
 
 func (p *probe) MCPTools() ([]pluginapi.MCPTool, error) { return p.tools, nil }
 
-// noteCommand is a command of the bot that names the permission the test gives it.
-type noteCommand struct {
+// noteAction is a bot action that names the identifier, the label, and the permission
+// that the test gives it.
+type noteAction struct {
+	id         string
+	label      string
 	permission string
 }
 
-func (c noteCommand) Meta() pluginapi.TelegramCommandMeta {
-	return pluginapi.TelegramCommandMeta{
-		Command: "notes", Description: "List the notes", Permission: c.permission,
+func (a noteAction) Meta() pluginapi.TelegramActionMeta {
+	id, label := a.id, a.label
+	if id == "" {
+		id = noteID
 	}
+
+	if label == "" {
+		label = "List the notes"
+	}
+
+	return pluginapi.TelegramActionMeta{ID: id, Label: label, Permission: a.permission}
 }
 
-func (noteCommand) Validate(telego.Update) error { return nil }
-
-func (noteCommand) Handle(*th.Context, telego.Update) error { return nil }
+func (noteAction) Run(*th.Context, telego.Update) error { return nil }
 
 func notePermissions() []pluginapi.Permission {
 	return []pluginapi.Permission{
@@ -107,7 +115,8 @@ type registrars struct {
 	permissions  *registry.PermissionRegistry
 	capabilities *registry.CapabilityRegistry
 	handlers     *handler.Registry
-	commands     *registry.TelegramCommandRegistry
+	actions      *registry.TelegramActionRegistry
+	links        *registry.BotLinks
 	tools        *registry.MCPToolRegistry
 	list         []registrar.Registrar
 }
@@ -117,7 +126,8 @@ func newRegistrars() *registrars {
 		permissions:  registry.NewPermissionRegistry(),
 		capabilities: registry.NewCapabilityRegistry(),
 		handlers:     handler.NewRegistry(),
-		commands:     registry.NewTelegramCommandRegistry(),
+		actions:      registry.NewTelegramActionRegistry(),
+		links:        &registry.BotLinks{},
 		tools:        registry.NewMCPToolRegistry(),
 	}
 
@@ -135,9 +145,11 @@ func newRegistrars() *registrars {
 			nil,
 			handler.WorkspaceAccess{Authorizer: authz.NewRoleAuthorizer(set.permissions)},
 		),
-		registrar.NewTelegramCommandRegistrar(
-			set.commands, set.capabilities, set.permissions,
-			tgcommand.Checks{Authorizer: authz.NewRoleAuthorizer(set.permissions)},
+		registrar.NewTelegramActionRegistrar(
+			set.actions,
+			set.capabilities,
+			set.permissions,
+			set.links,
 		),
 		registrar.NewMCPToolRegistrar(set.tools, set.capabilities, set.permissions),
 	}
@@ -184,7 +196,7 @@ func TestTheRegistryHoldsThePermissionsOfAPlugin(t *testing.T) {
 	}, set.capabilities.Of(toolPluginID)[registry.CapPermissions])
 }
 
-// PERMS-SC-011: A route that names no permission, a command that names one the
+// PERMS-SC-011: A route that names no permission, a bot action that names one the
 // plugin does not declare, and a plugin that declares one name twice each fail the
 // load, name the plugin and the entry, and leave nothing of that kind registered.
 func TestAnEntryWithNoDeclaredPermissionFailsTheLoad(t *testing.T) {
@@ -210,10 +222,10 @@ func TestAnEntryWithNoDeclaredPermissionFailsTheLoad(t *testing.T) {
 			entry:  "GET /notes",
 		},
 		{
-			name: "a command with an undeclared permission",
+			name: "a bot action with an undeclared permission",
 			plugin: &probe{
 				id: toolPluginID, permissions: notePermissions(),
-				commands: []pluginapi.TelegramCommand{noteCommand{permission: "notes.delete"}},
+				actions: []pluginapi.TelegramAction{noteAction{permission: "notes.delete"}},
 			},
 			target: errs.ErrPermissionUndeclared,
 			entry:  "notes.delete",
@@ -240,7 +252,7 @@ func TestAnEntryWithNoDeclaredPermissionFailsTheLoad(t *testing.T) {
 			assert.Contains(t, err.Error(), toolPluginID)
 			assert.Contains(t, err.Error(), tc.entry)
 			assert.Empty(t, set.capabilities.Of(toolPluginID)[registry.CapAPI], "no route")
-			assert.Empty(t, set.commands.All())
+			assert.Empty(t, set.actions.Plugins())
 			assert.Empty(t, set.tools.All())
 		})
 	}
@@ -270,7 +282,7 @@ func TestOneLocalNameOfTwoPluginsNamesTwoPermissions(t *testing.T) {
 }
 
 // PCAP-SC-004: The report of a plugin carries the permission of each route under the
-// prefix of the workspace, and the permission of each command.
+// prefix of the workspace, and the permission of each bot action.
 func TestTheReportCarriesThePermissionOfEachEntry(t *testing.T) {
 	t.Parallel()
 
@@ -283,7 +295,7 @@ func TestTheReportCarriesThePermissionOfEachEntry(t *testing.T) {
 			noteRoute(http.MethodGet, notesRead),
 			noteRoute(http.MethodPost, notesWrite),
 		},
-		commands: []pluginapi.TelegramCommand{noteCommand{permission: notesRead}},
+		actions: []pluginapi.TelegramAction{noteAction{permission: notesRead}},
 	}))
 
 	report := set.capabilities.Of(toolPluginID)
@@ -302,9 +314,12 @@ func TestTheReportCarriesThePermissionOfEachEntry(t *testing.T) {
 		},
 	}, report[registry.CapAPI])
 
-	assert.Equal(t, []registry.TelegramCommand{{
-		Command:     "dev_maroid_probe_notes",
-		Description: "List the notes (plugin dev.maroid.probe)",
-		Permission:  probeNotesRead,
-	}}, report[registry.CapTelegramCommands])
+	actions, ok := report[registry.CapTelegramActions].(registry.TelegramActionItems)
+	require.True(t, ok)
+	assert.Equal(t, []registry.TelegramActionItem{{
+		ID:         noteID,
+		Label:      "List the notes",
+		Permission: probeNotesRead,
+		Code:       "dev_maroid_probe_notes",
+	}}, actions.Items)
 }

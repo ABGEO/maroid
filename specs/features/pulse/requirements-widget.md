@@ -140,7 +140,7 @@ schedule, while pulse is paused and no item applies.
 **Examples:**
 
 - Normal case: Nina paused pulse at 08:00 until 2026-12-01. The widget shows
-  "Check-ins paused until 1 Dec 2026, 00:00.", the text of `/pause`.
+  "Check-ins paused until 1 Dec 2026, 00:00.", the text of Pause.
 - Limit case: Morning of 09:00 is done, and then Nina pauses pulse. The widget shows
   Morning, and no message.
 

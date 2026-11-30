@@ -4,7 +4,7 @@ title: The administrator, the plugin allowlist, and the enablement of a plugin
 type: spec
 status: approved
 created: 2026-10-02
-updated: 2026-10-16
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-16
 constrained_by: [SEC, OWN, ERR, API, RES, DAT, REP, JOB, TG, CLI, UI, ARC, TST, SPC, LNG]
@@ -60,7 +60,6 @@ answers a disabled plugin as absent.
 | `PLUGACC-FR-028`  | Section 4.3, `PLUGACC-SC-017`                                     |
 | `PLUGACC-FR-029`  | Section 4.3, `PLUGACC-SC-005`                                     |
 | `PLUGACC-FR-030`  | Section 4.3, `PLUGACC-SC-005`                                     |
-| `PLUGACC-FR-031`  | Postponed. Section 8                                              |
 | `PLUGACC-FR-032`  | Section 4.3, `PLUGACC-DD-010`, `PLUGACC-SC-023`                   |
 | `PLUGACC-FR-033`  | `spec-clients.md` section 4, `PLUGACC-SC-025`                     |
 | `PLUGACC-FR-034`  | Section 4.3, `PLUGACC-SC-026`                                     |
@@ -69,7 +68,6 @@ answers a disabled plugin as absent.
 | `PLUGACC-FR-037`  | `spec-clients.md` section 4, `PLUGACC-SC-031`                     |
 | `PLUGACC-FR-038`  | `spec-clients.md` section 2, `PLUGACC-SC-032`                     |
 | `PLUGACC-NFR-001` | `PLUGACC-DD-001`, `PLUGACC-SC-020`                                |
-| `PLUGACC-NFR-002` | Postponed. Section 8                                              |
 | `PLUGACC-INV-001` | Section 4.4, `PLUGACC-DD-001`, `PLUGACC-SC-013`                   |
 | `PLUGACC-INV-002` | `PLUGACC-DD-003`, `PLUGACC-SC-008`                                |
 | `PLUGACC-INV-003` | `PLUGACC-DD-005`, `PLUGACC-SC-005`                                |
@@ -491,11 +489,10 @@ plugin after the creation. A failure in the middle leaves a partial allowlist.
 
 ## 8. Out of scope for this specification
 
-| Postponed                                                      | Reason and the condition that brings it back                                                                                                                                                                             |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A job of a plugin that still declares `CronScopeShared`.       | Its plugin reads shared tables today, as `OWN-009` lets it. The feature that moves the plugin to the workspace moves the job to `CronScopePerWorkspace`, and `PLUGACC-FR-020` then reaches it.                           |
-| A history of the changes to an allowlist or an enablement.     | The requirements put it out of scope.                                                                                                                                                                                    |
-| The menu of each chat, `PLUGACC-FR-031` and `PLUGACC-NFR-002`. | The owner postponed it on 2026-10-04. The menu keeps every command, and the answer of `PLUGACC-FR-038` tells the person that the workspace does not enable the plugin. A later specification of the menu brings it back. |
+| Postponed                                                  | Reason and the condition that brings it back                                                                                                                                                   |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A job of a plugin that still declares `CronScopeShared`.   | Its plugin reads shared tables today, as `OWN-009` lets it. The feature that moves the plugin to the workspace moves the job to `CronScopePerWorkspace`, and `PLUGACC-FR-020` then reaches it. |
+| A history of the changes to an allowlist or an enablement. | The requirements put it out of scope.                                                                                                                                                          |
 
 ## Retired identifiers
 

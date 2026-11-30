@@ -14,8 +14,6 @@ import (
 	"github.com/abgeo/maroid/apps/hub/internal/plugin/host"
 	"github.com/abgeo/maroid/apps/hub/internal/plugin/registrar"
 	"github.com/abgeo/maroid/apps/hub/internal/registry"
-	tgcommand "github.com/abgeo/maroid/apps/hub/internal/telegram/command"
-	"github.com/abgeo/maroid/apps/hub/internal/workspace"
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/rest/idempotency"
 )
@@ -49,14 +47,14 @@ func New(
 	resolver auth.IdentityResolver,
 	idempotency idempotency.Store,
 	access handler.WorkspaceAccess,
-	workspacePrompter tgcommand.Prompter,
 	commandRegistry *registry.CommandRegistry,
 	cronRegistry *registry.CronRegistry,
 	handlerRegistry *handler.Registry,
 	migrationRegistry *registry.MigrationRegistry,
 	mqttSubscriberRegistry *registry.MQTTSubscriberRegistry,
 	pluginRegistry *registry.PluginRegistry,
-	telegramCommandRegistry *registry.TelegramCommandRegistry,
+	telegramActionRegistry *registry.TelegramActionRegistry,
+	botLinks *registry.BotLinks,
 	telegramConversationRegistry *registry.TelegramConversationRegistry,
 	telegramMessageRegistry *registry.TelegramMessageRegistry,
 	uiRegistry *registry.UIRegistry,
@@ -89,11 +87,11 @@ func New(
 			),
 			registrar.NewMigrationRegistrar(migrationRegistry, capabilityRegistry),
 			registrar.NewMQTTSubscriberRegistrar(mqttSubscriberRegistry, capabilityRegistry),
-			registrar.NewTelegramCommandRegistrar(
-				telegramCommandRegistry,
+			registrar.NewTelegramActionRegistrar(
+				telegramActionRegistry,
 				capabilityRegistry,
 				permissionRegistry,
-				telegramChecks(logger, workspacePrompter, access),
+				botLinks,
 			),
 			registrar.NewTelegramConversationRegistrar(
 				telegramConversationRegistry,
@@ -106,23 +104,6 @@ func New(
 			registrar.NewWidgetRegistrar(widgetRegistry, capabilityRegistry, permissionRegistry),
 			registrar.NewNotificationTopicRegistrar(notificationTopicRegistry, capabilityRegistry),
 		},
-	}
-}
-
-// telegramChecks holds what a command of a plugin passes: the checks of a route of a
-// plugin, and the answers of the bot.
-func telegramChecks(
-	logger *slog.Logger,
-	prompter tgcommand.Prompter,
-	access handler.WorkspaceAccess,
-) tgcommand.Checks {
-	return tgcommand.Checks{
-		Logger:      logger,
-		Prompter:    prompter,
-		Replier:     tgcommand.TextReply{},
-		Workspaces:  workspace.NewManager(access.DB),
-		Enablements: access.Enablements,
-		Authorizer:  access.Authorizer,
 	}
 }
 

@@ -4,7 +4,7 @@ title: Telegram
 type: guideline
 status: active
 created: 2026-09-11
-updated: 2026-11-23
+updated: 2026-11-30
 scope: [apps/hub/internal/telegram/, libs/pluginapi/telegram/]
 related: [PLG, SEC, API, OWN]
 ---
@@ -26,14 +26,14 @@ The hub registers the webhook with Telegram at the start when `telegram.setup` i
 
 ## TG-003
 
-A plugin declares a command as `pluginapi.TelegramCommand`.
-The interface has `Meta`, `Validate`, and `Handle`.
-`Validate` decides whether the update belongs to the command. `Handle` runs it.
+A plugin declares a bot action as `pluginapi.TelegramAction`. The interface has
+`Meta` and `Run`. `Meta` gives the identifier, the label, and the permission. A
+label is plain text with no emoji. A plugin declares no Telegram command. `ADR-0033`.
 
 ## TG-004
 
-Command metadata carries a scope. The hub groups the commands by scope and
-registers each group with Telegram.
+The hub declares every Telegram command, and registers them one time for the
+default scope. In a group, each command of the hub is ephemeral. `ADR-0033`.
 
 ## TG-005
 
@@ -54,7 +54,7 @@ keeps it. The store of a conversation stays in memory. `ADR-0025`.
 ## TG-007
 
 A plugin sends a message through the host. `pluginapi.TelegramBot` answers within
-an update: a command or a step of a conversation, with the chat of that update.
+an update: a bot action or a step of a conversation, with the chat of that update.
 `message.Messenger` sends a plugin message (`GLO-plugin-message`) to the
 acting user, and the plugin never names a chat. A plugin does not use the telego
 client directly. `ADR-0025`.
@@ -66,15 +66,16 @@ owns the chat of a person.
 
 The hub routes one update to one receiver, in this order:
 
-1. A command goes to its command.
-2. A press on a button of a plugin message goes to the plugin that sent it.
-3. A reply to a plugin message goes to the plugin that holds an open claim on it.
-4. A plain message goes to the open conversation of the sender.
-5. A plain message with no conversation goes to the oldest open claim of the sender.
-6. Any other update goes to the handlers of the hub, as before.
+1. A command goes to the hub.
+2. A press on a button of the bot menu goes to the hub.
+3. A press on a button of a plugin message goes to the plugin that sent it.
+4. A reply to a plugin message goes to the plugin that holds an open claim on it.
+5. A plain message goes to the open conversation of the sender.
+6. A plain message with no conversation goes to the oldest open claim of the sender.
+7. Any other update goes to the handlers of the hub, as before.
 
 A press and a reply reach the plugin with the acting user and no acting workspace.
-`ADR-0025`.
+`ADR-0025`, `ADR-0033`.
 
 ## Retired identifiers
 

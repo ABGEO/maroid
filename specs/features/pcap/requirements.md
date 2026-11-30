@@ -4,7 +4,7 @@ title: The capabilities that a plugin declares
 type: requirements
 status: approved
 created: 2026-09-21
-updated: 2026-10-05
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-05
 constrained_by: [PLG, ARC, API, UI]
@@ -109,11 +109,11 @@ capability makes ten requests to render one page.
 
 - Normal case: a plugin serves four routes. The report names the capability and
   the method and the path of each route.
-- Normal case: a plugin answers two bot commands. The report names the
-  capability, and each command with the text that describes it.
+- Normal case: a plugin offers two bot actions. The report names the
+  capability, and each bot action with its label and its start link.
 - Normal case: a plugin declares two permissions. The report names the
   capability, and each permission with the lowest workspace role that holds it.
-  Each route, command, and function for an agent names the permission it needs.
+  Each route, bot action, and function for an agent names the permission it needs.
 - Limit case: a plugin declares settings. The report names the capability and no
   item, because the surface that serves the schema holds the fields.
 - Unwanted case: the report names a capability and omits items that the plugin

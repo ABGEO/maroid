@@ -14,7 +14,7 @@ import (
 	"github.com/abgeo/maroid/plugins/parking/errs"
 	"github.com/abgeo/maroid/plugins/parking/model"
 	"github.com/abgeo/maroid/plugins/parking/service"
-	"github.com/abgeo/maroid/plugins/parking/telegram/command"
+	"github.com/abgeo/maroid/plugins/parking/telegram/action"
 	"github.com/abgeo/maroid/plugins/parking/telegram/conversation/step"
 )
 
@@ -111,8 +111,8 @@ func (fakePages) RouteURL(context.Context, string) (string, error) {
 	return "", pluginapi.ErrPageAddressAbsent
 }
 
-func newNotice() *command.Notice {
-	return command.NewNotice(fakePages{})
+func newNotice() *action.Notice {
+	return action.NewNotice(fakePages{})
 }
 
 func newContext() *conversationapi.Context {

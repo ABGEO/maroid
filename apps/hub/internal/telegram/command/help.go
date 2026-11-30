@@ -1,59 +1,33 @@
 package command
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 
-	"github.com/abgeo/maroid/apps/hub/internal/registry"
-	"github.com/abgeo/maroid/libs/pluginapi"
+	"github.com/abgeo/maroid/apps/hub/internal/telegram/reply"
 )
 
-// Help represents the help command.
-type Help struct {
-	bot             *telego.Bot
-	commandRegistry *registry.TelegramCommandRegistry
+const helpText = `/menu  Open the menu of this workspace
+/workspace  Pick the workspace of this chat
+/cancel  End the open conversation
+/help  Show this help
+/start  Show the greeting`
+
+// Help is the command /help. It names the commands of the hub and no bot action.
+type Help struct{}
+
+var _ Command = Help{}
+
+// Meta names the command.
+func (Help) Meta() Meta {
+	return Meta{Name: "help", Description: "Show the commands of the bot", Ephemeral: true}
 }
 
-var _ pluginapi.TelegramCommand = (*Help)(nil)
-
-// NewHelp creates a new Help command.
-func NewHelp(bot *telego.Bot, commandRegistry *registry.TelegramCommandRegistry) *Help {
-	return &Help{
-		bot:             bot,
-		commandRegistry: commandRegistry,
-	}
-}
-
-// Meta returns the metadata for the command.
-func (c *Help) Meta() pluginapi.TelegramCommandMeta {
-	return pluginapi.TelegramCommandMeta{
-		Command:     "help",
-		Description: "Show help information",
-	}
-}
-
-// Validate checks if the update is valid for this command.
-func (c *Help) Validate(_ telego.Update) error {
-	return nil
-}
-
-// Handle processes the help command.
-func (c *Help) Handle(ctx *th.Context, update telego.Update) error {
-	return sendMessage(ctx, update, c.buildHelpMessage())
-}
-
-func (c *Help) buildHelpMessage() string {
-	var textBuilder strings.Builder
-
-	textBuilder.WriteString("Here’s what I can do for you 👇\n\n")
-
-	for _, cmd := range c.commandRegistry.All() {
-		meta := cmd.Meta()
-		fmt.Fprintf(&textBuilder, "/%s - %s\n", meta.Command, meta.Description)
+// Handle answers the help text.
+func (Help) Handle(ctx *th.Context, update telego.Update) error {
+	if update.Message == nil {
+		return ErrNoMessage
 	}
 
-	return textBuilder.String()
+	return reply.Send(ctx, update, helpText, nil) //nolint:wrapcheck // reply names the step.
 }

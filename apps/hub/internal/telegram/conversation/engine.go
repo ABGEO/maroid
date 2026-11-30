@@ -45,6 +45,25 @@ func (e *Engine) Holds(telegramUserID string) bool {
 	return state != nil
 }
 
+// Cancel ends the open conversation of the person with the Telegram identifier. It
+// reports false when the person holds none.
+func (e *Engine) Cancel(_ context.Context, telegramUserID string) (bool, error) {
+	state, err := e.store.Get(telegramUserID)
+	if err != nil {
+		return false, fmt.Errorf("reading the conversation state: %w", err)
+	}
+
+	if state == nil {
+		return false, nil
+	}
+
+	if err = e.store.Clear(telegramUserID); err != nil {
+		return false, fmt.Errorf("clearing the conversation state: %w", err)
+	}
+
+	return true, nil
+}
+
 // HandleMessage processes an incoming Telegram update, updates the conversation state accordingly,
 // and triggers the appropriate step handlers.
 // If there is no active conversation for the user, it simply returns without doing anything.

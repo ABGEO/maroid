@@ -4,7 +4,7 @@ title: The plants of a workspace, their environments, and their care
 type: requirements
 status: approved
 created: 2026-10-10
-updated: 2026-11-22
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-11-22
 constrained_by: [OWN, DAT, SEC, NTF, JOB, CFG, RES, TG]
@@ -266,9 +266,9 @@ When every notification route fails, Maroid must record the failure and send the
 
 ### `GARDEN-FR-034`
 
-The bot must answer the command `care` of the plugin with the attention list of the acting workspace.
+The bot must answer the bot action `care` of the plugin with the attention list of the acting workspace.
 
-**Why:** The hub names each command of a plugin with the plugin identifier, so a person sends `/dev_maroid_jasmine_care`.
+**Why:** A person opens the bot menu, or the start link with the link code `dev_maroid_jasmine_care`. `ADR-0033`.
 
 **Examples:**
 
@@ -355,7 +355,7 @@ A plant holds at most one care interval for each maintenance type.
 | `CFG-007` | Configuration | The configuration holds the schedule only. `NOTIF` holds the routing of each workspace.             |
 | `JOB-006` | Jobs          | A slow reminder run does not start a second run.                                                    |
 | `RES-005` | REST          | Each list answers a page.                                                                           |
-| `TG-003`  | Telegram      | The command `care` declares its permission in its metadata. Read is viewer.                         |
+| `TG-003`  | Telegram      | The bot action `care` declares its permission in its metadata. Read is viewer.                      |
 
 ## 9. Open questions
 

@@ -1,0 +1,71 @@
+package action
+
+import (
+	"fmt"
+
+	"github.com/mymmrac/telego"
+	th "github.com/mymmrac/telego/telegohandler"
+
+	"github.com/abgeo/maroid/libs/pluginapi"
+	"github.com/abgeo/maroid/plugins/parking/permission"
+	"github.com/abgeo/maroid/plugins/parking/service"
+)
+
+// Stop is the bot action that stops the active parking session.
+type Stop struct {
+	apiClientSvc service.APIClientService
+	answers      *Notice
+}
+
+var _ pluginapi.TelegramAction = (*Stop)(nil)
+
+// NewStop creates a new Stop.
+func NewStop(
+	apiClientSvc service.APIClientService,
+	answers *Notice,
+) *Stop {
+	return &Stop{
+		apiClientSvc: apiClientSvc,
+		answers:      answers,
+	}
+}
+
+// Meta returns the metadata for the command.
+func (c *Stop) Meta() pluginapi.TelegramActionMeta {
+	return pluginapi.TelegramActionMeta{
+		ID:         "stop",
+		Label:      "Stop",
+		Permission: permission.SessionsWrite,
+	}
+}
+
+// Run processes the command.
+func (c *Stop) Run(ctx *th.Context, update telego.Update) error {
+	session, err := c.apiClientSvc.GetActiveSession(ctx.Context())
+	if err != nil {
+		return replyFailure(ctx, update, c.answers, fmt.Errorf("fetching active session: %w", err))
+	}
+
+	if session == nil {
+		return sendMessage(ctx, update, "No active parking session to stop.")
+	}
+
+	stopped, err := c.apiClientSvc.StopParking(ctx.Context(), session.ID)
+	if err != nil {
+		return replyFailure(ctx, update, c.answers, fmt.Errorf("stopping parking session: %w", err))
+	}
+
+	text := fmt.Sprintf(
+		"Parking stopped!\n\n"+
+			"Lot: <b>%s</b>\n"+
+			"Address: <b>%s</b>\n"+
+			"Started at: <b>%s</b>\n"+
+			"Ended at: <b>%s</b>",
+		stopped.ParkingPlace.UniqueNumber,
+		stopped.ParkingPlace.Address,
+		stopped.StartDate,
+		ptrOr(stopped.EndDate, "unknown"),
+	)
+
+	return sendMessage(ctx, update, text)
+}

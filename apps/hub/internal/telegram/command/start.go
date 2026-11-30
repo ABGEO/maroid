@@ -1,71 +1,71 @@
 package command
 
 import (
-	"strings"
-
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
-
-	"github.com/abgeo/maroid/apps/hub/internal/registry"
-	"github.com/abgeo/maroid/libs/pluginapi"
 )
 
-// Start represents the start command.
-type Start struct {
-	commandRegistry *registry.TelegramCommandRegistry
+const (
+	greetingText = "Hey, I am Maroid 🤖 I automate the small things for you, " +
+		"so you can get on with your day.\n\n" +
+		"/menu shows what I can do in this workspace.\n" +
+		"/help lists every command."
+	unknownLinkText = "I do not know this link. Send /menu to see what I can do."
+)
+
+// ActionRunner runs the bot action of a link code. botmenu.Runner satisfies it.
+type ActionRunner interface {
+	Run(ctx *th.Context, request telego.Update, code string) (bool, error)
 }
 
-var _ pluginapi.TelegramCommand = (*Start)(nil)
+// Start is the command /start. With a payload, it runs the bot action of a start link.
+type Start struct {
+	runner ActionRunner
+}
+
+var _ Command = (*Start)(nil)
 
 // NewStart creates a new Start command.
-func NewStart(commandRegistry *registry.TelegramCommandRegistry) *Start {
-	return &Start{
-		commandRegistry: commandRegistry,
-	}
+func NewStart(runner ActionRunner) *Start {
+	return &Start{runner: runner}
 }
 
-// Meta returns the metadata for the command.
-func (c *Start) Meta() pluginapi.TelegramCommandMeta {
-	return pluginapi.TelegramCommandMeta{
-		Command:     "start",
-		Description: "Start interacting with the bot",
-	}
+// Meta names the command.
+func (c *Start) Meta() Meta {
+	return Meta{Name: "start", Description: "Show the greeting"}
 }
 
-// Validate checks if the update is valid for this command.
-func (c *Start) Validate(_ telego.Update) error {
+// Handle answers the greeting, or runs the bot action of the payload.
+func (c *Start) Handle(ctx *th.Context, update telego.Update) error {
+	if update.Message == nil {
+		return ErrNoMessage
+	}
+
+	_, _, args := tu.ParseCommand(update.Message.Text)
+	if len(args) == 0 {
+		return sendMessageWithMarkup(ctx, update, greetingText, tu.ReplyKeyboardRemove())
+	}
+
+	found, err := c.runner.Run(ctx, requestOf(update), args[0])
+	if err != nil {
+		return err //nolint:wrapcheck // the runner names the step that failed.
+	}
+
+	if !found {
+		return sendMessage(ctx, update, unknownLinkText)
+	}
+
 	return nil
 }
 
-// Handle processes the start command.
-func (c *Start) Handle(ctx *th.Context, update telego.Update) error {
-	_, _, args := tu.ParseCommand(update.Message.Text)
-	if len(args) > 0 {
-		return c.processArguments(ctx, update, args)
-	}
+// requestOf is the message of the person with no text, so a bot action reads no
+// command as its own input.
+func requestOf(update telego.Update) telego.Update {
+	message := *update.Message
+	message.Text = ""
+	message.Entities = nil
+	update.Message = &message
 
-	return sendMessage(ctx, update, `Hello there 👋! I’m Maroid, your assistant for automating tasks.
-
-Type /help to see what I can do and get started 🚀`)
-}
-
-func (c *Start) processArguments(ctx *th.Context, update telego.Update, args []string) error {
-	cmd, ok := c.commandRegistry.Get(args[0])
-	if !ok {
-		return sendMessage(
-			ctx,
-			update,
-			"Sorry, I couldn't recognize the command you provided.\nPlease type /help to see the list of available commands.",
-		)
-	}
-
-	// Rewrite message text so the routed command sees its own name.
-	update.Message.Text = "/" + strings.Join(args, " ")
-
-	if err := cmd.Validate(update); err != nil {
-		return sendMessage(ctx, update, err.Error())
-	}
-
-	return cmd.Handle(ctx, update) //nolint:wrapcheck
+	return update
 }

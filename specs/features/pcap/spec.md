@@ -4,7 +4,7 @@ title: The capabilities that a plugin declares
 type: spec
 status: approved
 created: 2026-09-21
-updated: 2026-10-05
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-05
 constrained_by: [PLG, ARC, API, ERR, UI, TS, PKG, GO, DEP]
@@ -102,7 +102,7 @@ const (
     CapCLI                   Capability = "cli"
     CapCron                  Capability = "cron"
     CapMQTT                  Capability = "mqtt"
-    CapTelegramCommands      Capability = "telegramCommands"
+    CapTelegramActions       Capability = "telegramActions"
     CapTelegramConversations Capability = "telegramConversations"
     CapMCPTools              Capability = "mcpTools"
 )
@@ -173,7 +173,7 @@ of `/plugins` do not change.
 | `cli`                   | `[{ command }]`                             | `CommandRegistrar`                         | `PCAP-FR-004`                |
 | `cron`                  | `[{ id, schedule }]`                        | `CronRegistrar`                            | `PCAP-FR-004`                |
 | `mqtt`                  | `[{ id, topic }]`                           | `MQTTSubscriberRegistrar`                  | `PCAP-FR-004`                |
-| `telegramCommands`      | `[{ command, description, permission }]`    | `TelegramCommandRegistrar`                 | `PCAP-FR-004`                |
+| `telegramActions`       | `[{ id, label, permission, code, link }]`   | `TelegramActionRegistrar`                  | `PCAP-FR-004`, `ADR-0033`    |
 | `telegramConversations` | `[{ id, entry }]`                           | `TelegramConversationRegistrar`            | `PCAP-FR-004`                |
 | `mcpTools`              | `[{ name, description, permission }]`       | `MCPToolRegistrar`                         | `PCAP-FR-004`                |
 | `permissions`           | `[{ name, role }]`                          | The registrar of the permission capability | `PCAP-FR-004`, `SEC-013`     |
@@ -469,12 +469,12 @@ name of a registrar.
 
 **Layer:** integration
 
-**Given** a loaded plugin that serves two routes and answers one bot command.
+**Given** a loaded plugin that serves two routes and offers one bot action.
 **When** a client reads the plugin list.
 **Then** the `api` capability carries the method, the path, and the permission of
 both routes, each path under `/workspaces/{workspaceId}`, and the
-`telegramCommands` capability carries the command, the description, and the
-permission of the one command.
+`telegramActions` capability carries the identifier, the label, the permission, the
+link code, and the link of the one bot action.
 
 ### `PCAP-SC-005` (verifies `PCAP-FR-005`)
 

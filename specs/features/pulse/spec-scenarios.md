@@ -4,7 +4,7 @@ title: The check-ins of a person, the scenarios
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-28
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-11-29
 constrained_by: [TST, OWN, TRC]
@@ -61,11 +61,11 @@ of 13:00 sends nothing. The questions, the check-ins, and the values stay.
 **Verifies:** `PULSE-FR-003`
 **Layer:** integration
 
-**When** Nina sends `/pause 2026-12-01` on 2026-11-28, and `tick` runs at 09:00 of
-each day to 2026-12-01.
+**When** Nina answers the question of Pause with `2026-12-01` on 2026-11-28, and
+`tick` runs at 09:00 of each day to 2026-12-01.
 **Then** `paused_until` is 2026-11-30T20:00:00Z, no round fires on 28, 29, or 30
-November, and "Morning" fires at 09:00 on 1 December. With `/pause 3d` at 10:00 on
-2026-11-28, `paused_until` is 10:00 on 2026-12-01, and "Morning" of that day never
+November, and "Morning" fires at 09:00 on 1 December. With the answer `3d` at 10:00
+on 2026-11-28, `paused_until` is 10:00 on 2026-12-01, and "Morning" of that day never
 fires.
 
 ### `PULSE-SC-005`
@@ -73,10 +73,10 @@ fires.
 **Verifies:** `PULSE-FR-003`
 **Layer:** unit
 
-**When** Nina sends `/pause yesterday`, `/pause 2025-01-01`, and `/pause 400d`, then
-`/resume` during a pause.
+**When** Nina answers the question of Pause with `yesterday`, `2025-01-01`, and
+`400d`, then runs Resume during a pause.
 **Then** each of the first three answers the format, and `paused_until` does not
-change. `/resume` answers `Check-ins resumed.` and clears it.
+change. Resume answers `Check-ins resumed.` and clears it.
 
 ### `PULSE-SC-006`
 
