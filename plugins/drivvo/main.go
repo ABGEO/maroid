@@ -26,7 +26,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.drivvo"),
 	Name:        "Drivvo",
 	Description: "Vehicles, refuels, maintenance, and costs from Drivvo.",
-	Version:     "0.1.0",
+	Version:     "0.1.1",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -150,10 +150,12 @@ func (p *DrivvoPlugin) UIManifest() (*pluginapi.UIManifest, error) {
 		Routes: []pluginapi.UIRoute{
 			{Path: "/overview", Label: "Overview"},
 			{Path: "/history", Label: "History"},
-			{Path: "/refuels", Label: "Refuels"},
-			{Path: "/maintenances", Label: "Maintenance"},
-			{Path: "/expenses", Label: "Expenses"},
-			{Path: "/incomes", Label: "Income"},
+			{Label: "Log entries", Children: []pluginapi.UIRoute{
+				{Path: "/refuels", Label: "Refuels"},
+				{Path: "/maintenances", Label: "Maintenance"},
+				{Path: "/expenses", Label: "Expenses"},
+				{Path: "/incomes", Label: "Income"},
+			}},
 			{Path: "/reminders", Label: "Reminders"},
 			{Path: "/account", Label: "Account"},
 		},

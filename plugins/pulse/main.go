@@ -38,7 +38,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.pulse"),
 	Name:        "Pulse",
 	Description: "Check-ins that ask about your day on Telegram, and the values of the answers.",
-	Version:     "0.4.0",
+	Version:     "0.4.1",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -177,15 +177,21 @@ func (p *PulsePlugin) UIManifest() (*pluginapi.UIManifest, error) {
 
 	return &pluginapi.UIManifest{
 		Routes: []pluginapi.UIRoute{
-			{Path: "/data", Label: "Data"},
-			{Path: "/history", Label: "History"},
+			{Label: "Records", Children: []pluginapi.UIRoute{
+				{Path: "/data", Label: "Data"},
+				{Path: "/history", Label: "History"},
+			}},
 			{Path: "/map", Label: "Map"},
 			{Path: "/calendar", Label: "Calendar"},
-			{Path: "/swarm", Label: "Swarm"},
-			{Path: "/flights", Label: "Flights"},
-			{Path: "/checkins", Label: "Check-ins"},
-			{Path: "/questions", Label: "Questions"},
-			{Path: "/preferences", Label: "Preferences"},
+			{Label: "Sources", Children: []pluginapi.UIRoute{
+				{Path: "/swarm", Label: "Swarm"},
+				{Path: "/flights", Label: "Flights"},
+			}},
+			{Label: "Setup", Children: []pluginapi.UIRoute{
+				{Path: "/checkins", Label: "Check-ins"},
+				{Path: "/questions", Label: "Questions"},
+				{Path: "/preferences", Label: "Preferences"},
+			}},
 		},
 		Assets: assets,
 	}, nil

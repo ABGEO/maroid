@@ -4,7 +4,7 @@ title: The check-ins of a person
 type: spec
 status: approved
 created: 2026-11-23
-updated: 2026-11-29
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-11-29
 constrained_by: [PLG, DAT, OWN, JOB, TG, UI, RES, PERMS, TGMSG, BLD]
@@ -204,7 +204,19 @@ A wrong argument answers `Send /pause with a date, 2026-12-01, or a duration, 3d
 **Capabilities.** `migrations`, `ui`, `api`, `cron`, `permissions`,
 `telegram_commands`, `telegram_messages`, and `widgets` (`spec-widget.md`).
 
-**Pages.** `UIManifest.Routes`, in this order:
+**Navigation.** `UIManifest.Routes` groups the navigation entries of every pulse page,
+in this order. A navigation group folds its entries (`NAVGRP-FR-001`). `Meta.Version`
+becomes `0.4.1`.
+
+| Item     | Kind             | Entries                           |
+| -------- | ---------------- | --------------------------------- |
+| Records  | navigation group | Data, History                     |
+| Map      | navigation entry | `/map`                            |
+| Calendar | navigation entry | `/calendar`                       |
+| Sources  | navigation group | Swarm, Flights                    |
+| Setup    | navigation group | Check-ins, Questions, Preferences |
+
+**Pages.** The pages of this specification:
 
 | Path           | Label       | Shows                                                                        | Realizes                         |
 | -------------- | ----------- | ---------------------------------------------------------------------------- | -------------------------------- |
