@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
+	"github.com/abgeo/maroid/libs/pluginapi/telegram/conversation"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
 	"github.com/abgeo/maroid/libs/pluginconfig"
 	"github.com/abgeo/maroid/plugins/pulse/cli"
@@ -26,7 +27,8 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/settings"
 	"github.com/abgeo/maroid/plugins/pulse/swarm"
 	"github.com/abgeo/maroid/plugins/pulse/telegram"
-	"github.com/abgeo/maroid/plugins/pulse/telegram/command"
+	"github.com/abgeo/maroid/plugins/pulse/telegram/action"
+	pulseconversation "github.com/abgeo/maroid/plugins/pulse/telegram/conversation"
 	"github.com/abgeo/maroid/plugins/pulse/widget"
 	"github.com/abgeo/maroid/plugins/pulse/zone"
 )
@@ -38,7 +40,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.pulse"),
 	Name:        "Pulse",
 	Description: "Check-ins that ask about your day on Telegram, and the values of the answers.",
-	Version:     "0.4.1",
+	Version:     "0.5.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -55,18 +57,21 @@ type PulsePlugin struct {
 	swarm     *swarm.Service
 	jetLovers *jetlovers.Service
 	now       func() time.Time
+	// conversations starts the conversation of a pause. The host gives it.
+	conversations conversation.Engine
 }
 
 var (
-	_ pluginapi.MigrationPlugin       = (*PulsePlugin)(nil)
-	_ pluginapi.UIPlugin              = (*PulsePlugin)(nil)
-	_ pluginapi.RoutePlugin           = (*PulsePlugin)(nil)
-	_ pluginapi.CronPlugin            = (*PulsePlugin)(nil)
-	_ pluginapi.PermissionPlugin      = (*PulsePlugin)(nil)
-	_ pluginapi.TelegramCommandPlugin = (*PulsePlugin)(nil)
-	_ pluginapi.TelegramMessagePlugin = (*PulsePlugin)(nil)
-	_ pluginapi.WidgetPlugin          = (*PulsePlugin)(nil)
-	_ pluginapi.CommandPlugin         = (*PulsePlugin)(nil)
+	_ pluginapi.MigrationPlugin            = (*PulsePlugin)(nil)
+	_ pluginapi.UIPlugin                   = (*PulsePlugin)(nil)
+	_ pluginapi.RoutePlugin                = (*PulsePlugin)(nil)
+	_ pluginapi.CronPlugin                 = (*PulsePlugin)(nil)
+	_ pluginapi.PermissionPlugin           = (*PulsePlugin)(nil)
+	_ pluginapi.TelegramActionPlugin       = (*PulsePlugin)(nil)
+	_ pluginapi.TelegramConversationPlugin = (*PulsePlugin)(nil)
+	_ pluginapi.TelegramMessagePlugin      = (*PulsePlugin)(nil)
+	_ pluginapi.WidgetPlugin               = (*PulsePlugin)(nil)
+	_ pluginapi.CommandPlugin              = (*PulsePlugin)(nil)
 )
 
 // New creates a plugin instance from the configuration of the place, the weather, and
@@ -111,6 +116,7 @@ var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (p
 
 	plugin := newPlugin(host.Logger(), database, messenger, bot, time.Now)
 	plugin.config = pluginConfig
+	plugin.conversations = host.TelegramConversationEngine()
 	plugin.lookup = job.NewLookup(job.LookupDeps{
 		Logger:   host.Logger(),
 		DB:       database,
@@ -246,11 +252,18 @@ func (p *PulsePlugin) Permissions() ([]pluginapi.Permission, error) {
 	}, nil
 }
 
-// TelegramCommands returns /pause and /resume.
-func (p *PulsePlugin) TelegramCommands() ([]pluginapi.TelegramCommand, error) {
-	return []pluginapi.TelegramCommand{
-		command.NewPause(p.settings, p.bot, p.now),
-		command.NewResume(p.settings, p.bot),
+// TelegramActions returns Pause and Resume.
+func (p *PulsePlugin) TelegramActions() ([]pluginapi.TelegramAction, error) {
+	return []pluginapi.TelegramAction{
+		action.NewPause(p.conversations),
+		action.NewResume(p.settings, p.bot),
+	}, nil
+}
+
+// TelegramConversations returns the conversation that asks for the end of a pause.
+func (p *PulsePlugin) TelegramConversations() ([]conversation.Conversation, error) {
+	return []conversation.Conversation{
+		pulseconversation.NewPause(action.NewEnder(p.settings, p.now), p.bot),
 	}, nil
 }
 

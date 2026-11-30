@@ -18,8 +18,9 @@ type ChatWorkspaces interface {
 }
 
 // ActingWorkspace returns a middleware that puts the workspace of the chat and the
-// role of the sender in it into the context of the update. An update with no workspace still reaches the commands of
-// the hub, and the wrapper of a plugin command refuses it.
+// role of the sender in it into the context of the update. An update with no
+// workspace still reaches the commands of the hub, and the runner of a bot action
+// asks for one.
 func ActingWorkspace(logger *slog.Logger, chats ChatWorkspaces) th.Handler {
 	return func(ctx *th.Context, update telego.Update) error {
 		acting, role := resolveActingWorkspace(ctx, logger, chats, update)
@@ -31,6 +32,21 @@ func ActingWorkspace(logger *slog.Logger, chats ChatWorkspaces) th.Handler {
 			pluginapi.ContextWithActingWorkspace(ctx.Context(), acting), role,
 		)).Next(update)
 	}
+}
+
+// Reselect answers the context of the update with the workspace that the chat acts in
+// now, for a handler that changed the selection after the middleware ran.
+func Reselect(
+	ctx *th.Context,
+	logger *slog.Logger,
+	chats ChatWorkspaces,
+	update telego.Update,
+) *th.Context {
+	acting, role := resolveActingWorkspace(ctx, logger, chats, update)
+
+	return ctx.WithContext(workspace.ContextWithRole(
+		pluginapi.ContextWithActingWorkspace(ctx.Context(), acting), role,
+	))
 }
 
 func resolveActingWorkspace(

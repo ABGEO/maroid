@@ -12,7 +12,7 @@ import (
 	conversationapi "github.com/abgeo/maroid/libs/pluginapi/telegram/conversation"
 	"github.com/abgeo/maroid/plugins/parking/errs"
 	"github.com/abgeo/maroid/plugins/parking/service"
-	"github.com/abgeo/maroid/plugins/parking/telegram/command"
+	"github.com/abgeo/maroid/plugins/parking/telegram/action"
 )
 
 var lotNumberRegex = regexp.MustCompile(`^[A-Ca-c]\d+$`)
@@ -21,7 +21,7 @@ var lotNumberRegex = regexp.MustCompile(`^[A-Ca-c]\d+$`)
 type EnterLot struct {
 	telegramBot  pluginapi.TelegramBot
 	apiClientSvc service.APIClientService
-	answers      *command.Notice
+	answers      *action.Notice
 }
 
 var _ conversationapi.Step = (*EnterLot)(nil)
@@ -30,7 +30,7 @@ var _ conversationapi.Step = (*EnterLot)(nil)
 func NewEnterLot(
 	telegramBot pluginapi.TelegramBot,
 	apiClientSvc service.APIClientService,
-	answers *command.Notice,
+	answers *action.Notice,
 ) *EnterLot {
 	return &EnterLot{
 		telegramBot:  telegramBot,

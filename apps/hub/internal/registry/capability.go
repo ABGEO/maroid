@@ -18,7 +18,7 @@ const (
 	CapCLI                   Capability = "cli"
 	CapCron                  Capability = "cron"
 	CapMQTT                  Capability = "mqtt"
-	CapTelegramCommands      Capability = "telegram_commands"
+	CapTelegramActions       Capability = "telegram_actions"
 	CapTelegramConversations Capability = "telegram_conversations"
 	CapTelegramMessages      Capability = "telegram_messages"
 	CapMCPTools              Capability = "mcp_tools"

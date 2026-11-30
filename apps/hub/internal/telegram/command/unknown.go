@@ -3,36 +3,19 @@ package command
 import (
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
-
-	"github.com/abgeo/maroid/libs/pluginapi"
 )
 
-// Unknown represents the unknown command.
-type Unknown struct {
-	bot *telego.Bot
-}
+const unknownCommandText = "I do not know this command. Send /menu to see what I can do."
 
-var _ pluginapi.TelegramCommand = (*Unknown)(nil)
+// Unknown answers a command that the hub does not offer, a typed name of a bot action
+// included.
+type Unknown struct{}
 
-// NewUnknown creates a new Unknown command.
-func NewUnknown(bot *telego.Bot) *Unknown {
-	return &Unknown{
-		bot: bot,
+// Handle answers the text of an unknown command.
+func (Unknown) Handle(ctx *th.Context, update telego.Update) error {
+	if update.Message == nil {
+		return ErrNoMessage
 	}
-}
 
-// Meta returns the metadata for the command.
-func (c *Unknown) Meta() pluginapi.TelegramCommandMeta {
-	// Unknown command does not need to be registered.
-	return pluginapi.TelegramCommandMeta{}
-}
-
-// Validate checks if the update is valid for this command.
-func (c *Unknown) Validate(_ telego.Update) error {
-	return nil
-}
-
-// Handle processes the unknown command.
-func (c *Unknown) Handle(ctx *th.Context, update telego.Update) error {
-	return sendMessage(ctx, update, "❓ Unknown command. Type /help to see what I can do.")
+	return sendMessage(ctx, update, unknownCommandText)
 }

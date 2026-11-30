@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -13,6 +14,8 @@ import (
 
 	"github.com/abgeo/maroid/apps/hub/internal/domain/errs"
 	"github.com/abgeo/maroid/apps/hub/internal/model"
+	telegrammiddleware "github.com/abgeo/maroid/apps/hub/internal/telegram/middleware"
+	"github.com/abgeo/maroid/apps/hub/internal/telegram/reply"
 	"github.com/abgeo/maroid/libs/pluginapi"
 )
 
@@ -20,7 +23,7 @@ import (
 const WorkspaceCallbackPrefix = "workspace:"
 
 // ErrNoMessage reports an update that carries no message to answer.
-var ErrNoMessage = errors.New("the update carries no message")
+var ErrNoMessage = reply.ErrNoMessage
 
 // WorkspaceChats keeps the workspace that each chat of the acting user acts in.
 // workspace.ChatSelection satisfies it.
@@ -41,8 +44,8 @@ type Workspace struct {
 }
 
 var (
-	_ pluginapi.TelegramCommand = (*Workspace)(nil)
-	_ Prompter                  = (*Workspace)(nil)
+	_ Command  = (*Workspace)(nil)
+	_ Prompter = (*Workspace)(nil)
 )
 
 // NewWorkspace creates a new Workspace command.
@@ -50,21 +53,9 @@ func NewWorkspace(chats WorkspaceChats) *Workspace {
 	return &Workspace{chats: chats}
 }
 
-// Meta returns the metadata for the command.
-func (c *Workspace) Meta() pluginapi.TelegramCommandMeta {
-	return pluginapi.TelegramCommandMeta{
-		Command:     "workspace",
-		Description: "Pick the workspace of this chat",
-	}
-}
-
-// Validate checks that the update carries a message to answer.
-func (c *Workspace) Validate(update telego.Update) error {
-	if update.Message == nil {
-		return ErrNoMessage
-	}
-
-	return nil
+// Meta names the command.
+func (c *Workspace) Meta() Meta {
+	return Meta{Name: "workspace", Description: "Pick the workspace of this chat", Ephemeral: true}
 }
 
 // Handle answers the buttons of the workspaces of the person.
@@ -84,7 +75,8 @@ func (c *Workspace) Prompt(ctx *th.Context, update telego.Update, text string) e
 	}
 
 	if len(choices) == 0 {
-		return sendMessage(ctx, update, "You are a member of no workspace yet.")
+		//nolint:wrapcheck // reply names the step that failed.
+		return reply.Send(ctx, update, "You are a member of no workspace yet.", nil)
 	}
 
 	rows := make([][]telego.InlineKeyboardButton, 0, len(choices))
@@ -95,35 +87,46 @@ func (c *Workspace) Prompt(ctx *th.Context, update telego.Update, text string) e
 		))
 	}
 
-	message := tu.Message(tu.ID(update.Message.Chat.ID), text).
-		WithMessageThreadID(update.Message.MessageThreadID).
-		WithReplyMarkup(tu.InlineKeyboard(rows...))
-
-	if _, err = ctx.Bot().SendMessage(ctx, message); err != nil {
+	if err = reply.Send(ctx, update, text, tu.InlineKeyboard(rows...)); err != nil {
 		return fmt.Errorf("sending the workspace buttons: %w", err)
 	}
 
 	return nil
 }
 
+// PendingRunner runs the bot action of a start link that waited for the selection of
+// a workspace. botmenu.Runner satisfies it.
+type PendingRunner interface {
+	RunPending(ctx *th.Context, request telego.Update) (bool, error)
+}
+
 // WorkspaceSelect handles a tap on a button of Workspace.
 type WorkspaceSelect struct {
-	chats WorkspaceChats
+	logger  *slog.Logger
+	chats   WorkspaceChats
+	pending PendingRunner
 }
 
 // NewWorkspaceSelect creates a new WorkspaceSelect handler.
-func NewWorkspaceSelect(chats WorkspaceChats) *WorkspaceSelect {
-	return &WorkspaceSelect{chats: chats}
+func NewWorkspaceSelect(
+	logger *slog.Logger,
+	chats WorkspaceChats,
+	pending PendingRunner,
+) *WorkspaceSelect {
+	return &WorkspaceSelect{logger: logger, chats: chats, pending: pending}
 }
 
-// Handle stores the picked workspace for the chat, and names it in the message.
+// Handle stores the picked workspace for the chat, names it in the message, and runs
+// the start link that waited for it.
 func (h *WorkspaceSelect) Handle(ctx *th.Context, update telego.Update) error {
 	query := update.CallbackQuery
-	if query == nil || query.Message == nil {
+
+	request, readable := reply.Request(query)
+	if !readable {
 		return nil
 	}
 
-	chatID := query.Message.GetChat().ID
+	chatID := request.Message.Chat.ID
 	workspaceID := strings.TrimPrefix(query.Data, WorkspaceCallbackPrefix)
 
 	picked, err := h.pick(ctx, chatID, workspaceID)
@@ -139,13 +142,14 @@ func (h *WorkspaceSelect) Handle(ctx *th.Context, update telego.Update) error {
 		return err
 	}
 
-	_, err = ctx.Bot().EditMessageText(ctx, &telego.EditMessageTextParams{
-		ChatID:    tu.ID(chatID),
-		MessageID: query.Message.GetMessageID(),
-		Text:      "This chat now works in " + picked.Name,
-	})
-	if err != nil {
+	if err = reply.Edit(ctx, query, "This chat now works in "+picked.Name, nil); err != nil {
 		return fmt.Errorf("naming the picked workspace: %w", err)
+	}
+
+	selected := telegrammiddleware.Reselect(ctx, h.logger, h.chats, update)
+
+	if _, err = h.pending.RunPending(selected, request); err != nil {
+		return fmt.Errorf("running the waiting start link: %w", err)
 	}
 
 	return nil

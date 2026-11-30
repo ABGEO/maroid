@@ -4,7 +4,7 @@ title: The bot command of the care that is due
 type: spec
 status: approved
 created: 2026-10-14
-updated: 2026-10-14
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-14
 constrained_by: [TG, SEC, PKG, OWN, GO, TST]
@@ -24,7 +24,7 @@ no change reaches the hub or `pluginapi`.
 
 | Rule                 | Guideline      | How this specification obeys it                                                             |
 | -------------------- | -------------- | ------------------------------------------------------------------------------------------- |
-| `TG-003`, `TG-004`   | Telegram       | `Care` implements `pluginapi.TelegramCommand`, with the default scope.                      |
+| `TG-003`             | Telegram       | `Care` implements `pluginapi.TelegramAction`. `ADR-0033`.                                   |
 | `TG-007`             | Telegram       | `Care` sends through `pluginapi.TelegramBot`, never through the telego client.              |
 | `SEC-013`            | Security       | The command names `plants.read`, the permission of the widget and of `GET /care-intervals`. |
 | `OWN-003`, `OWN-008` | Ownership      | The wrapper of the hub gives the acting workspace. `ListAttention` does not filter on it.   |
@@ -53,7 +53,9 @@ Every path is under `plugins/jasmine/`, except the guideline.
 
 ### 3.2 Declarations
 
-**Telegram command.**
+**Bot action.** `ADR-0033` replaced the command. `BOTMENU` holds the declaration:
+`care`, labelled "Needs care", with `plants.read`. The table below is the command that
+this specification first built.
 
 | Command                                                                          | Scope   | Permission    | Validates     | Handles      | Realizes                           |
 | -------------------------------------------------------------------------------- | ------- | ------------- | ------------- | ------------ | ---------------------------------- |

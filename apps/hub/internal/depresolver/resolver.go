@@ -35,6 +35,7 @@ import (
 	"github.com/abgeo/maroid/apps/hub/internal/secret"
 	"github.com/abgeo/maroid/apps/hub/internal/settings"
 	"github.com/abgeo/maroid/apps/hub/internal/telegram"
+	"github.com/abgeo/maroid/apps/hub/internal/telegram/botmenu"
 	"github.com/abgeo/maroid/apps/hub/internal/telegram/conversation"
 	"github.com/abgeo/maroid/apps/hub/internal/telegram/pluginmsg"
 	"github.com/abgeo/maroid/apps/hub/internal/timezone"
@@ -82,7 +83,9 @@ type Resolver interface {
 	CommandRegistry() (*registry.CommandRegistry, error)
 	CronRegistry() (*registry.CronRegistry, error)
 	MigrationRegistry() (*registry.MigrationRegistry, error)
-	TelegramCommandRegistry() (*registry.TelegramCommandRegistry, error)
+	TelegramActionRegistry() *registry.TelegramActionRegistry
+	BotLinks() *registry.BotLinks
+	TelegramActionRunner() (*botmenu.Runner, error)
 	TelegramConversationRegistry() (*registry.TelegramConversationRegistry, error)
 	MQTTSubscriberRegistry() (*registry.MQTTSubscriberRegistry, error)
 	PluginRegistry() *registry.PluginRegistry
@@ -295,10 +298,18 @@ type Container struct {
 		instance *registry.MigrationRegistry
 	}
 
-	telegramCommandRegistry struct {
+	telegramActionRegistry struct {
+		once     sync.Once
+		instance *registry.TelegramActionRegistry
+	}
+	botLinks struct {
+		once     sync.Once
+		instance *registry.BotLinks
+	}
+	telegramActionRunner struct {
 		mu       sync.Mutex
 		once     sync.Once
-		instance *registry.TelegramCommandRegistry
+		instance *botmenu.Runner
 	}
 
 	telegramConversationRegistry struct {

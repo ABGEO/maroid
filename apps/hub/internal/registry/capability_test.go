@@ -23,7 +23,7 @@ func TestEachCapabilityCarriesItsDeclaredName(t *testing.T) {
 		registry.CapCLI:                   "cli",
 		registry.CapCron:                  "cron",
 		registry.CapMQTT:                  "mqtt",
-		registry.CapTelegramCommands:      "telegram_commands",
+		registry.CapTelegramActions:       "telegram_actions",
 		registry.CapTelegramConversations: "telegram_conversations",
 		registry.CapMCPTools:              "mcp_tools",
 	}, map[registry.Capability]string{
@@ -34,7 +34,7 @@ func TestEachCapabilityCarriesItsDeclaredName(t *testing.T) {
 		registry.CapCLI:                   string(registry.CapCLI),
 		registry.CapCron:                  string(registry.CapCron),
 		registry.CapMQTT:                  string(registry.CapMQTT),
-		registry.CapTelegramCommands:      string(registry.CapTelegramCommands),
+		registry.CapTelegramActions:       string(registry.CapTelegramActions),
 		registry.CapTelegramConversations: string(registry.CapTelegramConversations),
 		registry.CapMCPTools:              string(registry.CapMCPTools),
 	})

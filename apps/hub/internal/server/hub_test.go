@@ -254,7 +254,7 @@ func mountWebhook(
 	require.NoError(t, err)
 
 	_, err = telegram.NewUpdatesHandler(
-		cfg, logger, bot, router, registry.NewTelegramCommandRegistry(), nil, resolver, nil, nil,
+		cfg, logger, bot, router, telegram.Routes{Identities: resolver}, &registry.BotLinks{},
 	)
 	require.NoError(t, err)
 }

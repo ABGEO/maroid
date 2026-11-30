@@ -4,7 +4,7 @@ title: The check-ins of a person
 type: requirements
 status: approved
 created: 2026-11-23
-updated: 2026-11-29
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-11-23
 constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
@@ -88,15 +88,16 @@ that waits expires at the turn-off. The questions, the check-ins, and the values
 ### `PULSE-FR-003`
 
 A person must pause pulse until a date or for a duration, from the deck or with the
-command `/pause`. The command `/resume`, or the deck, ends the pause. No occurrence
+bot action Pause. The bot action Resume, or the deck, ends the pause. No occurrence
 fires during the pause, and an occurrence of the pause never fires later.
 
 **Examples:**
 
-- Normal case: `/pause 2026-12-01`. Nothing fires until 00:00 of 2026-12-01 in the
-  time zone of the person.
-- Limit case: `/pause 3d` at 10:00. Nothing fires until 10:00 three days later.
-- Unwanted case: `/pause yesterday`. The bot answers how to write a date or a
+- Normal case: Pause, then `2026-12-01`. Nothing fires until 00:00 of 2026-12-01 in
+  the time zone of the person.
+- Limit case: Pause, then the button `3 days` at 10:00. Nothing fires until 10:00
+  three days later.
+- Unwanted case: Pause, then `yesterday`. The bot answers how to write a date or a
   duration, and nothing changes.
 
 ### `PULSE-FR-004`
@@ -208,7 +209,7 @@ The question and the type of a value never change after the value exists.
 | `OWN-004` | Ownership    | Every record is personal, so every table is scoped to a user.                        |
 | `OWN-009` | Ownership    | The check runs for each active user. It reads no workspace.                          |
 | `JOB-006` | Jobs         | A slow check skips the next minute. An occurrence still fires inside its 60 minutes. |
-| `TG-003`  | Telegram     | `/pause` and `/resume` run in a chat that selected a workspace that enables pulse.   |
+| `TG-003`  | Telegram     | Pause and Resume run in a chat that selected a workspace that enables pulse.         |
 | `TG-007`  | Telegram     | A round reaches the person through the plugin messages of `TGMSG`.                   |
 | `TG-008`  | Telegram     | A typed answer reaches pulse through a reply claim. A conversation comes first.      |
 | `PLG-009` | Plugin model | A round lives in the database, so a restart loses nothing.                           |

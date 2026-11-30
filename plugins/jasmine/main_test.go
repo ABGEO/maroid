@@ -35,17 +35,19 @@ func TestThePluginDeclaresTheReminderTopic(t *testing.T) {
 	assert.Equal(t, "Care reminder", topics[0].Name)
 }
 
-// GARDEN-SC-037: The plugin declares the command care, which needs the permission to
-// read the plants.
-func TestThePluginDeclaresTheCareCommand(t *testing.T) {
+// GARDEN-SC-037: The plugin declares the bot action care, labelled Needs care, which
+// needs the permission to read the plants.
+func TestThePluginDeclaresTheCareAction(t *testing.T) {
 	t.Parallel()
 
-	commands, err := (&JasminePlugin{}).TelegramCommands()
+	actions, err := (&JasminePlugin{}).TelegramActions()
 	require.NoError(t, err)
-	require.Len(t, commands, 1)
-	assert.Equal(t, "care", commands[0].Meta().Command)
-	assert.Equal(t, "Plants that need care", commands[0].Meta().Description)
-	assert.Equal(t, "plants.read", commands[0].Meta().Permission)
+	require.Len(t, actions, 1)
+	assert.Equal(t, pluginapi.TelegramActionMeta{
+		ID:         "care",
+		Label:      "Needs care",
+		Permission: "plants.read",
+	}, actions[0].Meta())
 }
 
 // GARDEN-SC-054: The plugin declares one file kind, the photo of a plant.

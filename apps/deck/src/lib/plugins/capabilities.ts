@@ -12,7 +12,7 @@ const LABELS: Record<CapabilityName, string> = {
 	files: 'Files',
 	settings: 'Settings',
 	api: 'API',
-	telegram_commands: 'Bot commands',
+	telegram_actions: 'Bot actions',
 	telegram_conversations: 'Conversations',
 	telegram_messages: 'Bot messages',
 	mcp_tools: 'Agent tools',
@@ -66,10 +66,14 @@ export function capabilitiesOf(plugin: Plugin): CapabilityName[] {
 
 /**
  * One column of the table of a capability: a field of its items, and its heading.
- * With no field, the item is a plain value and the column shows it.
+ * With no field, the item is a plain value and the column shows it. An empty field
+ * shows the fallback field instead. With `copy`, a value of the field is an address
+ * that the person copies into another system.
  */
 export interface Column {
 	field?: string;
+	fallback?: string;
+	copy?: boolean;
 	label: string;
 	mono: boolean;
 }
@@ -94,9 +98,9 @@ const COLUMNS: Record<ItemCapability, Column[]> = {
 		{ field: 'id', label: 'Subscriber', mono: true },
 		{ field: 'topic', label: 'Topic', mono: true }
 	],
-	telegram_commands: [
-		{ field: 'command', label: 'Command', mono: true },
-		{ field: 'description', label: 'Description', mono: false },
+	telegram_actions: [
+		{ field: 'label', label: 'Action', mono: false },
+		{ field: 'link', fallback: 'code', copy: true, label: 'Link', mono: true },
 		{ field: 'permission', label: 'Permission', mono: true }
 	],
 	telegram_conversations: [
@@ -151,8 +155,19 @@ export function itemsOf(plugin: Plugin, name: CapabilityName): unknown[] {
 	return Array.isArray(value) ? value : [];
 }
 
-/** The value of one field of an item, as the report states it. */
-export function cellOf(item: unknown, field: string | undefined): string {
+/** The value of the column for an item, as the report states it. */
+export function cellOf(item: unknown, column: Column): string {
+	const value = fieldOf(item, column.field);
+
+	return value === '' && column.fallback !== undefined ? fieldOf(item, column.fallback) : value;
+}
+
+/** The address that the cell offers to copy, or the empty string for plain text. */
+export function copyOf(item: unknown, column: Column): string {
+	return column.copy === true ? fieldOf(item, column.field) : '';
+}
+
+function fieldOf(item: unknown, field: string | undefined): string {
 	const value: unknown =
 		field === undefined ? item : (item as Record<string, unknown> | null)?.[field];
 

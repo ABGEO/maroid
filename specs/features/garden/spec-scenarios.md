@@ -4,7 +4,7 @@ title: The scenarios of the plants, their environments, and their care
 type: spec
 status: approved
 created: 2026-10-10
-updated: 2026-11-22
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-11-22
 constrained_by: [TST, OWN, TRC]
@@ -381,8 +381,8 @@ that records each text. The wrapper of the hub is not part of it.
 **Verifies:** `GARDEN-FR-034`
 **Layer:** unit
 
-**When** the plugin answers `TelegramCommands()`.
-**Then** the list holds one command: `care`, with the permission `plants.read` and the description "Plants that need care".
+**When** the plugin answers `TelegramActions()`.
+**Then** the list holds one bot action: `care`, with the permission `plants.read` and the label "Needs care".
 
 ### `GARDEN-SC-038`
 

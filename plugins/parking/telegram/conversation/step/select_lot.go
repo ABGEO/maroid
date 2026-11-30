@@ -13,7 +13,7 @@ import (
 	conversationapi "github.com/abgeo/maroid/libs/pluginapi/telegram/conversation"
 	"github.com/abgeo/maroid/plugins/parking/model"
 	"github.com/abgeo/maroid/plugins/parking/service"
-	"github.com/abgeo/maroid/plugins/parking/telegram/command"
+	"github.com/abgeo/maroid/plugins/parking/telegram/action"
 )
 
 // SelectLot is a conversation step that allows the user to select a parking lot from a list of nearby lots.
@@ -23,7 +23,7 @@ type SelectLot struct {
 	lots         service.LotFinder
 	maps         service.LotMapRenderer
 	mapTimeout   time.Duration
-	answers      *command.Notice
+	answers      *action.Notice
 	logger       *slog.Logger
 }
 
@@ -36,7 +36,7 @@ func NewSelectLot(
 	lots service.LotFinder,
 	maps service.LotMapRenderer,
 	mapTimeout time.Duration,
-	answers *command.Notice,
+	answers *action.Notice,
 	logger *slog.Logger,
 ) *SelectLot {
 	return &SelectLot{

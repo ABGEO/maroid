@@ -4,7 +4,7 @@ title: The workspace roles, and the permission that every action needs
 type: requirements
 status: approved
 created: 2026-10-02
-updated: 2026-11-23
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-02
 constrained_by: [OWN, SEC, ERR, PLG, ARC, TG]
@@ -232,11 +232,11 @@ approval of this document, `WSPACE-FR-004`, `WSPACE-FR-005`, `WSPACE-FR-006`, an
 
 ## 8. Open questions
 
-| #   | Question                                                               | Owner  | Answer                                                              |
-| --- | ---------------------------------------------------------------------- | ------ | ------------------------------------------------------------------- |
-| 1   | Can the last member leave a workspace?                                 | Temuri | No. `PERMS-FR-008` and `OWN-011` keep a manager in every workspace. |
-| 2   | Does a command of the bot that the role does not reach leave the menu? | Temuri | No. It stays, and the use answers under `PERMS-FR-016`.             |
-| 3   | Which role does a new member get?                                      | Temuri | The one that the manager picks. The form starts on viewer.          |
+| #   | Question                                                               | Owner  | Answer                                                                             |
+| --- | ---------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
+| 1   | Can the last member leave a workspace?                                 | Temuri | No. `PERMS-FR-008` and `OWN-011` keep a manager in every workspace.                |
+| 2   | Does a command of the bot that the role does not reach leave the menu? | Temuri | Yes since `ADR-0033`: `BOTMENU-FR-005`. A start link answers under `PERMS-FR-016`. |
+| 3   | Which role does a new member get?                                      | Temuri | The one that the manager picks. The form starts on viewer.                         |
 
 Answer every question before the approval. An open question blocks stage 2.
 

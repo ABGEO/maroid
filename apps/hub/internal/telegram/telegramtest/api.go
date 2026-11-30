@@ -100,6 +100,14 @@ func (a *API) Calls() []Call {
 	return append([]Call(nil), a.calls...)
 }
 
+// LastSentID answers the identifier of the last message that the fake sent.
+func (a *API) LastSentID() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	return a.nextID
+}
+
 // CallsOf answers the calls of one method, in order.
 func (a *API) CallsOf(method string) []Call {
 	var matching []Call

@@ -16,7 +16,7 @@ var (
 	// ErrChangeOpen is returned for a press on a round while another of its questions
 	// changes.
 	ErrChangeOpen = errors.New("round: a change of the check-in is open")
-	// ErrPauseArgument is returned for an argument of /pause that is no date and no
+	// ErrPauseArgument is returned for an end of a pause that is no date and no
 	// duration.
 	ErrPauseArgument = errors.New("pause: the argument is no date and no duration")
 	// ErrClockInvalid is returned for a local time outside 00:00 to 23:59.

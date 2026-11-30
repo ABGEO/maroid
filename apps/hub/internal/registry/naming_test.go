@@ -28,7 +28,7 @@ func TestEveryCapabilityIsSnakeCase(t *testing.T) {
 		registry.CapCLI,
 		registry.CapCron,
 		registry.CapMQTT,
-		registry.CapTelegramCommands,
+		registry.CapTelegramActions,
 		registry.CapTelegramConversations,
 		registry.CapMCPTools,
 	} {

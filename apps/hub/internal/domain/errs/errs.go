@@ -31,8 +31,12 @@ var (
 	ErrCommandAlreadyRegistered = errors.New("command: already registered")
 	// ErrMigrationSourceAlreadyRegistered indicates that a migration source has already been registered.
 	ErrMigrationSourceAlreadyRegistered = errors.New("migration: source already registered")
-	// ErrTelegramCommandAlreadyRegistered indicates that a telegram command has already been registered.
-	ErrTelegramCommandAlreadyRegistered = errors.New("telegram command: already registered")
+	// ErrTelegramActionAlreadyRegistered reports a link code that another bot action
+	// already uses.
+	ErrTelegramActionAlreadyRegistered = errors.New("bot action: link code already registered")
+	// ErrTelegramActionInvalid reports a bot action whose identifier, label, or link
+	// code breaks a limit.
+	ErrTelegramActionInvalid = errors.New("bot action: invalid")
 	// ErrCronAlreadyRegistered indicates that a cron job has already been registered.
 	ErrCronAlreadyRegistered = errors.New("cron: already registered")
 	// ErrTelegramConversationNotFound indicates that a telegram conversation was not found.

@@ -308,6 +308,7 @@ Add a row before you create the file or the directory.
 | `PARKHIST` | `features/parkhist/` | The parking history of a user: the sessions, the transactions, and their pages.                           | Approved |
 | `PARKMAP`  | `features/parkmap/`  | The map of the parking lots near a person, in the conversation that starts a parking session.             | Approved |
 | `NAVGRP`   | `features/navgrp/`   | The navigation groups that fold the navigation entries of a plugin.                                       | Approved |
+| `BOTMENU`  | `features/botmenu/`  | The commands of the bot, the bot menu, the bot actions of the plugins, and the start links.               | Approved |
 
 ## Retired identifiers
 

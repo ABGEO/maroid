@@ -20,7 +20,7 @@ import (
 	"github.com/abgeo/maroid/plugins/parking/job"
 	"github.com/abgeo/maroid/plugins/parking/permission"
 	"github.com/abgeo/maroid/plugins/parking/service"
-	"github.com/abgeo/maroid/plugins/parking/telegram/command"
+	"github.com/abgeo/maroid/plugins/parking/telegram/action"
 	"github.com/abgeo/maroid/plugins/parking/telegram/conversation"
 	"github.com/abgeo/maroid/plugins/parking/widget"
 )
@@ -37,7 +37,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.parking"),
 	Name:        "Tbilisi Parking",
 	Description: "Start and stop parking sessions, and check the balance.",
-	Version:     "0.2.0",
+	Version:     "0.3.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -50,7 +50,7 @@ type ParkingPlugin struct {
 	lots                       service.LotFinder
 	maps                       service.LotMapRenderer
 	connections                service.ConnectionService
-	answers                    *command.Notice
+	answers                    *action.Notice
 	collector                  *service.Collector
 	history                    *service.HistoryStore
 }
@@ -60,7 +60,7 @@ var (
 	_ pluginapi.CommandPlugin              = (*ParkingPlugin)(nil)
 	_ pluginapi.CronPlugin                 = (*ParkingPlugin)(nil)
 	_ pluginapi.MigrationPlugin            = (*ParkingPlugin)(nil)
-	_ pluginapi.TelegramCommandPlugin      = (*ParkingPlugin)(nil)
+	_ pluginapi.TelegramActionPlugin       = (*ParkingPlugin)(nil)
 	_ pluginapi.TelegramConversationPlugin = (*ParkingPlugin)(nil)
 	_ pluginapi.PermissionPlugin           = (*ParkingPlugin)(nil)
 	_ pluginapi.RoutePlugin                = (*ParkingPlugin)(nil)
@@ -124,7 +124,7 @@ var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (p
 		lots:                       service.NewNearbyLots(apiClient, logger),
 		maps:                       maps,
 		connections:                service.NewConnections(apiClient, settings, secrets),
-		answers:                    command.NewNotice(pages),
+		answers:                    action.NewNotice(pages),
 		collector:                  service.NewCollector(apiClient, history, logger),
 		history:                    history,
 	}, nil
@@ -212,12 +212,12 @@ func (p *ParkingPlugin) Routes() ([]pluginapi.Route, error) {
 	return routes, nil
 }
 
-func (p *ParkingPlugin) TelegramCommands() ([]pluginapi.TelegramCommand, error) {
-	return []pluginapi.TelegramCommand{
-		command.NewParking(p.telegramConversationEngine, p.apiClientSvc, p.answers),
-		command.NewBalance(p.apiClientSvc, p.answers),
-		command.NewStatus(p.apiClientSvc, p.answers),
-		command.NewStop(p.apiClientSvc, p.answers),
+func (p *ParkingPlugin) TelegramActions() ([]pluginapi.TelegramAction, error) {
+	return []pluginapi.TelegramAction{
+		action.NewParking(p.telegramConversationEngine, p.apiClientSvc, p.answers),
+		action.NewStop(p.apiClientSvc, p.answers),
+		action.NewStatus(p.apiClientSvc, p.answers),
+		action.NewBalance(p.apiClientSvc, p.answers),
 	}, nil
 }
 

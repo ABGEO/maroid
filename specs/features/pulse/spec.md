@@ -112,7 +112,7 @@ questions and the check-ins and show the values.
 | `OWN-009` | Ownership    | `tick` runs for each user. `spec-schedule.md`.                                    |
 | `JOB-005` | Jobs         | `job.Tick` implements `pluginapi.CronJob`.                                        |
 | `JOB-006` | Jobs         | The 60-minute window absorbs a skipped minute. `PULSE-DD-005`.                    |
-| `TG-003`  | Telegram     | `/pause` and `/resume` are `pluginapi.TelegramCommand` with a permission.         |
+| `TG-003`  | Telegram     | Pause and Resume are `pluginapi.TelegramAction` with a permission.                |
 | `TG-007`  | Telegram     | A round sends through `message.Messenger`. Pulse names no chat.                   |
 | `TG-008`  | Telegram     | A button question claims no reply. `PULSE-DD-010`.                                |
 | `UI-005`  | Web UI       | The four pages are routes of the remote.                                          |
@@ -139,7 +139,8 @@ Every path is under `plugins/pulse/`, unless it says otherwise. Every file is ne
 | `round/text.go`, `round/parse.go`         | The texts and the markup of `spec-round.md`, the parse of a reply                                      |
 | `job/tick.go`                             | `Tick`, the `pluginapi.CronJob`                                                                        |
 | `telegram/receiver.go`                    | `Receiver`, the `pluginapi.TelegramMessagePlugin` over `round.Service`                                 |
-| `telegram/command/`                       | `/pause`, `/resume`, and the argument that both read                                                   |
+| `telegram/action/`                        | Pause, Resume, and the parse of the end of a pause                                                     |
+| `telegram/conversation/`                  | The conversation `pause` and its step `until`                                                          |
 | `handler/`                                | `settings.go`, `question.go`, `checkin.go`, `value.go`, `round.go`, `page.go`, `problem.go`            |
 | `errs/errs.go`                            | The sentinels and the typed errors that the packages share                                             |
 | `pulsetest/`                              | The harness of the tests: the database, the clock, the fake messenger                                  |
@@ -185,15 +186,16 @@ permission `checkins.use`. `api.yaml` holds the bodies and the status codes.
 
 `spec-place.md` declares the job `lookup`.
 
-**Telegram commands.** Scope: the private chat. Permission: `checkins.use`.
+**Bot actions.** Permission: `checkins.use`. `ADR-0033`, section 4.10 of `BOTMENU`.
 
-| Command   | Argument                        | Answer                                      | Realizes       |
-| --------- | ------------------------------- | ------------------------------------------- | -------------- |
-| `/pause`  | `YYYY-MM-DD`, `<n>d`, or `<n>h` | `Check-ins paused until 1 Dec 2026, 00:00.` | `PULSE-FR-003` |
-| `/resume` | none                            | `Check-ins resumed.`                        | `PULSE-FR-003` |
+| Bot action | Input                                                               | Answer                                      | Realizes       |
+| ---------- | ------------------------------------------------------------------- | ------------------------------------------- | -------------- |
+| `pause`    | The conversation `pause`: a button, `YYYY-MM-DD`, `<n>d`, or `<n>h` | `Check-ins paused until 1 Dec 2026, 00:00.` | `PULSE-FR-003` |
+| `resume`   | none                                                                | `Check-ins resumed.`                        | `PULSE-FR-003` |
 
-A wrong argument answers `Send /pause with a date, 2026-12-01, or a duration, 3d or
-12h.` With pulse off, both answer `Pulse is off. Turn it on in the deck.`
+A wrong answer gets `Send a date, 2026-12-01, or a duration, 3d or 12h.`, and the
+conversation asks again. With pulse off, both answer `Pulse is off. Turn it on in the
+deck.`
 
 **Permissions.**
 
@@ -202,7 +204,7 @@ A wrong argument answers `Send /pause with a date, 2026-12-01, or a duration, 3d
 | `checkins.use` | `viewer`    | `PULSE-INV-001` |
 
 **Capabilities.** `migrations`, `ui`, `api`, `cron`, `permissions`,
-`telegram_commands`, `telegram_messages`, and `widgets` (`spec-widget.md`).
+`telegram_actions`, `telegram_conversations`, `telegram_messages`, and `widgets` (`spec-widget.md`).
 
 **Navigation.** `UIManifest.Routes` groups the navigation entries of every pulse page,
 in this order. A navigation group folds its entries (`NAVGRP-FR-001`). `Meta.Version`

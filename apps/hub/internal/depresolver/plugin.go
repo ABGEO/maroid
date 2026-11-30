@@ -8,7 +8,6 @@ import (
 	pluginhost "github.com/abgeo/maroid/apps/hub/internal/plugin/host"
 	pluginloader "github.com/abgeo/maroid/apps/hub/internal/plugin/loader"
 	"github.com/abgeo/maroid/apps/hub/internal/registry"
-	tgcommand "github.com/abgeo/maroid/apps/hub/internal/telegram/command"
 )
 
 // PluginRegistry initializes and returns the plugin registry instance.
@@ -120,7 +119,6 @@ func (c *Container) PluginLoader() (*pluginloader.Loader, error) {
 	return c.pluginLoader.instance, nil
 }
 
-//nolint:funlen // one registry for each capability
 func (c *Container) buildPluginLoader() (*pluginloader.Loader, error) {
 	pluginBinder, err := c.PluginBinder()
 	if err != nil {
@@ -147,11 +145,6 @@ func (c *Container) buildPluginLoader() (*pluginloader.Loader, error) {
 		return nil, err
 	}
 
-	chats, err := c.ChatSelection()
-	if err != nil {
-		return nil, err
-	}
-
 	access, err := c.workspaceAccess()
 	if err != nil {
 		return nil, err
@@ -164,14 +157,14 @@ func (c *Container) buildPluginLoader() (*pluginloader.Loader, error) {
 		identityResolver,
 		idempotencyStore,
 		access,
-		tgcommand.NewWorkspace(chats),
 		registries.command,
 		registries.cron,
 		registries.handler,
 		registries.migration,
 		registries.mqttSubscriber,
 		c.PluginRegistry(),
-		registries.telegramCommand,
+		registries.telegramAction,
+		c.BotLinks(),
 		registries.telegramConversation,
 		c.TelegramMessageRegistry(),
 		c.UIRegistry(),
@@ -192,7 +185,7 @@ type pluginRegistries struct {
 	handler              *handler.Registry
 	migration            *registry.MigrationRegistry
 	mqttSubscriber       *registry.MQTTSubscriberRegistry
-	telegramCommand      *registry.TelegramCommandRegistry
+	telegramAction       *registry.TelegramActionRegistry
 	telegramConversation *registry.TelegramConversationRegistry
 	mcpTool              *registry.MCPToolRegistry
 	permission           *registry.PermissionRegistry
@@ -224,11 +217,6 @@ func (c *Container) buildPluginRegistries() (*pluginRegistries, error) {
 		return nil, err
 	}
 
-	telegramCommandRegistry, err := c.TelegramCommandRegistry()
-	if err != nil {
-		return nil, err
-	}
-
 	telegramConversationRegistry, err := c.TelegramConversationRegistry()
 	if err != nil {
 		return nil, err
@@ -250,7 +238,7 @@ func (c *Container) buildPluginRegistries() (*pluginRegistries, error) {
 		handler:              handlerRegistry,
 		migration:            migrationRegistry,
 		mqttSubscriber:       mqttSubscriberRegistry,
-		telegramCommand:      telegramCommandRegistry,
+		telegramAction:       c.TelegramActionRegistry(),
 		telegramConversation: telegramConversationRegistry,
 		mcpTool:              mcpToolRegistry,
 		permission:           permissionRegistry,

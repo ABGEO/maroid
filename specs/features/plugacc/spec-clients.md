@@ -4,7 +4,7 @@ title: The administrator and the enablement in the command line, the bot, the sc
 type: spec
 status: approved
 created: 2026-10-02
-updated: 2026-10-16
+updated: 2026-11-30
 approved_by: Temuri
 approved_on: 2026-10-16
 constrained_by: [SEC, OWN, TG, JOB, CLI, UI, TS, SPC, LNG]
@@ -50,8 +50,8 @@ The plugin `<plugin>` is not enabled in the workspace `<workspace>`. A manager c
 `<plugin>` is `Metadata.Name` of the plugin, and `<workspace>` is the name of the acting
 workspace. A failed read of the workspace returns its error and sends nothing.
 
-The menu keeps every command, as `TG-004` gives it. Section 8 of `spec.md` postpones
-the menu of each chat.
+`BOTMENU` builds the bot menu from the enablements of the acting workspace, and its
+`botmenu.Runner` gives this answer in place of `Wrapper.Handle`. `ADR-0033`.
 
 ## 3. The scheduler
 

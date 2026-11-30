@@ -1,6 +1,11 @@
 package registry
 
-import "github.com/abgeo/maroid/libs/pluginapi"
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/abgeo/maroid/libs/pluginapi"
+)
 
 // APIRoute is one route that a plugin serves.
 type APIRoute struct {
@@ -26,11 +31,40 @@ type MQTTSubscriber struct {
 	Topic string `json:"topic"`
 }
 
-// TelegramCommand is one bot command that a plugin answers.
-type TelegramCommand struct {
-	Command     string `json:"command"`
-	Description string `json:"description"`
-	Permission  string `json:"permission"`
+// TelegramActionItem is one bot action that a plugin offers. Link is empty until the
+// hub reads the name of the bot.
+type TelegramActionItem struct {
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	Permission string `json:"permission"`
+	Code       string `json:"code"`
+	Link       string `json:"link,omitempty"`
+}
+
+// TelegramActionItems is the report of the bot actions of one plugin. It builds each
+// start link when the report is read, because the hub reads the name of the bot after
+// it loads the plugins.
+type TelegramActionItems struct {
+	Items []TelegramActionItem
+	Links *BotLinks
+}
+
+// MarshalJSON writes the items, each with its start link when the name of the bot is
+// known.
+func (t TelegramActionItems) MarshalJSON() ([]byte, error) {
+	items := make([]TelegramActionItem, len(t.Items))
+
+	for index, item := range t.Items {
+		item.Link = t.Links.Link(item.Code)
+		items[index] = item
+	}
+
+	data, err := json.Marshal(items)
+	if err != nil {
+		return nil, fmt.Errorf("writing the bot actions: %w", err)
+	}
+
+	return data, nil
 }
 
 // TelegramConversation is one conversation that a plugin drives.

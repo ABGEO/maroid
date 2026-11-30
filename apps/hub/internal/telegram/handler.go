@@ -16,10 +16,10 @@ import (
 	"github.com/abgeo/maroid/apps/hub/internal/config"
 	"github.com/abgeo/maroid/apps/hub/internal/middleware"
 	"github.com/abgeo/maroid/apps/hub/internal/registry"
+	"github.com/abgeo/maroid/apps/hub/internal/telegram/botmenu"
 	"github.com/abgeo/maroid/apps/hub/internal/telegram/command"
 	telegrammiddleware "github.com/abgeo/maroid/apps/hub/internal/telegram/middleware"
 	"github.com/abgeo/maroid/apps/hub/internal/telegram/pluginmsg"
-	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/conversation"
 )
 
@@ -29,26 +29,57 @@ type UpdatesHandler interface {
 	Stop(ctx context.Context) error
 }
 
+// Routes holds every part that an update reaches.
+type Routes struct {
+	Logger          *slog.Logger
+	Identities      auth.IdentityResolver
+	Chats           command.WorkspaceChats
+	PluginMessages  *pluginmsg.Router
+	Commands        []command.Command
+	WorkspaceSelect *command.WorkspaceSelect
+	Press           *botmenu.Press
+	Conversations   conversation.Engine
+}
+
+// Install registers the middlewares and the handlers on the bot handler. A command
+// reaches the hub before an open conversation.
+func (r Routes) Install(handler *th.BotHandler) {
+	handler.Use(telegrammiddleware.ActingUser(r.Logger, r.Identities))
+	handler.Use(telegrammiddleware.ActingWorkspace(r.Logger, r.Chats))
+	handler.Use(r.PluginMessages.Middleware())
+
+	for _, cmd := range r.Commands {
+		name := cmd.Meta().Name
+
+		handler.Handle(wrapCommandHandler(cmd), th.CommandEqual(name))
+		r.Logger.Info("command handler has been registered", slog.String("command", name))
+	}
+
+	handler.Handle(
+		r.WorkspaceSelect.Handle,
+		th.CallbackDataPrefix(command.WorkspaceCallbackPrefix),
+	)
+	handler.Handle(r.Press.Handle, th.CallbackDataPrefix(botmenu.DataPrefix))
+	handler.Handle(command.Unknown{}.Handle, th.AnyCommand())
+	handler.Handle(
+		r.PluginMessages.Fallback(func(ctx *th.Context, update telego.Update) error {
+			return r.Conversations.HandleMessage(ctx, update)
+		}),
+	)
+}
+
 // ChannelHandler is an implementation of UpdatesHandler that handles Telegram updates via webhooks.
 type ChannelHandler struct {
-	cfg                        *config.Config
-	bot                        *telego.Bot
-	logger                     *slog.Logger
-	router                     chi.Router
-	commandsRegistry           *registry.TelegramCommandRegistry
-	telegramConversationEngine conversation.Engine
-	identityResolver           auth.IdentityResolver
-	chats                      command.WorkspaceChats
-	pluginMessages             *pluginmsg.Router
-	allowedNetworksMiddleware  func(http.Handler) http.Handler
+	cfg                       *config.Config
+	bot                       *telego.Bot
+	logger                    *slog.Logger
+	router                    chi.Router
+	routes                    Routes
+	links                     *registry.BotLinks
+	allowedNetworksMiddleware func(http.Handler) http.Handler
 
 	updates    <-chan telego.Update
 	botHandler *th.BotHandler
-}
-
-type commandScope struct {
-	scope    telego.BotCommandScope
-	commands []telego.BotCommand
 }
 
 var _ UpdatesHandler = (*ChannelHandler)(nil)
@@ -59,11 +90,8 @@ func NewUpdatesHandler(
 	logger *slog.Logger,
 	bot *telego.Bot,
 	router chi.Router,
-	commandsRegistry *registry.TelegramCommandRegistry,
-	telegramConversationEngine conversation.Engine,
-	identityResolver auth.IdentityResolver,
-	chats command.WorkspaceChats,
-	pluginMessages *pluginmsg.Router,
+	routes Routes,
+	links *registry.BotLinks,
 ) (*ChannelHandler, error) {
 	logger = logger.With(
 		slog.String("component", "telegram-updates-handler"),
@@ -79,17 +107,16 @@ func NewUpdatesHandler(
 
 	ctx := context.Background()
 
+	routes.Logger = logger
+
 	handlerInstance := &ChannelHandler{
-		cfg:                        cfg,
-		bot:                        bot,
-		logger:                     logger,
-		router:                     router,
-		commandsRegistry:           commandsRegistry,
-		telegramConversationEngine: telegramConversationEngine,
-		identityResolver:           identityResolver,
-		chats:                      chats,
-		pluginMessages:             pluginMessages,
-		allowedNetworksMiddleware:  allowedNetworksMiddleware,
+		cfg:                       cfg,
+		bot:                       bot,
+		logger:                    logger,
+		router:                    router,
+		routes:                    routes,
+		links:                     links,
+		allowedNetworksMiddleware: allowedNetworksMiddleware,
 	}
 
 	handlerInstance.updates, err = bot.UpdatesViaWebhook(
@@ -133,25 +160,14 @@ func webhookParams(cfg *config.Config, secret string) *telego.SetWebhookParams {
 
 // Handle starts handling Telegram updates.
 func (h *ChannelHandler) Handle(ctx context.Context) error {
-	//nolint:contextcheck // th.Context is the context of the update.
-	h.botHandler.Use(telegrammiddleware.ActingUser(h.logger, h.identityResolver))
-	//nolint:contextcheck // th.Context is the context of the update.
-	h.botHandler.Use(telegrammiddleware.ActingWorkspace(h.logger, h.chats))
-	//nolint:contextcheck // th.Context is the context of the update.
-	h.botHandler.Use(h.pluginMessages.Middleware())
-	h.registerHandlers()
+	h.routes.Install(h.botHandler) //nolint:contextcheck // th.Context is the context of the update.
 
 	err := h.setCommands(ctx)
 	if err != nil {
 		return err
 	}
 
-	//nolint:contextcheck // th.Context is the context of the update.
-	h.botHandler.Handle(
-		h.pluginMessages.Fallback(func(ctx *th.Context, update telego.Update) error {
-			return h.telegramConversationEngine.HandleMessage(ctx, update)
-		}),
-	)
+	h.readUsername(ctx)
 
 	err = h.botHandler.Start()
 	if err != nil {
@@ -203,96 +219,53 @@ func (h *ChannelHandler) getWebhookHandler() func(handler telego.WebhookHandler)
 	}
 }
 
-func (h *ChannelHandler) registerHandlers() {
-	unknownCommand := command.NewUnknown(h.bot)
-
-	for _, cmd := range h.commandsRegistry.All() {
-		cmdName := cmd.Meta().Command
-
-		h.botHandler.Handle(wrapCommandHandler(cmd), th.CommandEqual(cmdName))
-		h.logger.Info("command handler has been registered", slog.String("command", cmdName))
-	}
-
-	h.botHandler.Handle(
-		command.NewWorkspaceSelect(h.chats).Handle,
-		th.CallbackDataPrefix(command.WorkspaceCallbackPrefix),
-	)
-	h.botHandler.Handle(unknownCommand.Handle, th.AnyCommand())
-}
-
-func wrapCommandHandler(
-	cmd pluginapi.TelegramCommand,
-) func(ctx *th.Context, update telego.Update) error {
+func wrapCommandHandler(cmd command.Command) th.Handler {
 	return func(ctx *th.Context, update telego.Update) error {
-		// @todo: log command execution attempt.
-		err := cmd.Validate(update)
-		if err != nil {
-			// @todo: send message
-			return fmt.Errorf("command validation failed: %w", err)
-		}
-
-		err = cmd.Handle(ctx, update)
-		if err != nil {
-			// @todo: send message
-			return fmt.Errorf("command handling failed: %w", err)
+		if err := cmd.Handle(ctx, update); err != nil {
+			return fmt.Errorf("handling the command %s: %w", cmd.Meta().Name, err)
 		}
 
 		return nil
 	}
 }
 
+// setCommands registers the commands of the hub one time for the default scope. The
+// list does not depend on the chat, the workspace, or the role.
 func (h *ChannelHandler) setCommands(ctx context.Context) error {
 	if !h.cfg.Telegram.Setup {
 		return nil
 	}
 
-	return h.applyCommandsToScopes(ctx, h.groupCommandsByScope())
-}
-
-func (h *ChannelHandler) groupCommandsByScope() map[string]*commandScope {
-	commandsByScope := make(map[string]*commandScope)
-
-	for _, cmd := range h.commandsRegistry.All() {
+	commands := make([]telego.BotCommand, 0, len(h.routes.Commands))
+	for _, cmd := range h.routes.Commands {
 		meta := cmd.Meta()
-		scope := meta.Scope
-
-		if scope == nil {
-			scope = tu.ScopeDefault()
-		}
-
-		scopeType := scope.ScopeType()
-
-		cs, exists := commandsByScope[scopeType]
-		if !exists {
-			cs = &commandScope{
-				scope:    scope,
-				commands: make([]telego.BotCommand, 0),
-			}
-			commandsByScope[scopeType] = cs
-		}
-
-		cs.commands = append(cs.commands, telego.BotCommand{
-			Command:     meta.Command,
+		commands = append(commands, telego.BotCommand{
+			Command:     meta.Name,
 			Description: meta.Description,
+			IsEphemeral: meta.Ephemeral,
 		})
 	}
 
-	return commandsByScope
-}
-
-func (h *ChannelHandler) applyCommandsToScopes(
-	ctx context.Context,
-	commandsByScope map[string]*commandScope,
-) error {
-	for _, cs := range commandsByScope {
-		err := h.bot.SetMyCommands(ctx, &telego.SetMyCommandsParams{
-			Commands: cs.commands,
-			Scope:    cs.scope,
-		})
-		if err != nil {
-			return fmt.Errorf("setting bot commands for scope %T: %w", cs.scope, err)
-		}
+	err := h.bot.SetMyCommands(ctx, &telego.SetMyCommandsParams{
+		Commands: commands,
+		Scope:    tu.ScopeDefault(),
+	})
+	if err != nil {
+		return fmt.Errorf("setting the bot commands: %w", err)
 	}
 
 	return nil
+}
+
+// readUsername gives the start links of the report the name of the bot. A failure
+// leaves each link out, and the plugin detail page shows the link code instead.
+func (h *ChannelHandler) readUsername(ctx context.Context) {
+	me, err := h.bot.GetMe(ctx)
+	if err != nil {
+		h.logger.WarnContext(ctx, "reading the name of the bot", slog.Any("error", err))
+
+		return
+	}
+
+	h.links.SetUsername(me.Username)
 }
