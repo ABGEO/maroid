@@ -89,12 +89,62 @@ export interface MapSource extends Source {
 	max_zoom: number;
 }
 
-/** The tile source, and the sources of the place, the weather, and the Swarm data, whose licences demand the credit. */
+/** The tile source, and the sources of the place, the weather, the Swarm data, and the flights, whose licences demand the credit. */
 export interface Sources {
 	map: MapSource;
 	place: Source;
 	weather: Source;
 	swarm: Source;
+	jetlovers: Source;
+}
+
+/** The connection of the person to JetLovers. Pulse keeps the token alone, never the password. */
+export interface JetLoversConnection {
+	state: 'not_connected' | 'connected' | 'needs_reconnect';
+	synced_at?: string;
+	failed_at?: string;
+	failure?: string;
+}
+
+/** An airport of a flight. */
+export interface Airport {
+	code: string;
+	name: string;
+	city?: string;
+	country?: string;
+	country_code?: string;
+	latitude: number;
+	longitude: number;
+}
+
+export type FlightClass =
+	'economy' | 'premium_economy' | 'business' | 'first' | 'private_jet' | 'pilot' | 'crew';
+
+export type FlightReason = 'leisure' | 'business' | 'crew' | 'pilot';
+
+export type SeatType = 'window' | 'middle' | 'aisle' | 'pilot' | 'jumpseat';
+
+/** A flight: a calendar date with no zone, its airports, and the distance in kilometres. */
+export interface Flight {
+	id: string;
+	date: string;
+	departure: Airport;
+	arrival: Airport;
+	airline?: { name: string; iata?: string; icao?: string };
+	flight_number?: number;
+	aircraft?: { code: string; name: string };
+	registration?: string;
+	seat?: string;
+	distance_km: number;
+	class?: FlightClass;
+	reason?: FlightReason;
+	seat_type?: SeatType;
+}
+
+/** The values, the Swarm check-ins, and the flights of a range. */
+export interface LocationList {
+	items: Location[];
+	flights: Flight[];
 }
 
 /** The connection of the person to Swarm. Available is false when the installation holds no credentials of Swarm. */
@@ -222,6 +272,10 @@ export interface EventBase {
 	source: string;
 	starts_at: string;
 	title: string;
+	/** Present and true for an event with a day and no hour. */
+	all_day?: boolean;
+	/** The day of an all-day event, with no zone. */
+	date?: string;
 }
 
 /** An event of a round that holds at least one value. */
@@ -236,7 +290,15 @@ export interface SwarmEvent extends EventBase {
 	swarm_checkin: SwarmCheckin;
 }
 
-export type CalendarEvent = RoundEvent | SwarmEvent | EventBase;
+/** An all-day event of a flight, titled with its airports and its designator. */
+export interface FlightEvent extends EventBase {
+	type: 'flight';
+	all_day: true;
+	date: string;
+	flight: Flight;
+}
+
+export type CalendarEvent = RoundEvent | SwarmEvent | FlightEvent | EventBase;
 
 export interface EventList {
 	items: CalendarEvent[];

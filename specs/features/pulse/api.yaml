@@ -876,6 +876,149 @@ paths:
         "404":
           $ref: "../../api/components.yaml#/components/responses/NotFound"
 
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/jetlovers/connection:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: getJetLoversConnection
+      summary: Read the state of the JetLovers connection of the acting user.
+      description: >
+        Realizes `PULSE-FR-129`. A disconnected row reads `not_connected`.
+        `PULSE-DD-068`. The permission is `checkins.use`.
+      responses:
+        "200":
+          description: The connection.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JetLoversConnection"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+    put:
+      operationId: putJetLoversConnection
+      summary: Sign in to JetLovers, and connect the account to the acting user.
+      description: >
+        Realizes `PULSE-FR-128` and `PULSE-FR-129`. Pulse signs in with the email and
+        the password, keeps the JetLovers token, and keeps no password. The first
+        sync runs with the next daily run. `PULSE-DD-066`. The permission is
+        `checkins.use`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JetLoversSignIn"
+      responses:
+        "200":
+          description: The connection, `connected`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JetLoversConnection"
+        "400":
+          $ref: "#/components/responses/MalformedBody"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "409":
+          description: >
+            The sign in names another JetLovers account than the first connection. The
+            type is `/problems/dev.maroid.pulse/jetlovers-account-differs`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+        "422":
+          description: >
+            The body failed validation (`ValidationProblem`), or JetLovers refused the
+            email or the password: the type `/problems/dev.maroid.pulse/jetlovers-refused`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+        "502":
+          description: >
+            JetLovers failed or did not answer in time. The type is
+            `/problems/dev.maroid.pulse/jetlovers-failed`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+    delete:
+      operationId: deleteJetLoversConnection
+      summary: Disconnect JetLovers for the acting user.
+      description: >
+        Realizes `PULSE-FR-129`. Deletes the JetLovers token, signs it out at
+        JetLovers, and keeps the recorded flights. A user with no connection gets 204
+        too. `PULSE-DD-068`. The permission is `checkins.use`.
+      responses:
+        "204":
+          description: The connection is gone.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/jetlovers/flights:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: listJetLoversFlights
+      summary: List the flights of the acting user.
+      description: >
+        Realizes `PULSE-FR-139` and `PULSE-FR-140`. The page is sorted by `date`, the
+        latest first, then by `id`. `PULSE-DD-069`. The permission is `checkins.use`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/Limit"
+        - $ref: "../../api/components.yaml#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of flights.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightPage"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
 components:
   parameters:
     Id:
@@ -1327,7 +1470,7 @@ components:
 
     Sources:
       type: object
-      required: [map, place, weather, swarm]
+      required: [map, place, weather, swarm, jetlovers]
       properties:
         map:
           $ref: "#/components/schemas/MapSource"
@@ -1338,6 +1481,9 @@ components:
         swarm:
           $ref: "#/components/schemas/Source"
           description: The attribution of Swarm. `PULSE-FR-127`.
+        jetlovers:
+          $ref: "#/components/schemas/Source"
+          description: The attribution of JetLovers. `PULSE-FR-147`.
 
     Location:
       type: object
@@ -1378,13 +1524,22 @@ components:
 
     LocationList:
       type: object
-      required: [items]
+      description: >
+        The values, the Swarm check-ins, and the flights of the range. The two arrays
+        hold at most 10,000 together. `PULSE-FR-072`, `PULSE-DD-070`.
+      required: [items, flights]
       properties:
         items:
           type: array
           maxItems: 10000
           items:
             $ref: "#/components/schemas/Location"
+        flights:
+          type: array
+          maxItems: 10000
+          description: The flights whose date lies in the range, the latest first. `PULSE-FR-141`.
+          items:
+            $ref: "#/components/schemas/Flight"
 
     EventBase:
       type: object
@@ -1400,9 +1555,9 @@ components:
           type: string
           description: >
             The kind of the event, and the name of the member that holds the members
-            of that kind: `round` or `swarm_checkin`. A later importer adds a type, so
-            a client draws an event of a type it does not know with `title` alone.
-          examples: [round, swarm_checkin]
+            of that kind: `round`, `swarm_checkin`, or `flight`. A later importer adds a
+            type, so a client draws an event of a type it does not know with `title` alone.
+          examples: [round, swarm_checkin, flight]
         source:
           type: string
           description: The source of the record, which the calendar hides. `PULSE-FR-102`.
@@ -1410,7 +1565,16 @@ components:
         starts_at:
           type: string
           format: date-time
-          description: The moment of the event. For a round, its occurrence. `PULSE-FR-092`.
+          description: >
+            The moment of the event. For a round, its occurrence (`PULSE-FR-092`). For
+            an all-day event, the midnight that starts `date` in the zone of the person.
+        all_day:
+          type: boolean
+          description: Present and true for an event with a day and no hour. `PULSE-FR-146`.
+        date:
+          type: string
+          format: date
+          description: The day of an all-day event, with no zone. `PULSE-FR-138`.
         title:
           type: string
           description: The name that the grid draws. For a round, the name of the check-in.
@@ -1451,16 +1615,32 @@ components:
             swarm_checkin:
               $ref: "#/components/schemas/SwarmCheckin"
 
+    FlightEvent:
+      description: An all-day event of a flight. `PULSE-FR-145`, `PULSE-DD-071`.
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          required: [type, all_day, date, flight]
+          properties:
+            type:
+              const: flight
+            all_day:
+              const: true
+            flight:
+              $ref: "#/components/schemas/Flight"
+
     CalendarEvent:
       description: One event of the calendar, of one type. `PULSE-DD-054`.
       oneOf:
         - $ref: "#/components/schemas/RoundEvent"
         - $ref: "#/components/schemas/SwarmCheckinEvent"
+        - $ref: "#/components/schemas/FlightEvent"
       discriminator:
         propertyName: type
         mapping:
           round: "#/components/schemas/RoundEvent"
           swarm_checkin: "#/components/schemas/SwarmCheckinEvent"
+          flight: "#/components/schemas/FlightEvent"
 
     SwarmConnection:
       type: object
@@ -1600,6 +1780,146 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/SwarmCheckin"
+
+    JetLoversConnection:
+      type: object
+      description: The JetLovers connection of the acting user. `PULSE-FR-129`.
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [not_connected, connected, needs_reconnect]
+        synced_at:
+          type: string
+          format: date-time
+          description: The end of the latest sync that succeeded. Absent before the first.
+        failed_at:
+          type: string
+          format: date-time
+          description: Present while the latest sync failed. `PULSE-DD-068`.
+        failure:
+          type: string
+          maxLength: 200
+          description: The reason of the latest failed sync. Present with `failed_at`.
+
+    JetLoversSignIn:
+      type: object
+      description: The account at JetLovers. Pulse keeps no password. `PULSE-INV-016`.
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+          description: Holds an `@`.
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 200
+
+    Airport:
+      type: object
+      required: [code, name, latitude, longitude]
+      properties:
+        code:
+          type: string
+          pattern: "^[A-Z0-9]{3}$"
+          examples: [TBS]
+        name:
+          type: string
+        city:
+          type: string
+          examples: [Tbilisi]
+        country:
+          type: string
+          examples: [Georgia]
+        country_code:
+          type: string
+          pattern: "^[A-Z]{2}$"
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+
+    Flight:
+      type: object
+      description: >
+        One flight with its airports, its airline, and its aircraft. `PULSE-FR-134` to
+        `PULSE-FR-137`, `PULSE-DD-069`.
+      required: [id, date, departure, arrival, distance_km]
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+          description: The day that JetLovers gives, with no zone. `PULSE-FR-138`.
+        departure:
+          $ref: "#/components/schemas/Airport"
+        arrival:
+          $ref: "#/components/schemas/Airport"
+        airline:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              examples: [LOT]
+            iata:
+              type: string
+              pattern: "^[A-Z0-9]{2}$"
+            icao:
+              type: string
+              pattern: "^[A-Z]{3}$"
+        flight_number:
+          type: integer
+          minimum: 1
+          maximum: 99999
+          examples: [722]
+        aircraft:
+          type: object
+          required: [code, name]
+          properties:
+            code:
+              type: string
+              examples: [E195]
+            name:
+              type: string
+              examples: [Embraer 195]
+        registration:
+          type: string
+          maxLength: 16
+        distance_km:
+          type: integer
+          minimum: 0
+          description: The distance of JetLovers in miles, times 1.609344, rounded. `PULSE-FR-140`.
+        class:
+          type: string
+          enum: [economy, premium_economy, business, first, private_jet, pilot, crew]
+        reason:
+          type: string
+          enum: [leisure, business, crew, pilot]
+        seat_type:
+          type: string
+          enum: [window, middle, aisle, pilot, jumpseat]
+        seat:
+          type: string
+          maxLength: 16
+
+    FlightPage:
+      allOf:
+        - $ref: "../../api/components.yaml#/components/schemas/Page"
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Flight"
 
     QuestionPage:
       allOf:

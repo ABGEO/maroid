@@ -254,7 +254,7 @@ func (r *Round) List(
 		ORDER BY `+order+` LIMIT :limit;`,
 		map[string]any{
 			"checkin_id":  nullable(filter.CheckinID),
-			"state":       nullable(string(filter.State)),
+			paramState:    nullable(string(filter.State)),
 			paramBoundary: nullable(seek.Boundary),
 			paramLimit:    seek.Limit,
 		},

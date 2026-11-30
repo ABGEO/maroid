@@ -17,11 +17,12 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/db"
 )
 
-// The people of the scenarios. Nina lives in Asia/Tbilisi, and Beka never turns
-// pulse on.
+// The people of the scenarios. Nina lives in Asia/Tbilisi, Beka never turns pulse
+// on, and Lia is a third person whom a scenario of many people names.
 const (
 	Nina = "01927f4e-3c2a-7b1d-9e8f-0a1b2c3d4e01"
 	Beka = "01927f4e-3c2a-7b1d-9e8f-0a1b2c3d4e02"
+	Lia  = "01927f4e-3c2a-7b1d-9e8f-0a1b2c3d4e03"
 )
 
 // hubFixtures stands in for the core migrations of the hub, which a plugin test does
@@ -35,7 +36,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TABLE public.users (id UUID NOT NULL PRIMARY KEY);
-INSERT INTO public.users (id) VALUES ('` + Nina + `'), ('` + Beka + `');`
+INSERT INTO public.users (id) VALUES ('` + Nina + `'), ('` + Beka + `'), ('` + Lia + `');`
 
 // Tables names every table of the schema of pulse.
 func Tables() []string {

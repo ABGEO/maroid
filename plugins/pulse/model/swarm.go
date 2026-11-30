@@ -2,10 +2,10 @@ package model
 
 import "time"
 
-// ConnectionState is the state of the Swarm connection of a person.
+// ConnectionState is the state of the connection of a person to Swarm or to JetLovers.
 type ConnectionState string
 
-// The states of a Swarm connection.
+// The states of a connection.
 const (
 	ConnectionConnected      ConnectionState = "connected"
 	ConnectionNeedsReconnect ConnectionState = "needs_reconnect"

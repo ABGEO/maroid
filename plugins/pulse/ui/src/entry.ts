@@ -11,5 +11,6 @@ export const routes = {
 	'/checkins': defineRoute(() => import('./pages/checkins/Checkins.svelte')),
 	'/questions': defineRoute(() => import('./pages/questions/Questions.svelte')),
 	'/preferences': defineRoute(() => import('./pages/settings/Settings.svelte')),
-	'/swarm': defineRoute(() => import('./pages/swarm/Swarm.svelte'))
+	'/swarm': defineRoute(() => import('./pages/swarm/Swarm.svelte')),
+	'/flights': defineRoute(() => import('./pages/flights/Flights.svelte'))
 };

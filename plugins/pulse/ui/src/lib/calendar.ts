@@ -100,6 +100,10 @@ export interface CalendarSetup {
 
 /** The grid of the calendar, behind which FullCalendar stays. */
 export interface EventCalendar {
+	/**
+	 * Shows the events in the order of the answer, which each event carries as its
+	 * `position`, and the all-day row of the hour grid only when one is all-day.
+	 */
 	show(events: EventInput[]): void;
 	remove(): void;
 }
@@ -126,6 +130,8 @@ export function createCalendar(element: HTMLElement, setup: CalendarSetup): Even
 		defaultTimedEventDuration: POINT_HEIGHT,
 		height: 'auto',
 		eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+		// Two events of one moment keep the order of the answer, never of their titles.
+		eventOrder: 'start,-duration,allDay,position',
 		datesSet: (info) => {
 			setup.onrange(
 				info.startStr.slice(0, 10),
@@ -144,6 +150,10 @@ export function createCalendar(element: HTMLElement, setup: CalendarSetup): Even
 	return {
 		show(events) {
 			calendar.removeAllEvents();
+			calendar.setOption(
+				'allDaySlot',
+				events.some((event) => event.allDay)
+			);
 			calendar.addEventSource(events);
 		},
 		remove() {

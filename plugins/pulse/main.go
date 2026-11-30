@@ -18,6 +18,7 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/config"
 	"github.com/abgeo/maroid/plugins/pulse/db"
 	"github.com/abgeo/maroid/plugins/pulse/handler"
+	"github.com/abgeo/maroid/plugins/pulse/jetlovers"
 	"github.com/abgeo/maroid/plugins/pulse/job"
 	"github.com/abgeo/maroid/plugins/pulse/permission"
 	"github.com/abgeo/maroid/plugins/pulse/round"
@@ -37,22 +38,23 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.pulse"),
 	Name:        "Pulse",
 	Description: "Check-ins that ask about your day on Telegram, and the values of the answers.",
-	Version:     "0.3.0",
+	Version:     "0.4.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 
 // PulsePlugin keeps the questions, the check-ins, and the values of each person.
 type PulsePlugin struct {
-	logger   *slog.Logger
-	db       pluginapi.PluginDB
-	bot      pluginapi.TelegramBot
-	rounds   *round.Service
-	settings *settings.Service
-	receiver *telegram.Receiver
-	config   config.Config
-	lookup   *job.Lookup
-	swarm    *swarm.Service
-	now      func() time.Time
+	logger    *slog.Logger
+	db        pluginapi.PluginDB
+	bot       pluginapi.TelegramBot
+	rounds    *round.Service
+	settings  *settings.Service
+	receiver  *telegram.Receiver
+	config    config.Config
+	lookup    *job.Lookup
+	swarm     *swarm.Service
+	jetLovers *jetlovers.Service
+	now       func() time.Time
 }
 
 var (
@@ -126,6 +128,12 @@ var New pluginapi.Constructor = func(host pluginapi.Host, cfg map[string]any) (p
 		Config:  pluginConfig.Swarm,
 		Now:     time.Now,
 	})
+	plugin.jetLovers = jetlovers.NewService(jetlovers.Deps{
+		DB:      database,
+		Secrets: secrets,
+		Source:  service.NewJetLoversClient(pluginConfig.JetLovers),
+		Now:     time.Now,
+	})
 
 	return plugin, nil
 }
@@ -174,6 +182,7 @@ func (p *PulsePlugin) UIManifest() (*pluginapi.UIManifest, error) {
 			{Path: "/map", Label: "Map"},
 			{Path: "/calendar", Label: "Calendar"},
 			{Path: "/swarm", Label: "Swarm"},
+			{Path: "/flights", Label: "Flights"},
 			{Path: "/checkins", Label: "Check-ins"},
 			{Path: "/questions", Label: "Questions"},
 			{Path: "/preferences", Label: "Preferences"},
@@ -194,16 +203,19 @@ func (p *PulsePlugin) Routes() ([]pluginapi.Route, error) {
 		handler.NewLocationHandler(p.logger, p.db).Routes(),
 		handler.NewEventHandler(p.logger, p.db).Routes(),
 		handler.NewSwarmHandler(p.logger, p.db, p.swarm).Routes(),
+		handler.NewJetLoversHandler(p.logger, p.db, p.jetLovers).Routes(),
 	), nil
 }
 
-// CronJobs returns the tick, which runs every minute, and the lookup and the Swarm
-// sync, which run every hour, each for each active user.
+// CronJobs returns the tick, which runs every minute, the lookup and the Swarm sync,
+// which run every hour, and the JetLovers sync, which runs every day, each for each
+// active user.
 func (p *PulsePlugin) CronJobs() ([]pluginapi.CronJob, error) {
 	return []pluginapi.CronJob{
 		job.NewTick(p.db, p.rounds, p.now),
 		p.lookup,
 		job.NewSwarmSync(p.logger, p.swarm),
+		job.NewJetLoversSync(p.logger, p.jetLovers),
 	}, nil
 }
 

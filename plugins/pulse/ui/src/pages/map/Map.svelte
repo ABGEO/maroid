@@ -4,15 +4,22 @@
 	import { SvelteSet } from 'svelte/reactivity';
 
 	import '../../app.css';
-	import { createPulseApi, type DayRange, type Location, type Sources } from '../../api';
+	import {
+		createPulseApi,
+		type DayRange,
+		type Flight,
+		type Location,
+		type Sources
+	} from '../../api';
 	import { addDays, dayCount, formatSpan } from '../../lib/days';
-	import { createMap, type LocationMap } from '../../lib/map';
+	import FlightItem from '../../lib/FlightItem.svelte';
+	import { createMap, FLIGHT_SOURCE, type LocationMap } from '../../lib/map';
 	import OffPanel from '../../lib/OffPanel.svelte';
 	import PeriodBar from '../../lib/PeriodBar.svelte';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import SourcesNote from '../../lib/Sources.svelte';
 	import SwarmItem from '../../lib/SwarmItem.svelte';
-	import { coordinates, placeText, sourceLabel, weatherText } from '../../lib/text';
+	import { coordinates, flightTitle, placeText, sourceLabel, weatherText } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const RANGES = [7, 30, 365];
@@ -43,20 +50,24 @@
 	let locationMap: LocationMap | null = null;
 
 	let locations = $state.raw<Location[]>([]);
+	let flights = $state.raw<Flight[]>([]);
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
 	let failure = $state<string | null>(null);
 	let picked = $state.raw<Location[]>([]);
+	let pickedFlights = $state.raw<Flight[]>([]);
 	let latest = 0;
 
 	const hidden = new SvelteSet<string>();
 	const seen = new SvelteSet<string>();
 	const layers = $derived([...seen].sort());
-	const counts = $derived(
-		locations.reduce(
-			(total, location) => total.set(location.source, (total.get(location.source) ?? 0) + 1),
+	const counts = $derived.by(() => {
+		const total = locations.reduce(
+			(sum, location) => sum.set(location.source, (sum.get(location.source) ?? 0) + 1),
 			new Map<string, number>()
-		)
-	);
+		);
+
+		return flights.length > 0 ? total.set(FLIGHT_SOURCE, flights.length) : total;
+	});
 
 	const MOMENT_STYLE: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
 
@@ -73,7 +84,18 @@
 	const holdsSwarm = $derived(locations.some((location) => location.swarm_checkin));
 
 	function pick(next: Location[]): void {
+		pickedFlights = [];
 		picked = [...next].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
+	}
+
+	function pickFlights(next: Flight[]): void {
+		picked = [];
+		pickedFlights = next;
+	}
+
+	function closePicked(): void {
+		picked = [];
+		pickedFlights = [];
 	}
 
 	async function loadSources(): Promise<void> {
@@ -93,19 +115,26 @@
 		failure = null;
 
 		try {
-			const items = (await api.locations.list(next))?.items ?? [];
+			const answer = await api.locations.list(next);
 			if (request !== latest) {
 				return;
 			}
 
+			const items = answer?.items ?? [];
+			const drawn = answer?.flights ?? [];
+
 			range = next;
 			locations = items;
-			picked = [];
+			flights = drawn;
+			closePicked();
 			for (const item of items) {
 				seen.add(item.source);
 			}
+			if (drawn.length > 0) {
+				seen.add(FLIGHT_SOURCE);
+			}
 			status = 'ready';
-			locationMap?.fill(items, hidden);
+			locationMap?.fill(items, drawn, hidden);
 		} catch (error) {
 			if (request !== latest) {
 				return;
@@ -151,6 +180,9 @@
 		}
 
 		picked = picked.filter((location) => !hidden.has(location.source));
+		if (hidden.has(FLIGHT_SOURCE)) {
+			pickedFlights = [];
+		}
 		locationMap?.hide(hidden);
 	}
 
@@ -163,10 +195,12 @@
 		const titles = new Intl.DateTimeFormat(undefined, { ...MOMENT_STYLE, timeZone: zone });
 		const created = createMap(element, sources.map, {
 			label: (location) => `${nameOf(location)}, ${titles.format(new Date(location.occurred_at))}`,
-			onpick: pick
+			onpick: pick,
+			flightLabel: flightTitle,
+			onflights: pickFlights
 		});
 		locationMap = created;
-		untrack(() => created.fill(locations, hidden));
+		untrack(() => created.fill(locations, flights, hidden));
 
 		return () => {
 			created.remove();
@@ -238,7 +272,7 @@
 		ontoggle={toggle}
 	/>
 
-	{#if status === 'ready' && locations.length === 0}
+	{#if status === 'ready' && locations.length === 0 && flights.length === 0}
 		<p class="meta mb-2" role="status">No location falls in these days.</p>
 	{/if}
 
@@ -259,15 +293,31 @@
 		></div>
 	{/if}
 
+	{#if pickedFlights.length > 0}
+		<section class="panel mt-4" aria-live="polite">
+			<div class="flex items-center gap-2 px-4 pt-3">
+				<h2 class="grow font-medium">
+					{pickedFlights.length === 1 ? 'One flight' : `${pickedFlights.length} flights here`}
+				</h2>
+				<button type="button" class="btn btn-ghost btn-sm" onclick={closePicked}>Close</button>
+			</div>
+			<ul class="list">
+				{#each pickedFlights as flight (flight.id)}
+					<li class="list-row items-start">
+						<FlightItem {flight} />
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
 	{#if picked.length > 0}
 		<section class="panel mt-4" aria-live="polite">
 			<div class="flex items-center gap-2 px-4 pt-3">
 				<h2 class="grow font-medium">
 					{picked.length === 1 ? 'One location' : `${picked.length} locations here`}
 				</h2>
-				<button type="button" class="btn btn-ghost btn-sm" onclick={() => (picked = [])}>
-					Close
-				</button>
+				<button type="button" class="btn btn-ghost btn-sm" onclick={closePicked}>Close</button>
 			</div>
 			<ul class="list">
 				{#each picked as location (location.id)}
@@ -297,6 +347,6 @@
 	{/if}
 
 	{#if sourcesStatus === 'ready'}
-		<SourcesNote {api} swarm={holdsSwarm} />
+		<SourcesNote {api} swarm={holdsSwarm} jetlovers={flights.length > 0} />
 	{/if}
 </div>

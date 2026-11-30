@@ -12,10 +12,12 @@ import (
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/pluginapi/telegram/message"
 	"github.com/abgeo/maroid/plugins/pulse/config"
+	"github.com/abgeo/maroid/plugins/pulse/jetlovers"
 	"github.com/abgeo/maroid/plugins/pulse/job"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 	"github.com/abgeo/maroid/plugins/pulse/repository"
 	"github.com/abgeo/maroid/plugins/pulse/round"
+	"github.com/abgeo/maroid/plugins/pulse/service"
 	"github.com/abgeo/maroid/plugins/pulse/settings"
 	"github.com/abgeo/maroid/plugins/pulse/swarm"
 	pulsezone "github.com/abgeo/maroid/plugins/pulse/zone"
@@ -39,6 +41,10 @@ type Pulse struct {
 	Swarm     *Swarm
 	// SwarmService serves the Swarm routes, the job swarm-sync, and the backfill.
 	SwarmService *swarm.Service
+	JetLovers    *JetLovers
+	// JetLoversService serves the JetLovers routes and the job jetlovers-sync, over a
+	// real client of the fake JetLovers.
+	JetLoversService *jetlovers.Service
 }
 
 // The clock of New starts on 24 November 2026 at 06:00.
@@ -76,6 +82,18 @@ func New(t *testing.T) *Pulse {
 	}
 
 	pulse.SwarmService = pulse.NewSwarmService(SwarmConfig())
+
+	var jetLoversURL string
+
+	pulse.JetLovers, jetLoversURL = NewJetLovers(t)
+	pulse.JetLoversService = jetlovers.NewService(jetlovers.Deps{
+		DB:      database,
+		Secrets: pulse.Secrets,
+		Source: service.NewJetLoversClient(config.JetLoversConfig{
+			APIURL: jetLoversURL, Timeout: time.Second,
+		}),
+		Now: clock.Now,
+	})
 
 	pulse.Lookup = job.NewLookup(job.LookupDeps{
 		Logger:   slog.New(slog.NewJSONHandler(pulse.Logs, nil)),

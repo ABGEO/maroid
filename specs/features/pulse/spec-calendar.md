@@ -241,7 +241,8 @@ set in the address: one toggle today, and every link of the bar carries it.
 **Decision:** `lib/calendar.ts` sets these options: `dayMaxEvents` 3, `moreLinkClick`
 and `navLinkDayClick` that open the day, `navLinks` true, `slotEventOverlap` false,
 `defaultTimedEventDuration` 30 minutes, `eventTimeFormat` and `slotHeaderFormat` of
-24 hours, `allDaySlot` false, `height` `auto`, and the event title of `eventTitle`.
+24 hours, `allDaySlot` only when the view holds an all-day event (`PULSE-DD-071`),
+`height` `auto`, and the event title of `eventTitle`.
 The theme is `fullcalendar/themes/classic` with its `theme.css`. The page sets each
 `--fc-classic-*` color to a daisyUI variable in place of `palette.css`. The page has
 no width limit, and names the period with `host.setTitle`.

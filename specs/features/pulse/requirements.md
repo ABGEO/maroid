@@ -12,18 +12,19 @@ constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
 
 # Requirements: The check-ins of a person
 
-The statements divide into eight files:
+The statements divide into nine files:
 
-| File                                                   | Holds                                                     |
-| ------------------------------------------------------ | --------------------------------------------------------- |
-| `requirements.md`                                      | The problem, the turn-on, the pause, and the schedule     |
-| [`requirements-round.md`](requirements-round.md)       | The round on Telegram: the start prompt and the questions |
-| [`requirements-catalog.md`](requirements-catalog.md)   | The questions, the check-ins, the defaults, and the data  |
-| [`requirements-widget.md`](requirements-widget.md)     | The widget of today on the home page                      |
-| [`requirements-place.md`](requirements-place.md)       | The place and the day weather of a location value         |
-| [`requirements-map.md`](requirements-map.md)           | The map of the location values                            |
-| [`requirements-calendar.md`](requirements-calendar.md) | The calendar of the events                                |
-| [`requirements-swarm.md`](requirements-swarm.md)       | The Swarm check-ins: the connection, the sync, the views  |
+| File                                                     | Holds                                                     |
+| -------------------------------------------------------- | --------------------------------------------------------- |
+| `requirements.md`                                        | The problem, the turn-on, the pause, and the schedule     |
+| [`requirements-round.md`](requirements-round.md)         | The round on Telegram: the start prompt and the questions |
+| [`requirements-catalog.md`](requirements-catalog.md)     | The questions, the check-ins, the defaults, and the data  |
+| [`requirements-widget.md`](requirements-widget.md)       | The widget of today on the home page                      |
+| [`requirements-place.md`](requirements-place.md)         | The place and the day weather of a location value         |
+| [`requirements-map.md`](requirements-map.md)             | The map of the location values                            |
+| [`requirements-calendar.md`](requirements-calendar.md)   | The calendar of the events                                |
+| [`requirements-swarm.md`](requirements-swarm.md)         | The Swarm check-ins: the connection, the sync, the views  |
+| [`requirements-jetlovers.md`](requirements-jetlovers.md) | The flights: the connection, the sync, the views          |
 
 ## 1. Problem
 
@@ -48,7 +49,7 @@ reads it.
 - A value outside a check-in, for example a `/track` command.
 - Access to the values through a tool of an agent.
 - A restore of the defaults. A person recreates a deleted default by hand.
-- An import or an export, for example from JetLovers or Monica. Swarm has its own file.
+- An import or an export, for example from Monica. Swarm and JetLovers have their own files.
 - A reminder for a check-in that the person did not answer.
 - A check-in that a workspace shares between its members.
 

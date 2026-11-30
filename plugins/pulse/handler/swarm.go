@@ -124,31 +124,16 @@ func newSwarmCheckinResponse(row model.SwarmItem) *swarmCheckinResponse {
 // ListCheckins handles GET /swarm/checkins: the Swarm check-ins of the acting user,
 // newest first.
 func (h *SwarmHandler) ListCheckins(w http.ResponseWriter, r *http.Request) {
-	asked, failure := page.ReadRequest(r, page.Options{})
-	if failure != nil {
-		problem.Write(w, r, failure)
-
-		return
-	}
-
-	listPage(
+	listEach(
 		w,
 		r,
 		h.logger,
 		h.db,
-		asked,
 		func(ctx context.Context, tx *sqlx.Tx, seek page.Seek) ([]model.SwarmItem, error) {
 			return repository.NewSwarmCheckin(tx).List(ctx, seek)
 		},
 		func(row model.SwarmItem) string { return row.ID },
-		func(_ context.Context, _ *sqlx.Tx, rows []model.SwarmItem) ([]*swarmCheckinResponse, error) {
-			items := make([]*swarmCheckinResponse, 0, len(rows))
-			for _, row := range rows {
-				items = append(items, newSwarmCheckinResponse(row))
-			}
-
-			return items, nil
-		},
+		newSwarmCheckinResponse,
 	)
 }
 

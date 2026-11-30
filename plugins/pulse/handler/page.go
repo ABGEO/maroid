@@ -63,3 +63,31 @@ func listPage[T any, R any](
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, answered)
 }
+
+// listEach answers a page of the query with no filter, and presents each row alone.
+func listEach[T any, R any](
+	w http.ResponseWriter,
+	r *http.Request,
+	logger *slog.Logger,
+	db pluginapi.PluginDB,
+	read func(ctx context.Context, tx *sqlx.Tx, seek page.Seek) ([]T, error),
+	identify func(T) string,
+	present func(T) R,
+) {
+	asked, failure := page.ReadRequest(r, page.Options{})
+	if failure != nil {
+		problem.Write(w, r, failure)
+
+		return
+	}
+
+	listPage(w, r, logger, db, asked, read, identify,
+		func(_ context.Context, _ *sqlx.Tx, rows []T) ([]R, error) {
+			items := make([]R, 0, len(rows))
+			for _, row := range rows {
+				items = append(items, present(row))
+			}
+
+			return items, nil
+		})
+}

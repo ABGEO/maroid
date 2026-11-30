@@ -29,8 +29,7 @@ its own.
 
 ## 3. Out of scope
 
-- An event of a flight. Flights come with their own import.
-- An event with a duration, for example a flight. It waits for the first such source.
+- An event with a duration.
 - A round with no value, declined or expired. The list of rounds shows it (`PULSE-FR-035`).
 - A new event, a change, or a delete from the calendar.
 - An update of an open page when a round records a value. The next view reads it.
@@ -40,11 +39,11 @@ its own.
 
 ## 4. Definitions
 
-| Term     | Meaning                                                                                         |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| calendar | The page of the deck that places the events of a person on the days and the hours of a view.    |
-| event    | One thing that happened to the person at one moment: a round with a value, or a Swarm check-in. |
-| view     | The period that the calendar shows: one month, one week, or one day.                            |
+| Term     | Meaning                                                                                      |
+| -------- | -------------------------------------------------------------------------------------------- |
+| calendar | The page of the deck that places the events of a person on the days and the hours of a view. |
+| event    | One thing that happened to the person: a round with a value, a Swarm check-in, or a flight.  |
+| view     | The period that the calendar shows: one month, one week, or one day.                         |
 
 ## 5. Functional requirements
 
@@ -98,7 +97,7 @@ The person must choose the view of the calendar: a month, a week, or a day.
 
 ### `PULSE-FR-095`
 
-The week and the day must place each event at its hour. Two events at the same hour
+The week and the day must place each event with an hour at its hour. Two events at the same hour
 must both show, and neither hides the other.
 
 **Examples:**
@@ -240,7 +239,7 @@ which page is wrong.
 | 2   | Which views?                                 | Temuri | A month, a week, and a day (`PULSE-FR-094`).                               |
 | 3   | What is one event of the check-ins?          | Temuri | One round with at least one value (`PULSE-FR-091`).                        |
 | 4   | What does a press on an event do?            | Temuri | It shows the answers, with a link to the round (`PULSE-FR-104`, `FR-105`). |
-| 5   | Does an event have a duration now?           | Temuri | No. A duration waits for the first source of flights.                      |
+| 5   | Does an event have a duration now?           | Temuri | No. A flight has a day and no hour (`PULSE-FR-146`).                       |
 | 6   | The moment of the occurrence, or the answer? | Temuri | The occurrence (`PULSE-FR-092`).                                           |
 | 7   | Which view does the calendar open with?      | Temuri | The week of today (`PULSE-FR-098`).                                        |
 

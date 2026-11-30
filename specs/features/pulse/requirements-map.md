@@ -28,7 +28,7 @@ then wants all of them on one map, and each source shown or hidden on its own.
 
 ## 3. Out of scope
 
-- A line between two values, for example a flight from one airport to another.
+- A line between two location values. Only a flight draws a line (`PULSE-FR-141`).
 - A path that joins the values in the order of time.
 - A heat map, a count by country, or a chart of the places.
 - The import of a value from another service. `requirements.md` keeps it out.
@@ -40,15 +40,15 @@ then wants all of them on one map, and each source shown or hidden on its own.
 
 ## 4. Definitions
 
-| Term           | Meaning                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| map            | The page of the deck that draws the location values of a person on a map background.           |
-| map background | The picture of the world under the markers: land, water, roads, and names.                     |
-| tile source    | The external service that gives the map background to the browser.                             |
-| layer          | The location values of one source (`PULSE-FR-030`), or the Swarm check-ins (`PULSE-FR-125`).   |
-| marker         | The sign of one value, or of a group of values, at its point on the map.                       |
-| group          | The values whose markers would overlap on the screen at the current zoom, drawn as one marker. |
-| range          | The days from a first day to a last day, both included, in the time zone of the person.        |
+| Term           | Meaning                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| map            | The page of the deck that draws the location values of a person on a map background.                                       |
+| map background | The picture of the world under the markers: land, water, roads, and names.                                                 |
+| tile source    | The external service that gives the map background to the browser.                                                         |
+| layer          | The location values of one source (`PULSE-FR-030`), the Swarm check-ins (`PULSE-FR-125`), or the flights (`PULSE-FR-141`). |
+| marker         | The sign of one value, or of a group of values, at its point on the map.                                                   |
+| group          | The values whose markers would overlap on the screen at the current zoom, drawn as one marker.                             |
+| range          | The days from a first day to a last day, both included, in the time zone of the person.                                    |
 
 ## 5. Functional requirements
 
@@ -237,7 +237,7 @@ accepts. It must not learn which points are values.
 | 5   | Which range does the map open with?         | Temuri | The last 30 days (`PULSE-FR-070`).                                      |
 | 6   | How do the values of one point draw?        | Temuri | As a group with a count (`PULSE-FR-076`).                               |
 | 7   | Does the browser call a public tile source? | Temuri | Yes, with the address in the configuration (`PULSE-FR-081`).            |
-| 8   | Does a layer draw a line, for a flight?     | Temuri | Not now. A line waits for the first source of flights.                  |
+| 8   | Does a layer draw a line, for a flight?     | Temuri | Yes, the layer "Flights" (`PULSE-FR-141`).                              |
 | 9   | How many values may one range hold?         | Temuri | 10,000, read in one answer (`PULSE-FR-072`).                            |
 
 ## Retired identifiers
