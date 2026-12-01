@@ -58,6 +58,26 @@ func probeRoutes(database *sqlx.DB, runs *atomic.Int32, writes *atomic.Int32) []
 			Handler:    countWrites(writes),
 			Permission: notesWrite,
 		},
+		{
+			Method:     http.MethodGet,
+			Pattern:    "/actor",
+			Handler:    answerActor,
+			Permission: notesRead,
+		},
+	}
+}
+
+// answerActor answers the acting user and the acting workspace that the hub put into
+// the context of a plugin route.
+func answerActor(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	actor := map[string]string{
+		"user":      pluginapi.ActingUserFromContext(r.Context()),
+		"workspace": pluginapi.ActingWorkspaceFromContext(r.Context()),
+	}
+	if err := json.NewEncoder(w).Encode(actor); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
 

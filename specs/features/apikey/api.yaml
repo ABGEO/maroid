@@ -1,0 +1,193 @@
+# The routes that APIKEY adds. See `SPC-002`.
+openapi: 3.1.0
+
+x-maroid-document: hub
+
+info:
+  title: The API keys of a user
+  version: 0.1.0
+
+servers:
+  - url: /
+    description: The hub.
+
+security:
+  - sessionCookie: [uid]
+
+paths:
+  /auth/api-keys:
+    get:
+      operationId: listApiKeys
+      summary: Read the API keys of the acting user.
+      description: >
+        Realizes `APIKEY-FR-011` and `APIKEY-FR-012`. The policy of the table answers
+        the keys of the acting user alone. An item holds no value. The order is `id`,
+        which is the order of the creation. `RES-005`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+        - $ref: "../../api/components.yaml#/components/parameters/Limit"
+        - $ref: "../../api/components.yaml#/components/parameters/Cursor"
+      responses:
+        "200":
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          description: One page of the keys.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "../../api/components.yaml#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ApiKey"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+    post:
+      operationId: createApiKey
+      summary: Create an API key for one workspace of the acting user.
+      description: >
+        Realizes `APIKEY-FR-001` to `APIKEY-FR-003`, `APIKEY-FR-005` to
+        `APIKEY-FR-008`, and `APIKEY-FR-010`. The answer holds the value once. The
+        route reads no `Idempotency-Key`, because the store of a repeat would keep
+        the value. `API-007`, `APIKEY-DD-009`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyInput"
+      responses:
+        "201":
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          description: The key, with its value. No later answer holds the value.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedApiKey"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "404":
+          description: >
+            The acting user is not a member of the workspace that the body names.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+        "422":
+          $ref: "../../api/components.yaml#/components/responses/Invalid"
+
+  /auth/api-keys/{apiKeyId}:
+    parameters:
+      - name: apiKeyId
+        in: path
+        required: true
+        description: The identifier of the key.
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: revokeApiKey
+      summary: Revoke one API key of the acting user.
+      description: >
+        Realizes `APIKEY-FR-013`. The row goes, and the next request with the key
+        answers 401. A key of another user answers 404, because the policy hides it.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+      responses:
+        "204":
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          description: The key is gone.
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-maroid_session
+      description: The session cookie. `SEC-005`.
+
+  schemas:
+    ApiKeyInput:
+      type: object
+      required: [name, workspace_id, expires_on]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          examples: ["Home Assistant"]
+        workspace_id:
+          type: string
+          format: uuid
+        expires_on:
+          type: [string, "null"]
+          format: date
+          description: >
+            The last day on which the key works, in the time zone of the acting user.
+            It must be after today in that zone. Null means no expiry.
+            `APIKEY-DD-007`.
+          examples: ["2026-12-31"]
+
+    ApiKey:
+      type: object
+      required: [id, name, workspace_id, last_four, state, created_at, expires_on, last_used_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        workspace_id:
+          type: string
+          format: uuid
+        last_four:
+          type: string
+          minLength: 4
+          maxLength: 4
+          description: The last four characters of the value.
+        state:
+          type: string
+          enum: [active, expired]
+        created_at:
+          type: string
+          format: date-time
+        expires_on:
+          type: [string, "null"]
+          format: date
+        last_used_at:
+          type: [string, "null"]
+          format: date-time
+          description: The last request that the key authenticated, to the minute.
+
+    CreatedApiKey:
+      allOf:
+        - $ref: "#/components/schemas/ApiKey"
+        - type: object
+          required: [value]
+          properties:
+            value:
+              type: string
+              pattern: "^maroid_[0-9A-Za-z]{49}$"
+              description: >
+                The key. `Authorization: Bearer <value>` carries it. `SEC-014`.

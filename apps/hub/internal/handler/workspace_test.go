@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abgeo/maroid/apps/hub/db"
+	"github.com/abgeo/maroid/apps/hub/internal/apikey"
 	"github.com/abgeo/maroid/apps/hub/internal/auth"
 	"github.com/abgeo/maroid/apps/hub/internal/authtest"
 	"github.com/abgeo/maroid/apps/hub/internal/config"
@@ -243,14 +244,8 @@ func workspaceRouter(
 	manager := workspace.NewManager(instance.DB)
 
 	handler.NewWorkspace(
-		logger,
-		verifier,
-		resolver,
-		noIdempotency{},
-		instance.DB,
-		manager,
-		access.Authorizer,
-		manager,
+		logger, verifier, resolver, access.APIKeys, noIdempotency{}, instance.DB,
+		manager, access.Authorizer, manager,
 		handler.WorkspacePlugins{Enablements: enablements, Catalog: loadedCatalog(t)},
 		workspace.NewRemover(logger, instance.DB, file.NewStore(
 			instance.DB, objects, registry.NewFileKindRegistry(), 15*time.Minute,
@@ -260,6 +255,10 @@ func workspaceRouter(
 	handler.NewNotification(
 		notifications.logger, verifier, resolver, noIdempotency{}, access,
 		notifications.service(enablements),
+	).Register(router)
+
+	handler.NewAPIKey(
+		logger, verifier, resolver, apikey.NewService(logger, instance.DB),
 	).Register(router)
 
 	registerAdministration(router, administration{
@@ -346,6 +345,7 @@ func probeAccessOf(
 		DB:          database,
 		Enablements: enablements,
 		Authorizer:  probeAuthorizer(t),
+		APIKeys:     apikey.NewService(slog.New(slog.DiscardHandler), database),
 	}, enablements
 }
 

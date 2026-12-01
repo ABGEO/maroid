@@ -98,7 +98,7 @@ func (h *Plugin) Register(router chi.Router) {
 	settingsWrite := workspace.Require(h.logger, h.access.Authorizer, authz.PermissionSettingsWrite)
 
 	router.Route("/workspaces/{"+workspace.PathParam+"}/plugins/{id}/settings", func(r chi.Router) {
-		r.Use(auth.Middleware(h.logger, h.verifier, h.resolver))
+		r.Use(auth.Credential(h.logger, h.verifier, h.resolver, h.access.APIKeys))
 		r.Use(idempotency.Middleware(h.logger, h.idempotency))
 		r.Use(workspace.Middleware(h.logger, h.access.DB))
 		r.Use(

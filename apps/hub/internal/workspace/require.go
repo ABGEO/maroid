@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/abgeo/maroid/apps/hub/internal/auth"
 	"github.com/abgeo/maroid/apps/hub/internal/authz"
 	"github.com/abgeo/maroid/libs/pluginapi"
 	"github.com/abgeo/maroid/libs/rest/problem"
@@ -37,7 +38,8 @@ func Require(
 }
 
 // RequireOf checks the permission that pick names for each request, for a route whose
-// permission depends on its target.
+// permission depends on its target. An API key never reaches a permission of
+// authz.WithheldFromAPIKey.
 func RequireOf(
 	logger *slog.Logger,
 	authorizer authz.Authorizer,
@@ -51,6 +53,17 @@ func RequireOf(
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			permission := pick(r)
+
+			if _, ok := auth.APIKeyFromContext(
+				r.Context(),
+			); ok &&
+				authz.WithheldFromAPIKey(permission) {
+				logger.InfoContext(r.Context(), "a permission withheld from an api key was refused",
+					slog.String("permission", permission))
+				auth.WriteAPIKeyRefusal(w, r)
+
+				return
+			}
 
 			allowed, lowest, err := authorizer.Allowed(RoleFromContext(r.Context()), permission)
 			if err != nil {

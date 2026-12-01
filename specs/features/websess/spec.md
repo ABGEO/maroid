@@ -4,7 +4,7 @@ title: The session of a person at the web shell
 type: spec
 status: approved
 created: 2026-09-21
-updated: 2026-11-28
+updated: 2026-12-01
 approved_by: Temuri
 approved_on: 2026-09-21
 constrained_by: [SEC, API, ERR, UI, CFG, GO, TS, TST]
@@ -32,7 +32,7 @@ This specification succeeds `EXTID-DD-006`, which `ADR-0004` retired.
 | `WEBSESS-FR-002`  | Section 4.1, `WEBSESS-DD-001`, `WEBSESS-DD-002`, `WEBSESS-SC-003`, `WEBSESS-SC-004`                                                    |
 | `WEBSESS-FR-003`  | `WEBSESS-DD-001`, `WEBSESS-SC-005`                                                                                                     |
 | `WEBSESS-FR-004`  | `WEBSESS-DD-001`, `WEBSESS-SC-005`                                                                                                     |
-| `WEBSESS-FR-005`  | Section 4.1, `WEBSESS-DD-006`, `WEBSESS-SC-006`, `WEBSESS-SC-007`                                                                      |
+| `WEBSESS-FR-005`  | Section 4.1, `WEBSESS-DD-006`, `WEBSESS-SC-006`                                                                                        |
 | `WEBSESS-FR-006`  | Section 4.3, Section 4.4, `WEBSESS-DD-005`, `WEBSESS-SC-008`, `WEBSESS-SC-009`                                                         |
 | `WEBSESS-FR-007`  | Section 4.5, `WEBSESS-DD-005`, `WEBSESS-SC-010`                                                                                        |
 | `WEBSESS-FR-008`  | Section 4.1, `WEBSESS-DD-008`, `WEBSESS-SC-011`                                                                                        |
@@ -358,15 +358,6 @@ of the package.
 **When** a request sends `Authorization: Bearer T` to `/auth/me`.
 **Then** the hub answers 401.
 
-### `WEBSESS-SC-007`
-
-**Verifies:** `WEBSESS-FR-005`
-**Layer:** integration
-
-**Given** a session cookie for user A and a valid token for user B.
-**When** a request carries the cookie and `Authorization: Bearer <token of B>`.
-**Then** the hub answers with the record of A.
-
 ### `WEBSESS-SC-008`
 
 **Verifies:** `WEBSESS-FR-006`
@@ -495,4 +486,6 @@ out before step 10 reaches the loop that `WEBSESS-DD-008` describes.
 
 ## Retired identifiers
 
-This file has no retired identifier.
+| ID             | Retired    | Reason                                                                                                      |
+| -------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| WEBSESS-SC-007 | 2026-12-01 | Superseded by `APIKEY-SC-022`. ADR-0034: a cookie and an `Authorization` header answer 400, not the cookie. |

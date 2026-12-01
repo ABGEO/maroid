@@ -4,7 +4,7 @@ title: The HTTP API
 type: guideline
 status: active
 created: 2026-09-11
-updated: 2026-10-09
+updated: 2026-12-01
 scope: [apps/hub/internal/server/, apps/hub/internal/handler/, apps/hub/internal/middleware/]
 related: [ARC, ERR, PLG, RES, SEC, UI]
 ---
@@ -41,9 +41,10 @@ RFC 9110 asks every 405 for one. Chi builds that header in its own responder and
 drops it as soon as a router sets one of its own, so the router of the hub builds
 it again.
 
-A 401 of a web route carries no `WWW-Authenticate` header. RFC 9110 asks for one,
-and no scheme of that header describes the cookie that `SEC-005` gives. `/mcp` is
-the one route that carries it, because a bearer token has a scheme.
+A 401 of a route that takes an API key carries `WWW-Authenticate` with the
+`Bearer` scheme. A 401 of a route that takes the session cookie alone carries no
+`WWW-Authenticate` header. RFC 9110 asks for one, and no scheme of that header
+describes the cookie that `SEC-005` gives. `/mcp` carries it on every 401.
 
 A route inside its sunset window carries `Deprecation` and `Sunset`. `RES-011`
 gives the window.
@@ -63,6 +64,8 @@ make the header mandatory.
 
 A write that creates reads `Idempotency-Key`. A repeat under one key answers the
 first result, and a repeat with another body answers `request-invalid`. `Z-230`.
+A write whose answer holds a secret reads no `Idempotency-Key`, because the store
+of a repeat keeps the answer.
 
 **Why:** A client reads `Allow` to learn what the route takes. A header that names
 a scheme nobody implements teaches a client nothing.
@@ -73,29 +76,34 @@ a scheme nobody implements teaches a client nothing.
 
 The hub fixes these routes:
 
-| Method and path                                    | Serves                                           | Access                  |
-| -------------------------------------------------- | ------------------------------------------------ | ----------------------- |
-| `POST /auth/sessions`                              | The start of a sign in                           | Public                  |
-| `GET /auth/sessions/self`                          | The acting user of the session                   | Authenticated           |
-| `DELETE /auth/sessions/self`                       | The end of a session                             | Public                  |
-| `GET /auth/callback`                               | The finish of a flow                             | Public                  |
-| `POST /auth/invitation-redemptions`                | The redemption of an invitation                  | Public                  |
-| `POST /auth/identities`                            | The start of an attach                           | Authenticated           |
-| `GET /auth/identities`                             | The external accounts of the acting user         | Authenticated           |
-| `DELETE /auth/identities/{provider}`               | The removal of one external account              | Authenticated           |
-| `/plugins`                                         | The list of loaded plugins                       | Authenticated           |
-| `/workspaces*`                                     | The workspaces, the members, and the enablements | Authenticated           |
-| `/workspaces/{workspaceId}/plugins/{id}/api/*`     | The routes of a plugin                           | Member, enabled         |
-| `/workspaces/{workspaceId}/plugins/{id}/settings*` | The settings of a plugin                         | Member, enabled         |
-| `GET, PATCH /users/self`                           | The user record of the acting user               | Authenticated           |
-| `/users*`                                          | The user records and the plugin allowlists       | Administrator           |
-| `/providers*`                                      | The providers of the instance                    | Administrator           |
-| `/plugins/{id}/ui/*`                               | The assets of a plugin                           | Public. See `SEC-006`.  |
-| `/telegram/webhook`                                | The Telegram updates                             | Secret token, allowlist |
-| `/.well-known/oauth-protected-resource*`           | The discovery of the IdP for an MCP client       | Public                  |
-| `/mcp`                                             | The Model Context Protocol tools                 | Bearer, MCP audience    |
-| `GET /livez`                                       | The liveness of the process                      | Public                  |
-| `GET /readyz`                                      | The readiness of the process                     | Public                  |
+| Method and path                                    | Serves                                           | Access                                        |
+| -------------------------------------------------- | ------------------------------------------------ | --------------------------------------------- |
+| `POST /auth/sessions`                              | The start of a sign in                           | Public                                        |
+| `GET /auth/sessions/self`                          | The acting user of the session                   | Authenticated                                 |
+| `DELETE /auth/sessions/self`                       | The end of a session                             | Public                                        |
+| `GET /auth/callback`                               | The finish of a flow                             | Public                                        |
+| `POST /auth/invitation-redemptions`                | The redemption of an invitation                  | Public                                        |
+| `POST /auth/identities`                            | The start of an attach                           | Authenticated                                 |
+| `GET, POST /auth/api-keys`                         | The API keys of the acting user                  | Authenticated                                 |
+| `DELETE /auth/api-keys/{apiKeyId}`                 | The revoke of one API key                        | Authenticated                                 |
+| `GET /auth/identities`                             | The external accounts of the acting user         | Authenticated                                 |
+| `DELETE /auth/identities/{provider}`               | The removal of one external account              | Authenticated                                 |
+| `/plugins`                                         | The list of loaded plugins                       | Authenticated                                 |
+| `/workspaces*`                                     | The workspaces, the members, and the enablements | Authenticated, or an API key of the workspace |
+| `/workspaces/{workspaceId}/plugins/{id}/api/*`     | The routes of a plugin                           | Member, enabled, session or API key           |
+| `/workspaces/{workspaceId}/plugins/{id}/settings*` | The settings of a plugin                         | Member, enabled, session or API key           |
+| `GET, PATCH /users/self`                           | The user record of the acting user               | Authenticated                                 |
+| `/users*`                                          | The user records and the plugin allowlists       | Administrator                                 |
+| `/providers*`                                      | The providers of the instance                    | Administrator                                 |
+| `/plugins/{id}/ui/*`                               | The assets of a plugin                           | Public. See `SEC-006`.                        |
+| `/telegram/webhook`                                | The Telegram updates                             | Secret token, allowlist                       |
+| `/.well-known/oauth-protected-resource*`           | The discovery of the IdP for an MCP client       | Public                                        |
+| `/mcp`                                             | The Model Context Protocol tools                 | Bearer, MCP audience                          |
+| `GET /livez`                                       | The liveness of the process                      | Public                                        |
+| `GET /readyz`                                      | The readiness of the process                     | Public                                        |
+
+"Authenticated" names the session cookie. `SEC-014` gives which routes of
+`/workspaces*` take an API key.
 
 A path holds no verb, as `Z-141` asks. `RES-002` holds the method, the status,
 and the name that `GET /auth/callback` deviates on, and `RES-004` the one address

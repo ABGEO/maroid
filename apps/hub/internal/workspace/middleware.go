@@ -56,6 +56,15 @@ func Middleware(
 				return
 			}
 
+			if grant, ok := auth.APIKeyFromContext(
+				ctx,
+			); ok &&
+				grant.WorkspaceID != workspaceID.String() {
+				problem.Write(w, r, problem.NewNotFound())
+
+				return
+			}
+
 			role, found, err := settings.roleIn(ctx, db, workspaceID.String())
 			if err != nil {
 				logger.ErrorContext(ctx, "reading the membership failed", slog.Any("error", err))

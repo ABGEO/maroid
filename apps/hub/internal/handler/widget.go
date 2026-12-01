@@ -89,7 +89,7 @@ func (h *Widget) Register(router chi.Router) {
 	)
 
 	router.Group(func(router chi.Router) {
-		router.Use(auth.Middleware(h.logger, h.verifier, h.resolver))
+		router.Use(auth.Credential(h.logger, h.verifier, h.resolver, h.access.APIKeys))
 		router.Use(workspace.Middleware(h.logger, h.access.DB))
 
 		read := workspace.Require(h.logger, h.access.Authorizer, authz.PermissionWorkspaceRead)

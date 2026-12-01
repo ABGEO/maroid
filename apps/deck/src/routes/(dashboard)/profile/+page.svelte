@@ -13,6 +13,7 @@
 		type UserRecord
 	} from '#lib/api/index.ts';
 	import { authFailureMessage } from '#lib/auth/messages.ts';
+	import ApiKeys from '#lib/components/profile/ApiKeys.svelte';
 	import ChangePasswordForm from '#lib/components/profile/ChangePasswordForm.svelte';
 	import ConnectedAccounts from '#lib/components/profile/ConnectedAccounts.svelte';
 	import ProfileNameForm from '#lib/components/profile/ProfileNameForm.svelte';
@@ -78,7 +79,8 @@
 		<div>
 			<h1 class="page-title">Profile</h1>
 			<p class="page-lead">
-				Your name, your time zone, your password, and the accounts that reach this record.
+				Your name, your time zone, your password, the accounts that reach this record, and the API
+				keys of your scripts.
 			</p>
 		</div>
 	</header>
@@ -108,5 +110,9 @@
 
 	<Section title="Connected accounts">
 		<ConnectedAccounts {identities} {status} onreload={load} />
+	</Section>
+
+	<Section title="API keys">
+		<ApiKeys />
 	</Section>
 </div>

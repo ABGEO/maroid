@@ -48,6 +48,8 @@ type authFixture struct {
 	service      *auth.Service
 	idp          *dextest.Memory
 	accounts     *providers.Accounts
+	verifier     auth.TokenVerifier
+	resolver     auth.IdentityResolver
 }
 
 // authUnderTest builds the handler with every real dependency, so a test drives
@@ -79,13 +81,16 @@ func authUnderTest(t *testing.T) *authFixture {
 	service := auth.NewService(instance.DB)
 	idp, manager, accounts := authProviders(instance.DB, provider.URL)
 
+	verifier := auth.NewTokenVerifier(oidcSvc)
+	resolver := auth.NewResolver(instance.DB, timezone.New(slog.New(slog.DiscardHandler)))
+
 	authHandler := handler.NewAuth(
 		cfg,
 		slog.New(slog.DiscardHandler),
-		auth.NewTokenVerifier(oidcSvc),
+		verifier,
 		auth.NewOIDCFlow(oidcSvc, instance.DB, cfg.Auth.FlowTTL),
 		instance.DB,
-		auth.NewResolver(instance.DB, timezone.New(slog.New(slog.DiscardHandler))),
+		resolver,
 		service,
 		manager, accounts,
 	)
@@ -102,6 +107,8 @@ func authUnderTest(t *testing.T) *authFixture {
 		service:      service,
 		idp:          idp,
 		accounts:     accounts,
+		verifier:     verifier,
+		resolver:     resolver,
 	}
 }
 

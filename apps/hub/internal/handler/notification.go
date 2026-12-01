@@ -76,7 +76,7 @@ func (h *Notification) Register(router chi.Router) {
 	base := "/workspaces/{" + workspace.PathParam + "}"
 
 	router.Group(func(router chi.Router) {
-		router.Use(auth.Middleware(h.logger, h.verifier, h.resolver))
+		router.Use(auth.Credential(h.logger, h.verifier, h.resolver, h.access.APIKeys))
 		router.Use(idempotency.Middleware(h.logger, h.idempotency))
 		router.Use(workspace.Middleware(h.logger, h.access.DB))
 

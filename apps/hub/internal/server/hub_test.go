@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abgeo/maroid/apps/hub/db"
+	"github.com/abgeo/maroid/apps/hub/internal/apikey"
 	"github.com/abgeo/maroid/apps/hub/internal/auth"
 	"github.com/abgeo/maroid/apps/hub/internal/authtest"
 	"github.com/abgeo/maroid/apps/hub/internal/authz"
@@ -58,6 +59,7 @@ type hubFixture struct {
 	router    http.Handler
 	database  *sqlx.DB
 	session   *http.Cookie
+	person    string
 	workspace string
 	gate      *gate
 }
@@ -82,10 +84,16 @@ func newGate() *gate {
 func hubUnderTest(t *testing.T) *hubFixture {
 	t.Helper()
 
+	return hubLogging(t, slog.New(slog.DiscardHandler))
+}
+
+// hubLogging builds the router of hubUnderTest with the logger of the test.
+func hubLogging(t *testing.T, logger *slog.Logger) *hubFixture {
+	t.Helper()
+
 	instance := migratedDatabase(t)
 	provider := authtest.StartProvider(t)
 	cfg := hubConfig(provider.URL)
-	logger := slog.New(slog.DiscardHandler)
 
 	oidcSvc := oidcOf(t, cfg)
 	service := auth.NewService(instance.DB)
@@ -108,14 +116,8 @@ func hubUnderTest(t *testing.T) *hubFixture {
 			&settingsStub{moment: time.Unix(1790332200, 0).UTC()}, store, access, instance.DB,
 		),
 		handler.NewWorkspace(
-			logger,
-			verifier,
-			resolver,
-			store,
-			instance.DB,
-			workspaces,
-			access.Authorizer,
-			workspaces,
+			logger, verifier, resolver, access.APIKeys, store, instance.DB,
+			workspaces, access.Authorizer, workspaces,
 			handler.WorkspacePlugins{Enablements: enablements, Catalog: emptyCatalog()},
 			removerOver(logger, instance.DB),
 		),
@@ -127,6 +129,7 @@ func hubUnderTest(t *testing.T) *hubFixture {
 			logger, verifier, resolver, store, access,
 			pluginapi.ParsePluginID(probePlugin), probeRoutes(t, instance.DB, held),
 		),
+		handler.NewAPIKey(logger, verifier, resolver, apikey.NewService(logger, instance.DB)),
 	)
 
 	mountWebhook(t, cfg, logger, router, resolver)
@@ -137,6 +140,7 @@ func hubUnderTest(t *testing.T) *hubFixture {
 		router:    router,
 		database:  instance.DB,
 		session:   session,
+		person:    person,
 		workspace: enabledWorkspaceOf(t, instance.DB, workspaces, person),
 		gate:      held,
 	}
@@ -194,6 +198,7 @@ func probeAccess(
 		DB:          database,
 		Enablements: enablements,
 		Authorizer:  probeAuthorizer(t),
+		APIKeys:     apikey.NewService(slog.New(slog.DiscardHandler), database),
 	}, enablements
 }
 

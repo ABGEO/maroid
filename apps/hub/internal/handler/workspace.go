@@ -38,6 +38,7 @@ type Workspace struct {
 	logger      *slog.Logger
 	verifier    auth.TokenVerifier
 	resolver    auth.IdentityResolver
+	apiKeys     auth.APIKeyResolver
 	idempotency idempotency.Store
 	db          *sqlx.DB
 	service     workspace.Service
@@ -71,6 +72,7 @@ func NewWorkspace(
 	logger *slog.Logger,
 	verifier auth.TokenVerifier,
 	resolver auth.IdentityResolver,
+	apiKeys auth.APIKeyResolver,
 	idempotency idempotency.Store,
 	db *sqlx.DB,
 	service workspace.Service,
@@ -86,6 +88,7 @@ func NewWorkspace(
 		),
 		verifier:    verifier,
 		resolver:    resolver,
+		apiKeys:     apiKeys,
 		idempotency: idempotency,
 		db:          db,
 		service:     service,
@@ -103,13 +106,18 @@ func (h *Workspace) Register(router chi.Router) {
 	workspaceWrite := h.require(authz.PermissionWorkspaceWrite)
 
 	router.Route("/workspaces", func(r chi.Router) {
-		r.Use(auth.Middleware(h.logger, h.verifier, h.resolver))
-		r.Use(idempotency.Middleware(h.logger, h.idempotency))
+		r.Group(func(r chi.Router) {
+			r.Use(auth.Middleware(h.logger, h.verifier, h.resolver))
+			r.Use(idempotency.Middleware(h.logger, h.idempotency))
 
-		r.Get("/", Wrap(h.logger, h.List))
-		r.Post("/", Wrap(h.logger, h.Create))
+			r.Get("/", Wrap(h.logger, h.List))
+			r.Post("/", Wrap(h.logger, h.Create))
+		})
 
 		r.Route("/{"+workspace.PathParam+"}", func(r chi.Router) {
+			r.Use(auth.Credential(h.logger, h.verifier, h.resolver, h.apiKeys))
+			r.Use(idempotency.Middleware(h.logger, h.idempotency))
+
 			r.With(workspace.Middleware(h.logger, h.db), workspaceWrite).
 				Patch("/", Wrap(h.logger, h.Rename))
 
@@ -259,6 +267,10 @@ func (h *Workspace) Get(w http.ResponseWriter, r *http.Request) error {
 	body := toWorkspaceBody(found)
 	body.Role = role
 	body.Permissions = h.authorizer.Held(role)
+
+	if _, ok := auth.APIKeyFromContext(r.Context()); ok {
+		body.Permissions = slices.DeleteFunc(body.Permissions, authz.WithheldFromAPIKey)
+	}
 
 	w.Header().Set(precondition.ETagHeader, precondition.ETag(found.UpdatedAt))
 	render.JSON(w, r, body)
