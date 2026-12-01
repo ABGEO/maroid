@@ -175,6 +175,7 @@ type valueResponse struct {
 	OccurredAt time.Time        `json:"occurred_at"`
 	AnsweredAt time.Time        `json:"answered_at"`
 	Source     string           `json:"source"`
+	Date       string           `json:"date,omitempty"`
 	Number     *float64         `json:"number,omitempty"`
 	Boolean    *bool            `json:"boolean,omitempty"`
 	ChoiceID   *string          `json:"choice_id,omitempty"`
@@ -197,6 +198,10 @@ func newValueResponse(value model.Value) valueResponse {
 		Text:       value.Text,
 		Latitude:   value.Latitude,
 		Longitude:  value.Longitude,
+	}
+
+	if value.Source == model.SourceAppleHealth {
+		response.Date = value.OccurredAt.UTC().Format(time.DateOnly)
 	}
 
 	if value.Type == model.QuestionTypeLocation {

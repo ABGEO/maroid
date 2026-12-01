@@ -15,6 +15,7 @@ import (
 const (
 	typeQuestionHasValues = "/problems/dev.maroid.pulse/question-has-values"
 	typeChoiceInUse       = "/problems/dev.maroid.pulse/choice-in-use"
+	typeQuestionLinked    = "/problems/dev.maroid.pulse/question-linked"
 )
 
 // failWrite answers a write that did not land. Every cause that no rule names
@@ -30,6 +31,7 @@ func failWrite(
 		choiceUnknown    *errs.ChoiceUnknownError
 		choiceInUse      *errs.ChoiceInUseError
 		questionUnusable *errs.QuestionUnusableError
+		questionLinked   *errs.QuestionLinkedError
 	)
 
 	switch {
@@ -58,6 +60,16 @@ func failWrite(
 	case errors.As(err, &questionUnusable):
 		writeField(w, r, fmt.Sprintf("question_ids/%d", questionUnusable.Index),
 			"names no question that is not archived")
+	case errors.As(err, &questionLinked):
+		writeField(w, r, fmt.Sprintf("question_ids/%d", questionLinked.Index),
+			"names a question that Apple Health feeds")
+	case errors.Is(err, errs.ErrQuestionLinked):
+		problem.Write(w, r, &problem.Problem{
+			Type:   typeQuestionLinked,
+			Title:  "Apple Health feeds the question.",
+			Status: http.StatusConflict,
+			Detail: "Apple Health feeds the question. Delete the metric first.",
+		})
 	default:
 		logger.ErrorContext(r.Context(), text, slog.Any("error", err))
 		problem.Write(w, r, problem.NewInternal())

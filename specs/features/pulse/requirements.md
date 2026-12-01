@@ -12,7 +12,7 @@ constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
 
 # Requirements: The check-ins of a person
 
-The statements divide into nine files:
+The statements divide into ten files:
 
 | File                                                     | Holds                                                     |
 | -------------------------------------------------------- | --------------------------------------------------------- |
@@ -25,6 +25,7 @@ The statements divide into nine files:
 | [`requirements-calendar.md`](requirements-calendar.md)   | The calendar of the events                                |
 | [`requirements-swarm.md`](requirements-swarm.md)         | The Swarm check-ins: the connection, the sync, the views  |
 | [`requirements-jetlovers.md`](requirements-jetlovers.md) | The flights: the connection, the sync, the views          |
+| [`requirements-health.md`](requirements-health.md)       | The Apple Health values: the metrics, the push, the views |
 
 ## 1. Problem
 
@@ -45,8 +46,8 @@ reads it.
 
 ## 3. Out of scope
 
-- A correction of a value: undo, change, or an answer for an earlier time.
-- A value outside a check-in, for example a `/track` command.
+- A correction of a value of a round: undo, change, or an answer for an earlier time.
+- A value outside a check-in, for example a `/track` command. Apple Health has its own file.
 - Access to the values through a tool of an agent.
 - A restore of the defaults. A person recreates a deleted default by hand.
 - An import or an export, for example from Monica. Swarm and JetLovers have their own files.

@@ -32,7 +32,8 @@ const (
 	// canonicalUUIDLength is the length of a UUID in the form 8-4-4-4-12.
 	canonicalUUIDLength = 36
 
-	bodyMax = 64 << 10
+	kibShift = 10
+	bodyMax  = 64 << kibShift
 )
 
 // validatable is a request body that checks its own limits after it decodes.
@@ -43,7 +44,12 @@ type validatable interface {
 // readBody decodes the body into target and checks its limits. It writes the
 // problem and answers false when the body is refused.
 func readBody(w http.ResponseWriter, r *http.Request, target validatable) bool {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, bodyMax))
+	return readBodyOf(w, r, target, bodyMax)
+}
+
+// readBodyOf reads a body of at most limit bytes into the target, and validates it.
+func readBodyOf(w http.ResponseWriter, r *http.Request, target validatable, limit int64) bool {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 
 	var tooLarge *http.MaxBytesError
 
@@ -52,7 +58,8 @@ func readBody(w http.ResponseWriter, r *http.Request, target validatable) bool {
 		problem.Write(
 			w,
 			r,
-			problem.NewContentTooLarge().WithDetail("The body holds at most 64 KiB."),
+			problem.NewContentTooLarge().
+				WithDetail(fmt.Sprintf("The body holds at most %d KiB.", limit>>kibShift)),
 		)
 
 		return false

@@ -5,6 +5,7 @@ import type {
 	Flight,
 	FlightEvent,
 	FlightReason,
+	HealthValueEvent,
 	NumberConfig,
 	Question,
 	QuestionType,
@@ -160,8 +161,34 @@ export function isFlightEvent(event: CalendarEvent): event is FlightEvent {
 	return event.type === 'flight' && 'flight' in event;
 }
 
+/** Whether the event is of a Health value, so it holds the member health_value and its date. */
+export function isHealthEvent(event: CalendarEvent): event is HealthValueEvent {
+	return event.type === 'health_value' && 'health_value' in event;
+}
+
+/** The number of a Health value in the locale, with its unit: "8,421 steps". */
+export function healthNumber(number: number, unit?: string): string {
+	const text = number.toLocaleString();
+
+	return unit ? `${text} ${unit}` : text;
+}
+
+/** A Health value as the calendar reads it: "Steps: 8,421". */
+export function healthTitle(prompt: string, number: number, unit?: string): string {
+	return `${prompt}: ${healthNumber(number, unit)}`;
+}
+
+/** The warning of a metric that stopped: nothing arrived for 48 hours. */
+export function staleText(key: string): string {
+	return `Apple Health sent nothing for ${key} for 2 days. Check the shortcut and its automation on your iPhone.`;
+}
+
 /** The text of an event on the grid: a round reads "Evening, 5 values". */
 export function eventTitle(event: CalendarEvent): string {
+	if (isHealthEvent(event)) {
+		return healthTitle(event.title, event.health_value.number, event.health_value.unit);
+	}
+
 	if (!isRoundEvent(event)) {
 		return event.title;
 	}
@@ -174,7 +201,8 @@ export function eventTitle(event: CalendarEvent): string {
 const SOURCE_LABELS: Record<string, string> = {
 	telegram: 'Check-ins',
 	swarm: 'Swarm',
-	jetlovers: 'Flights'
+	jetlovers: 'Flights',
+	apple_health: 'Apple Health'
 };
 
 /** The name of a source of values as a person reads it. */

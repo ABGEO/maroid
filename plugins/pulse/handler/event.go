@@ -26,6 +26,7 @@ const (
 	eventTypeRound        = "round"
 	eventTypeSwarmCheckin = "swarm_checkin"
 	eventTypeFlight       = "flight"
+	eventTypeHealthValue  = "health_value"
 
 	sourceSwarm     = "swarm"
 	sourceJetLovers = "jetlovers"
@@ -34,6 +35,8 @@ const (
 	eventSwarmMax = 10_000
 	// eventFlightMax bounds the flights of one span, far above six weeks of travel.
 	eventFlightMax = 10_000
+	// eventHealthMax bounds the Health values of one span, far above six weeks of metrics.
+	eventHealthMax = 10_000
 )
 
 // EventHandler provides the route that reads the events of a span for the calendar.
@@ -71,6 +74,14 @@ type eventResponse struct {
 
 	SwarmCheckin *swarmCheckinResponse `json:"swarm_checkin,omitempty"`
 	Flight       *flightResponse       `json:"flight,omitempty"`
+	HealthValue  *healthValueResponse  `json:"health_value,omitempty"`
+}
+
+// healthValueResponse is the members of an event of a Health value.
+type healthValueResponse struct {
+	QuestionID string  `json:"question_id"`
+	Number     float64 `json:"number"`
+	Unit       string  `json:"unit,omitempty"`
 }
 
 type roundEventResponse struct {
@@ -126,6 +137,27 @@ func newFlightEventResponse(row model.JetLoversItem, zone *time.Location) eventR
 	}
 }
 
+// newHealthEventResponse places a Health value on its date, from the midnight that
+// starts the date in the zone of the person, as a flight.
+func newHealthEventResponse(row model.HealthEvent, zone *time.Location) eventResponse {
+	day := row.OccurredAt.UTC()
+
+	return eventResponse{
+		ID:       row.ID,
+		Type:     eventTypeHealthValue,
+		Source:   model.SourceAppleHealth,
+		StartsAt: time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, zone).UTC(),
+		Title:    row.Prompt,
+		AllDay:   true,
+		Date:     row.Date(),
+		HealthValue: &healthValueResponse{
+			QuestionID: row.QuestionID,
+			Number:     row.Number,
+			Unit:       row.Unit(),
+		},
+	}
+}
+
 // List handles GET /events: every event of the local days from and to, oldest first,
 // and each source that holds an event at any time.
 func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -165,7 +197,11 @@ func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
 				return txErr
 			}
 
-			return h.addFlights(ctx, tx, days, &answer)
+			if txErr = h.addFlights(ctx, tx, days, &answer); txErr != nil {
+				return txErr
+			}
+
+			return h.addHealth(ctx, tx, days, &answer)
 		},
 	)
 	if err != nil {
@@ -236,6 +272,36 @@ func (h *EventHandler) addFlights(
 
 	if found {
 		answer.Sources = append(answer.Sources, sourceJetLovers)
+	}
+
+	return nil
+}
+
+func (h *EventHandler) addHealth(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	days dayRange,
+	answer *eventListResponse,
+) error {
+	values := repository.NewValue(tx)
+
+	rows, err := values.ListHealthRange(ctx, days.from, days.to, eventHealthMax)
+	if err != nil {
+		return fmt.Errorf("reading the events of the Health values: %w", err)
+	}
+
+	zone := pluginapi.ActingTimeZone(ctx)
+	for _, row := range slices.Backward(rows) {
+		answer.Items = append(answer.Items, newHealthEventResponse(row, zone))
+	}
+
+	found, err := values.HasHealth(ctx)
+	if err != nil {
+		return fmt.Errorf("reading the source of the Health values: %w", err)
+	}
+
+	if found {
+		answer.Sources = append(answer.Sources, model.SourceAppleHealth)
 	}
 
 	return nil

@@ -62,6 +62,13 @@ type JetLoversConfig struct {
 	Timeout        time.Duration `default:"10s"                       mapstructure:"timeout"         validate:"gt=0,lte=30s"`
 }
 
+// AppleHealthConfig holds the attribution of the values that a push of Apple Health
+// records.
+type AppleHealthConfig struct {
+	Attribution    string `default:"Data from Apple Health"        mapstructure:"attribution"     validate:"required"`
+	AttributionURL string `default:"https://www.apple.com/health/" mapstructure:"attribution_url" validate:"required,url"`
+}
+
 // Config represents the root plugin configuration.
 type Config struct {
 	Map       MapConfig       `mapstructure:"map"`
@@ -69,4 +76,6 @@ type Config struct {
 	Weather   WeatherConfig   `mapstructure:"weather"`
 	Swarm     SwarmConfig     `mapstructure:"swarm"`
 	JetLovers JetLoversConfig `mapstructure:"jetlovers"`
+
+	AppleHealth AppleHealthConfig `mapstructure:"apple_health"`
 }

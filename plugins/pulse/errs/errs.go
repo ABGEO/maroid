@@ -37,6 +37,16 @@ var (
 	// ErrQuestionUnusable is returned when a check-in names a question that is
 	// archived or unknown.
 	ErrQuestionUnusable = errors.New("checkin: the question is archived or unknown")
+	// ErrQuestionLinked is returned when a check-in names a question that Apple Health
+	// feeds, or a change gives such a question a new type.
+	ErrQuestionLinked = errors.New("question: Apple Health feeds the question")
+
+	// ErrMetricKeyTaken is returned when another metric of the person holds the key.
+	ErrMetricKeyTaken = errors.New("health: another metric holds the key")
+
+	// ErrMetricQuestionFed is returned when another metric of the person feeds the
+	// question.
+	ErrMetricQuestionFed = errors.New("health: another metric feeds the question")
 )
 
 // ChoiceUnknownError names the item of a list of choices whose id the question does
@@ -126,3 +136,18 @@ var (
 		"jetlovers: the JetLovers account differs from the first",
 	)
 )
+
+// QuestionLinkedError names the item of the questions of a check-in that Apple Health
+// feeds.
+type QuestionLinkedError struct {
+	Index int
+}
+
+func (e *QuestionLinkedError) Error() string {
+	return fmt.Sprintf("%v: item %d", ErrQuestionLinked, e.Index)
+}
+
+// Is matches ErrQuestionLinked.
+func (e *QuestionLinkedError) Is(target error) bool {
+	return target == ErrQuestionLinked
+}

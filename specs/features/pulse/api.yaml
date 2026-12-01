@@ -327,7 +327,8 @@ paths:
       summary: Create a check-in.
       description: >
         Realizes `PULSE-FR-027` and `PULSE-FR-008`. The new check-in fires first at
-        its next occurrence. The permission is `checkins.use`.
+        its next occurrence. A question that Apple Health feeds answers 422
+        (`PULSE-FR-153`). The permission is `checkins.use`.
       parameters:
         - $ref: "../../api/components.yaml#/components/parameters/IdempotencyKey"
       requestBody:
@@ -407,7 +408,8 @@ paths:
       summary: Change a check-in.
       description: >
         Realizes `PULSE-FR-027` and `PULSE-FR-008`. A change of the times or a
-        turn-on fires first at the next occurrence. The permission is `checkins.use`.
+        turn-on fires first at the next occurrence. A question that Apple Health feeds
+        answers 422 (`PULSE-FR-153`). The permission is `checkins.use`.
       parameters:
         - $ref: "../../api/components.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -481,9 +483,10 @@ paths:
       operationId: listValues
       summary: List the values of one question over a range of local days.
       description: >
-        Realizes `PULSE-FR-032` and `PULSE-FR-034`. The page is sorted by
-        `occurred_at`, newest first, then by `id`. A day follows the time zone of the
-        acting user. The permission is `checkins.use`.
+        Realizes `PULSE-FR-032`, `PULSE-FR-034`, and `PULSE-FR-164`. The page is
+        sorted by `occurred_at`, newest first, then by `id`. A day follows the time
+        zone of the acting user, except the day of a Health value, which is its `date`
+        in every zone. `PULSE-DD-072`. The permission is `checkins.use`.
       parameters:
         - $ref: "../../api/components.yaml#/components/parameters/Limit"
         - $ref: "../../api/components.yaml#/components/parameters/Cursor"
@@ -517,8 +520,9 @@ paths:
       operationId: listDays
       summary: Summarize one question for each local day of a range.
       description: >
-        Realizes `PULSE-FR-033`. One item for each day that holds a value, oldest
-        first. The range holds at most 366 days. `PULSE-DD-015`. The permission is
+        Realizes `PULSE-FR-033` and `PULSE-FR-163`. One item for each day that holds
+        a value, oldest first. The range holds at most 366 days. A Health value counts
+        on its `date` in every zone. `PULSE-DD-015`, `PULSE-DD-072`. The permission is
         `checkins.use`.
       parameters:
         - $ref: "#/components/parameters/From"
@@ -625,8 +629,9 @@ paths:
       description: >
         Realizes `PULSE-FR-091` to `PULSE-FR-093` and `PULSE-FR-102`. One list,
         sorted by `starts_at`, oldest first, then by `title`. The span holds at most
-        42 days. `PULSE-DD-050`. Today an event is a round with at least one value.
-        The answer holds the events of the acting user alone. The permission is
+        42 days. `PULSE-DD-050`. An event is a round with at least one value, a Swarm
+        check-in, a flight, or a Health value (`PULSE-FR-170`, `PULSE-DD-079`). The
+        answer holds the events of the acting user alone. The permission is
         `events.read`. `PULSE-DD-055`.
       parameters:
         - $ref: "#/components/parameters/From"
@@ -690,7 +695,8 @@ paths:
       description: >
         Realizes `PULSE-FR-066`, `PULSE-FR-080`, and `PULSE-FR-081`. The values come
         from the configuration of the installation. `PULSE-DD-033`, `PULSE-DD-035`.
-        The permission is `checkins.use`.
+        The member `apple_health` realizes `PULSE-FR-165`. The permission is
+        `checkins.use`.
       responses:
         "200":
           description: The two sources.
@@ -1018,6 +1024,256 @@ paths:
           $ref: "../../api/components.yaml#/components/responses/Forbidden"
         "404":
           $ref: "../../api/components.yaml#/components/responses/NotFound"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/health:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: getHealth
+      summary: Read the push address and each Apple Health metric of the acting user.
+      description: >
+        Realizes `PULSE-FR-166` to `PULSE-FR-169` and `PULSE-FR-174`. One item for
+        each metric that the acting user created, by key. `PULSE-DD-074`,
+        `PULSE-DD-078`. The permission is `checkins.use`.
+      responses:
+        "200":
+          description: The push address and the metrics.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthState"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/health/metrics:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    post:
+      operationId: createHealthMetric
+      summary: Create an Apple Health metric of the acting user.
+      description: >
+        Realizes `PULSE-FR-148`, `PULSE-FR-149`, `PULSE-FR-152`, `PULSE-FR-154`, and
+        `PULSE-FR-173`. The key is new for the person, and the question is a number,
+        not archived, in no check-in, and fed by no other metric. `PULSE-DD-073`,
+        `PULSE-DD-077`, `PULSE-DD-080`. The permission is `checkins.use`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthMetricInput"
+      responses:
+        "201":
+          description: The new metric.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+            Location:
+              description: The address of the new metric.
+              schema:
+                type: string
+                format: uri-reference
+            ETag:
+              $ref: "../../api/components.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthMetric"
+        "400":
+          $ref: "#/components/responses/MalformedBody"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "413":
+          description: >
+            The body passes 64 KiB. The type is `/problems/http/content-too-large`.
+            `PULSE-DD-020`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+        "422":
+          $ref: "#/components/responses/HealthMetricInvalid"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/health/metrics/{id}:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getHealthMetric
+      summary: Read one Apple Health metric.
+      description: Realizes `PULSE-FR-150`. The permission is `checkins.use`.
+      responses:
+        "200":
+          description: The metric.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+            ETag:
+              $ref: "../../api/components.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthMetric"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+    put:
+      operationId: replaceHealthMetric
+      summary: Change the key or the question of an Apple Health metric.
+      description: >
+        Realizes `PULSE-FR-150`, `PULSE-FR-152`, and `PULSE-FR-154`. A new question
+        sets `linked_at` to now, and the values stay on the old question. The metric
+        keeps its last receipt. `PULSE-DD-073`. The permission is `checkins.use`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthMetricInput"
+      responses:
+        "200":
+          description: The changed metric.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+            ETag:
+              $ref: "../../api/components.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthMetric"
+        "400":
+          $ref: "#/components/responses/MalformedBody"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "412":
+          $ref: "../../api/components.yaml#/components/responses/PreconditionFailed"
+        "413":
+          description: >
+            The body passes 64 KiB. The type is `/problems/http/content-too-large`.
+            `PULSE-DD-020`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+        "422":
+          $ref: "#/components/responses/HealthMetricInvalid"
+    delete:
+      operationId: deleteHealthMetric
+      summary: Delete an Apple Health metric. Its values stay on the question.
+      description: Realizes `PULSE-FR-151`. The permission is `checkins.use`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The metric is gone.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "412":
+          $ref: "../../api/components.yaml#/components/responses/PreconditionFailed"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/health/values:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    post:
+      operationId: pushHealthValues
+      summary: Store the Apple Health values of a push for the acting user.
+      description: >
+        Realizes `PULSE-FR-155` to `PULSE-FR-163` and `PULSE-NFR-017`. Pulse stores
+        every item or none. An item for a metric and a date that hold a Health value
+        replaces it, so a repeat with no `Idempotency-Key` lands the same values. A
+        push lands while pulse is off or paused. A shortcut sends an API key in
+        `Authorization` (`SEC-014`). `PULSE-DD-075`, `PULSE-DD-076`. The permission is
+        `checkins.use`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthPush"
+      responses:
+        "200":
+          description: Every item is stored.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthPushResult"
+        "400":
+          $ref: "#/components/responses/MalformedBody"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "413":
+          description: >
+            The body passes 256 KiB. The type is `/problems/http/content-too-large`.
+            `PULSE-DD-075`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/Problem"
+        "422":
+          description: >
+            One or more items failed, and pulse stored none. `errors` names each failed
+            member in the order of the items, for example `#/items/3/date`.
+            `spec-health.md` section 4.5 gives each detail. `PULSE-FR-158`,
+            `PULSE-FR-159`.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "../../api/components.yaml#/components/schemas/ValidationProblem"
 
 components:
   parameters:
@@ -1351,7 +1607,13 @@ components:
           format: date-time
         source:
           type: string
-          examples: [telegram]
+          examples: [telegram, apple_health]
+        date:
+          type: string
+          format: date
+          description: >
+            The day of a Health value, with no zone. Present for the source
+            `apple_health` alone. `PULSE-FR-163`, `PULSE-FR-164`, `PULSE-DD-072`.
         number:
           type: number
         boolean:
@@ -1470,7 +1732,7 @@ components:
 
     Sources:
       type: object
-      required: [map, place, weather, swarm, jetlovers]
+      required: [map, place, weather, swarm, jetlovers, apple_health]
       properties:
         map:
           $ref: "#/components/schemas/MapSource"
@@ -1484,6 +1746,9 @@ components:
         jetlovers:
           $ref: "#/components/schemas/Source"
           description: The attribution of JetLovers. `PULSE-FR-147`.
+        apple_health:
+          $ref: "#/components/schemas/Source"
+          description: The attribution of Apple Health. `PULSE-FR-165`.
 
     Location:
       type: object
@@ -1555,9 +1820,10 @@ components:
           type: string
           description: >
             The kind of the event, and the name of the member that holds the members
-            of that kind: `round`, `swarm_checkin`, or `flight`. A later importer adds a
-            type, so a client draws an event of a type it does not know with `title` alone.
-          examples: [round, swarm_checkin, flight]
+            of that kind: `round`, `swarm_checkin`, `flight`, or `health_value`. A later
+            importer adds a type, so a client draws an event of a type it does not know
+            with `title` alone.
+          examples: [round, swarm_checkin, flight, health_value]
         source:
           type: string
           description: The source of the record, which the calendar hides. `PULSE-FR-102`.
@@ -1629,18 +1895,170 @@ components:
             flight:
               $ref: "#/components/schemas/Flight"
 
+    HealthValueEvent:
+      description: >
+        An all-day event of a Health value. `title` holds the prompt of the question.
+        `PULSE-FR-170` to `PULSE-FR-172`, `PULSE-DD-079`.
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          required: [type, all_day, date, health_value]
+          properties:
+            type:
+              const: health_value
+            all_day:
+              const: true
+            health_value:
+              type: object
+              required: [question_id, number]
+              properties:
+                question_id:
+                  type: string
+                  format: uuid
+                  description: The question, for the page `/data/{question_id}`.
+                number:
+                  type: number
+                  examples: [8421]
+                unit:
+                  type: string
+                  description: The unit of the question, when it names one.
+
     CalendarEvent:
       description: One event of the calendar, of one type. `PULSE-DD-054`.
       oneOf:
         - $ref: "#/components/schemas/RoundEvent"
         - $ref: "#/components/schemas/SwarmCheckinEvent"
         - $ref: "#/components/schemas/FlightEvent"
+        - $ref: "#/components/schemas/HealthValueEvent"
       discriminator:
         propertyName: type
         mapping:
           round: "#/components/schemas/RoundEvent"
           swarm_checkin: "#/components/schemas/SwarmCheckinEvent"
           flight: "#/components/schemas/FlightEvent"
+          health_value: "#/components/schemas/HealthValueEvent"
+
+    HealthState:
+      type: object
+      description: The push address and every metric of the acting user, by key. `PULSE-DD-074`.
+      required: [push_url, metrics]
+      properties:
+        push_url:
+          type: string
+          format: uri
+          description: The absolute address of `POST /health/values`. `PULSE-FR-167`.
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthMetric"
+
+    HealthMetric:
+      type: object
+      description: One metric, its question, and its last receipt. `PULSE-FR-166`.
+      required: [id, key, question, linked_at, stale, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: The key that a push names in `metric`. `PULSE-FR-173`.
+          examples: [steps]
+        question:
+          type: object
+          description: The question that the metric feeds.
+          required: [id, prompt, archived]
+          properties:
+            id:
+              type: string
+              format: uuid
+            prompt:
+              type: string
+              examples: [Steps]
+            archived:
+              type: boolean
+              description: True when the question is archived, so a push refuses the key.
+        linked_at:
+          type: string
+          format: date-time
+          description: The moment the question of the metric was set.
+        received_at:
+          type: string
+          format: date-time
+          description: The last receipt. Absent before the first push. `PULSE-FR-166`.
+        stale:
+          type: boolean
+          description: >
+            True 48 hours or more after the later of `linked_at` and `received_at`.
+            `PULSE-FR-168`, `PULSE-DD-078`.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    HealthMetricInput:
+      type: object
+      additionalProperties: false
+      required: [key, question_id]
+      properties:
+        key:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,31}$"
+          description: New for the acting user. `PULSE-FR-173`, `PULSE-INV-019`.
+          examples: [steps]
+        question_id:
+          type: string
+          format: uuid
+          description: >
+            A number of the acting user, not archived, in no check-in, and fed by no
+            other metric. `PULSE-INV-021`.
+
+    HealthPush:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/HealthItem"
+
+    HealthItem:
+      type: object
+      additionalProperties: false
+      description: One value of one metric for one day. `PULSE-FR-158`.
+      required: [metric, date, value]
+      properties:
+        metric:
+          type: string
+          description: The key of a metric of the acting user.
+          examples: [steps]
+        date:
+          type: string
+          format: date
+          description: >
+            The day of the value on the phone, today or earlier in the time zone of the
+            acting user. `PULSE-FR-160`, `PULSE-FR-163`.
+          examples: ["2026-11-30"]
+        value:
+          type: number
+          description: Inside the limits of the question of the metric. `PULSE-DD-080`.
+          examples: [8421]
+
+    HealthPushResult:
+      type: object
+      required: [stored]
+      properties:
+        stored:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000
+          description: The count of the items that pulse stored or replaced.
 
     SwarmConnection:
       type: object
@@ -2025,13 +2443,27 @@ components:
         application/problem+json:
           schema:
             $ref: "../../api/components.yaml#/components/schemas/Problem"
+    HealthMetricInvalid:
+      description: >
+        `#/key` breaks `PULSE-FR-173` or is the key of another metric. Or
+        `#/question_id` names no question, a question that is not a number, an archived
+        question, a question that a check-in asks, or the question of another metric.
+        The detail names the check-in or the metric. `spec-health.md` section 4.5.
+      headers:
+        X-Flow-ID:
+          $ref: "../../api/components.yaml#/components/headers/FlowId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../../api/components.yaml#/components/schemas/ValidationProblem"
     QuestionConflict:
       description: >
         The question holds a value. A change of the type, and a delete, answer
         `/problems/dev.maroid.pulse/question-has-values`. A change that leaves out a
         choice that a value records answers
         `/problems/dev.maroid.pulse/choice-in-use`, and `detail` names the choice.
-        `PULSE-DD-014`.
+        `PULSE-DD-014`. A new type of a question that a metric feeds answers
+        `/problems/dev.maroid.pulse/question-linked`. `PULSE-DD-077`.
       headers:
         X-Flow-ID:
           $ref: "../../api/components.yaml#/components/headers/FlowId"
