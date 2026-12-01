@@ -52,6 +52,10 @@ func TestAnEmptyConfigurationHoldsTheDefaults(t *testing.T) {
 			AttributionURL: "https://www.jetlovers.com",
 			Timeout:        10 * time.Second,
 		},
+		AppleHealth: config.AppleHealthConfig{
+			Attribution:    "Data from Apple Health",
+			AttributionURL: "https://www.apple.com/health/",
+		},
 	}, cfg)
 }
 

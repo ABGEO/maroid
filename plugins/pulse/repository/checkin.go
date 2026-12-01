@@ -44,6 +44,7 @@ type CheckinRepository interface {
 	Delete(ctx context.Context, id string, ifMatch *time.Time) error
 	SetFiresAfter(ctx context.Context, ids []string, moment time.Time) error
 	SetEveryFiresAfter(ctx context.Context, moment time.Time) error
+	NameAsking(ctx context.Context, questionID string) (string, error)
 }
 
 // Checkin reads and writes the check-ins of the acting user.
@@ -211,21 +212,57 @@ func (r *Checkin) SetEveryFiresAfter(ctx context.Context, moment time.Time) erro
 	return nil
 }
 
-// replaceQuestions writes the questions of the check-in in the order of the list. A
-// question that is archived or unknown refuses the write.
-func (r *Checkin) replaceQuestions(ctx context.Context, entity *model.Checkin) error {
-	var usable []string
+// NameAsking answers the name of the first check-in by name that asks the question,
+// or "" when no check-in asks it.
+func (r *Checkin) NameAsking(ctx context.Context, questionID string) (string, error) {
+	var names []string
 
-	err := selectNamed(ctx, r.tx, &usable,
-		"SELECT CAST(id AS text) FROM questions WHERE id IN (:ids) AND archived_at IS NULL;",
+	err := selectNamed(ctx, r.tx, &names, `
+		SELECT c.name FROM checkins c
+		JOIN checkin_questions cq ON cq.checkin_id = c.id
+		WHERE cq.question_id = CAST(:id AS uuid)
+		ORDER BY c.name LIMIT 1;`,
+		map[string]any{paramID: questionID})
+	if err != nil {
+		return "", fmt.Errorf("reading the check-in that asks the question %s: %w", questionID, err)
+	}
+
+	if len(names) == 0 {
+		return "", nil
+	}
+
+	return names[0], nil
+}
+
+// usableQuestion is a question that is not archived, and whether a metric feeds it.
+type usableQuestion struct {
+	ID     string `db:"id"`
+	Linked bool   `db:"linked"`
+}
+
+// replaceQuestions writes the questions of the check-in in the order of the list. A
+// question that is archived, unknown, or fed by Apple Health refuses the write.
+func (r *Checkin) replaceQuestions(ctx context.Context, entity *model.Checkin) error {
+	var usable []usableQuestion
+
+	err := selectNamed(ctx, r.tx, &usable, `
+		SELECT CAST(q.id AS text) AS id,
+		       EXISTS (SELECT 1 FROM health_metrics m WHERE m.question_id = q.id) AS linked
+		FROM questions q
+		WHERE q.id IN (:ids) AND q.archived_at IS NULL;`,
 		map[string]any{paramIDs: []string(entity.QuestionIDs)})
 	if err != nil {
 		return fmt.Errorf("reading the questions of the Checkin: %w", err)
 	}
 
 	for index, id := range entity.QuestionIDs {
-		if !slices.Contains(usable, id) {
+		found := slices.IndexFunc(usable, func(item usableQuestion) bool { return item.ID == id })
+
+		switch {
+		case found < 0:
 			return &errs.QuestionUnusableError{Index: index}
+		case usable[found].Linked:
+			return &errs.QuestionLinkedError{Index: index}
 		}
 	}
 

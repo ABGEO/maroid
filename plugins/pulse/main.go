@@ -40,7 +40,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.pulse"),
 	Name:        "Pulse",
 	Description: "Check-ins that ask about your day on Telegram, and the values of the answers.",
-	Version:     "0.5.0",
+	Version:     "0.6.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 
@@ -196,6 +196,7 @@ func (p *PulsePlugin) UIManifest() (*pluginapi.UIManifest, error) {
 			{Label: "Setup", Children: []pluginapi.UIRoute{
 				{Path: "/checkins", Label: "Check-ins"},
 				{Path: "/questions", Label: "Questions"},
+				{Path: "/health", Label: "Apple Health"},
 				{Path: "/preferences", Label: "Preferences"},
 			}},
 		},
@@ -216,6 +217,7 @@ func (p *PulsePlugin) Routes() ([]pluginapi.Route, error) {
 		handler.NewEventHandler(p.logger, p.db).Routes(),
 		handler.NewSwarmHandler(p.logger, p.db, p.swarm).Routes(),
 		handler.NewJetLoversHandler(p.logger, p.db, p.jetLovers).Routes(),
+		handler.NewHealthHandler(p.logger, p.db, p.now).Routes(),
 	), nil
 }
 

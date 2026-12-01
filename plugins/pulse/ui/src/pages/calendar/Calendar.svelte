@@ -17,6 +17,7 @@
 		type Question,
 		type Round,
 		type Flight,
+		type HealthValueEvent,
 		type SwarmCheckin
 	} from '../../api';
 	import {
@@ -38,7 +39,15 @@
 	import SourcesNote from '../../lib/Sources.svelte';
 	import FlightItem from '../../lib/FlightItem.svelte';
 	import SwarmItem from '../../lib/SwarmItem.svelte';
-	import { eventTitle, isFlightEvent, isRoundEvent, isSwarmEvent } from '../../lib/text';
+	import { formatDay } from '../../lib/days';
+	import {
+		eventTitle,
+		healthNumber,
+		isFlightEvent,
+		isHealthEvent,
+		isRoundEvent,
+		isSwarmEvent
+	} from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const VIEW_LABELS: Record<CalendarView, string> = { month: 'Month', week: 'Week', day: 'Day' };
@@ -76,6 +85,7 @@
 	let picked = $state<Round | null>(null);
 	let pickedSwarm = $state<SwarmCheckin | null>(null);
 	let pickedFlight = $state<Flight | null>(null);
+	let pickedHealth = $state<HealthValueEvent | null>(null);
 	let pickStatus = $state<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle');
 	let pickedRoundID = '';
 	let questions = $state(new Map<string, Question>());
@@ -129,6 +139,7 @@
 		picked = null;
 		pickedSwarm = null;
 		pickedFlight = null;
+		pickedHealth = null;
 		pickStatus = 'loading';
 		dialog?.showModal();
 
@@ -159,6 +170,7 @@
 		++latestPick;
 		picked = null;
 		pickedFlight = null;
+		pickedHealth = null;
 		pickedSwarm = item;
 		pickStatus = 'ready';
 		dialog?.showModal();
@@ -168,9 +180,29 @@
 		++latestPick;
 		picked = null;
 		pickedSwarm = null;
+		pickedHealth = null;
 		pickedFlight = flight;
 		pickStatus = 'ready';
 		dialog?.showModal();
+	}
+
+	function openHealth(event: HealthValueEvent): void {
+		++latestPick;
+		picked = null;
+		pickedSwarm = null;
+		pickedFlight = null;
+		pickedHealth = event;
+		pickStatus = 'ready';
+		dialog?.showModal();
+	}
+
+	function picks(event: CalendarEvent): boolean {
+		return opens(event) || isSwarmEvent(event) || isFlightEvent(event) || isHealthEvent(event);
+	}
+
+	// A flight and a Health value hold a day with no zone, so the grid places the date, never a moment.
+	function dayOnly(event: CalendarEvent): boolean {
+		return isFlightEvent(event) || isHealthEvent(event);
 	}
 
 	function pick(id: string): void {
@@ -182,11 +214,14 @@
 			openSwarm(event.swarm_checkin);
 		} else if (event && isFlightEvent(event)) {
 			openFlight(event.flight);
+		} else if (event && isHealthEvent(event)) {
+			openHealth(event);
 		}
 	}
 
 	const holdsSwarm = $derived(events.some(isSwarmEvent));
 	const holdsFlights = $derived(events.some(isFlightEvent));
+	const holdsHealth = $derived(events.some(isHealthEvent));
 
 	$effect(() => {
 		if (!element) {
@@ -221,11 +256,9 @@
 				id: event.id,
 				position,
 				title: eventTitle(event),
-				// A flight holds a day with no zone, so the grid places its date, never a moment.
-				start: isFlightEvent(event) ? event.date : event.starts_at,
-				allDay: isFlightEvent(event),
-				className:
-					opens(event) || isSwarmEvent(event) || isFlightEvent(event) ? 'cursor-pointer' : ''
+				start: dayOnly(event) && event.date ? event.date : event.starts_at,
+				allDay: dayOnly(event),
+				className: picks(event) ? 'cursor-pointer' : ''
 			}))
 		);
 	});
@@ -294,14 +327,26 @@
 		aria-label="Your calendar"
 	></div>
 
-	{#if holdsSwarm || holdsFlights}
-		<SourcesNote {api} swarm={holdsSwarm} jetlovers={holdsFlights} />
+	{#if holdsSwarm || holdsFlights || holdsHealth}
+		<SourcesNote
+			{api}
+			located={holdsSwarm || holdsFlights}
+			swarm={holdsSwarm}
+			jetlovers={holdsFlights}
+			appleHealth={holdsHealth}
+		/>
 	{/if}
 
 	<dialog
 		bind:this={dialog}
 		class="modal"
-		aria-label={pickedSwarm ? 'Swarm check-in' : pickedFlight ? 'Flight' : 'Check-in'}
+		aria-label={pickedSwarm
+			? 'Swarm check-in'
+			: pickedFlight
+				? 'Flight'
+				: pickedHealth
+					? 'Apple Health value'
+					: 'Check-in'}
 		onclose={() => (pickStatus = 'idle')}
 	>
 		<div class="modal-box max-w-2xl">
@@ -330,6 +375,13 @@
 					</li>
 				</ul>
 				<SourcesNote {api} located={false} jetlovers />
+			{:else if pickedHealth}
+				<h3 class="font-medium">{pickedHealth.title}</h3>
+				<p class="text-2xl tabular-nums">
+					{healthNumber(pickedHealth.health_value.number, pickedHealth.health_value.unit)}
+				</p>
+				<p class="meta">{formatDay(pickedHealth.date)}</p>
+				<SourcesNote {api} located={false} appleHealth />
 			{:else if picked}
 				<ul class="list">
 					<RoundItem round={picked} {questions} {zone} />
@@ -339,6 +391,10 @@
 				{#if picked}
 					<a class="btn btn-sm" href={host.href(`/history/rounds/${picked.id}`)}>
 						Open the check-in
+					</a>
+				{:else if pickedHealth}
+					<a class="btn btn-sm" href={host.href(`/data/${pickedHealth.health_value.question_id}`)}>
+						Open the data
 					</a>
 				{/if}
 				<form method="dialog">

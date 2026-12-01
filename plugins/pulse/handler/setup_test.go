@@ -64,6 +64,7 @@ func (app *api) routerIn(user string, location *time.Location) http.Handler {
 		handler.NewEventHandler(logger, app.DB).Routes(),
 		handler.NewSwarmHandler(logger, app.DB, app.SwarmService).Routes(),
 		handler.NewJetLoversHandler(logger, app.DB, app.JetLoversService).Routes(),
+		handler.NewHealthHandler(logger, app.DB, app.Clock.Now).Routes(),
 	)
 
 	router := chi.NewRouter()
@@ -115,6 +116,24 @@ func (app *api) send(
 
 	recorder := httptest.NewRecorder()
 	app.router(user).ServeHTTP(recorder, request)
+
+	return recorder
+}
+
+// sendIn runs one request as the user in the zone.
+func (app *api) sendIn(
+	t *testing.T,
+	user string,
+	location *time.Location,
+	method, target, body string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+
+	request := httptest.NewRequestWithContext(t.Context(), method, target, strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+
+	recorder := httptest.NewRecorder()
+	app.routerIn(user, location).ServeHTTP(recorder, request)
 
 	return recorder
 }

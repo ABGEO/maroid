@@ -39,11 +39,11 @@ its own.
 
 ## 4. Definitions
 
-| Term     | Meaning                                                                                      |
-| -------- | -------------------------------------------------------------------------------------------- |
-| calendar | The page of the deck that places the events of a person on the days and the hours of a view. |
-| event    | One thing that happened to the person: a round with a value, a Swarm check-in, or a flight.  |
-| view     | The period that the calendar shows: one month, one week, or one day.                         |
+| Term     | Meaning                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| calendar | The page of the deck that places the events of a person on the days and the hours of a view.                |
+| event    | One thing that happened to the person: a round with a value, a Swarm check-in, a flight, or a Health value. |
+| view     | The period that the calendar shows: one month, one week, or one day.                                        |
 
 ## 5. Functional requirements
 

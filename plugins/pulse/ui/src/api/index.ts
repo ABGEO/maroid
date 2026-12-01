@@ -6,6 +6,9 @@ import type {
 	Day,
 	EventList,
 	Flight,
+	HealthMetric,
+	HealthMetricPayload,
+	HealthState,
 	JetLoversConnection,
 	LocationList,
 	Question,
@@ -127,6 +130,18 @@ function createJetLoversApi(api: ApiClient) {
 	};
 }
 
+function createHealthApi(api: ApiClient) {
+	return {
+		get: () => api.get<HealthState>('/health'),
+		getMetric: (id: string) => api.getTagged<HealthMetric>(`/health/metrics/${id}`),
+		create: (payload: HealthMetricPayload, options?: RequestOptions) =>
+			api.post<HealthMetric>('/health/metrics', payload, options),
+		update: (id: string, payload: HealthMetricPayload, ifMatch?: string) =>
+			api.put<HealthMetric>(`/health/metrics/${id}`, payload, { ifMatch }),
+		remove: (id: string) => api.del<null>(`/health/metrics/${id}`)
+	};
+}
+
 export function createPulseApi(host: PluginHost) {
 	return {
 		settings: createSettingsApi(host.api),
@@ -137,7 +152,8 @@ export function createPulseApi(host: PluginHost) {
 		locations: createLocationsApi(host.api),
 		events: createEventsApi(host.api),
 		swarm: createSwarmApi(host.api),
-		jetlovers: createJetLoversApi(host.api)
+		jetlovers: createJetLoversApi(host.api),
+		health: createHealthApi(host.api)
 	};
 }
 

@@ -42,6 +42,8 @@ export interface Value {
 	occurred_at: string;
 	answered_at: string;
 	source: string;
+	/** The day of a Health value, with no zone. Present for the source apple_health alone. */
+	date?: string;
 	number?: number;
 	boolean?: boolean;
 	choice_id?: string;
@@ -96,6 +98,7 @@ export interface Sources {
 	weather: Source;
 	swarm: Source;
 	jetlovers: Source;
+	apple_health: Source;
 }
 
 /** The connection of the person to JetLovers. Pulse keeps the token alone, never the password. */
@@ -298,10 +301,45 @@ export interface FlightEvent extends EventBase {
 	flight: Flight;
 }
 
-export type CalendarEvent = RoundEvent | SwarmEvent | FlightEvent | EventBase;
+/** An all-day event of a Health value, titled with the prompt of its question. */
+export interface HealthValueEvent extends EventBase {
+	type: 'health_value';
+	all_day: true;
+	date: string;
+	health_value: { question_id: string; number: number; unit?: string };
+}
+
+export type CalendarEvent = RoundEvent | SwarmEvent | FlightEvent | HealthValueEvent | EventBase;
 
 export interface EventList {
 	items: CalendarEvent[];
 	/** Each source with at least one event of the person, at any time. */
 	sources: string[];
+}
+
+/** One Apple Health metric of the person, its question, and its last receipt. */
+export interface HealthMetric {
+	id: string;
+	/** The name of the metric in a push. */
+	key: string;
+	question: { id: string; prompt: string; archived: boolean };
+	/** The moment the question was set. */
+	linked_at: string;
+	received_at?: string;
+	/** True when nothing arrived for 48 hours after the later of linked_at and received_at. */
+	stale: boolean;
+	created_at: string;
+	updated_at: string;
+}
+
+/** The body of a create or a change of a metric. */
+export interface HealthMetricPayload {
+	key: string;
+	question_id: string;
+}
+
+/** The address of a push, and every metric that pulse accepts. */
+export interface HealthState {
+	push_url: string;
+	metrics: HealthMetric[];
 }

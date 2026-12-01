@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -13,7 +15,10 @@ import (
 	"github.com/abgeo/maroid/plugins/pulse/model"
 )
 
-const valuePromptConstraint = "question_values_prompt_key"
+const (
+	valuePromptConstraint = "question_values_prompt_key"
+	paramSource           = "source"
+)
 
 // ValueRepository defines the data access contract for Value entities.
 type ValueRepository interface {
@@ -34,10 +39,14 @@ type ValueRepository interface {
 	ListOfPrompts(ctx context.Context, promptIDs []string) ([]model.Value, error)
 	ListLocations(ctx context.Context, from, to time.Time, limit int) ([]model.Mapped, error)
 	DeleteOfPrompt(ctx context.Context, promptID string) error
+	StoreHealth(ctx context.Context, items []model.HealthItem, now time.Time) error
+	ListHealthRange(ctx context.Context, from, to time.Time, limit int) ([]model.HealthEvent, error)
+	HasHealth(ctx context.Context) (bool, error)
 }
 
-// Value reads and writes the values of the acting user. It never updates a value: a
-// new answer to a prompt deletes the old value and inserts another.
+// Value reads and writes the values of the acting user. A new answer to a prompt
+// deletes the old value and inserts another. A Health value of the same date replaces
+// its number in place.
 type Value struct {
 	tx *sqlx.Tx
 }
@@ -76,6 +85,12 @@ func (r *Value) Insert(ctx context.Context, entity *model.Value) error {
 	return nil
 }
 
+// valueDay is the day of a value. A Health value holds 00:00 UTC of its date, which
+// stays its day in every zone. Any other value falls on its local day in :zone.
+const valueDay = `CASE WHEN v.source = 'apple_health'
+	THEN CAST(v.occurred_at AT TIME ZONE 'UTC' AS date)
+	ELSE CAST(v.occurred_at AT TIME ZONE :zone AS date) END`
+
 const (
 	valueColumns = `v.id, v.question_id, v.type, v.occurred_at, v.answered_at, v.source,
 	v.prompt_id, CAST(v.number_value AS float8) AS number_value, v.boolean_value, v.choice_id,
@@ -97,8 +112,8 @@ const (
 	LEFT JOIN day_weathers w ON w.id = l.weather_id`
 )
 
-// List answers one page of the values of the question with an occurrence from the
-// moment from, before the moment to, newest first.
+// List answers one page of the values of the question whose day falls from the local
+// midnight from to before the local midnight to, newest first.
 func (r *Value) List(
 	ctx context.Context,
 	questionID string,
@@ -121,13 +136,15 @@ func (r *Value) List(
 
 	err := selectNamed(ctx, r.tx, &entities, `
 		SELECT `+valueColumns+` FROM `+valueSource+`
-		WHERE v.question_id = :question_id AND v.occurred_at >= :from AND v.occurred_at < :to
+		WHERE v.question_id = :question_id
+		  AND `+valueDay+` BETWEEN CAST(:from AS date) AND CAST(:last AS date)
 		  AND `+condition+`
 		ORDER BY `+order+` LIMIT :limit;`,
 		map[string]any{
 			paramQuestionID: questionID,
-			paramFrom:       from,
-			"to":            to,
+			paramZone:       from.Location().String(),
+			paramFrom:       from.Format(time.DateOnly),
+			"last":          to.AddDate(0, 0, -1).Format(time.DateOnly),
 			paramBoundary:   nullable(seek.Boundary),
 			paramLimit:      seek.Limit,
 		},
@@ -177,7 +194,7 @@ func (r *Value) Days(
 	var days []model.Day
 
 	err := selectNamed(ctx, r.tx, &days, `
-		SELECT to_char(CAST(v.occurred_at AT TIME ZONE :zone AS date), 'YYYY-MM-DD') AS day,
+		SELECT to_char(`+valueDay+`, 'YYYY-MM-DD') AS day,
 		       count(*) AS count,
 		       CAST(avg(v.number_value) AS float8) AS mean,
 		       CAST(min(v.number_value) AS float8) AS min,
@@ -185,8 +202,7 @@ func (r *Value) Days(
 		       count(*) FILTER (WHERE v.boolean_value) AS yes_count
 		FROM question_values v
 		WHERE v.question_id = :question_id
-		  AND CAST(v.occurred_at AT TIME ZONE :zone AS date)
-		      BETWEEN CAST(:from AS date) AND CAST(:to AS date)
+		  AND `+valueDay+` BETWEEN CAST(:from AS date) AND CAST(:to AS date)
 		GROUP BY 1
 		ORDER BY 1;`,
 		map[string]any{
@@ -257,4 +273,93 @@ func (r *Value) DeleteOfPrompt(ctx context.Context, promptID string) error {
 	}
 
 	return nil
+}
+
+// StoreHealth writes each item as a Health value at 00:00 UTC of its date. An item for
+// a question and a date that hold a Health value replaces its number and its answer
+// moment, and keeps its identifier.
+func (r *Value) StoreHealth(ctx context.Context, items []model.HealthItem, now time.Time) error {
+	questions := make([]string, 0, len(items))
+	dates := make([]string, 0, len(items))
+	numbers := make([]string, 0, len(items))
+
+	for _, item := range items {
+		questions = append(questions, item.QuestionID)
+		dates = append(dates, item.Date.Format(time.DateOnly))
+		numbers = append(numbers, strconv.FormatFloat(item.Value, 'f', -1, 64))
+	}
+
+	_, err := execNamed(ctx, r.tx, `
+		INSERT INTO question_values (question_id, type, occurred_at, answered_at, source, number_value)
+		SELECT item.question_id, 'number', CAST(item.day AS timestamp) AT TIME ZONE 'UTC',
+		       :now, :source, item.number
+		FROM unnest(
+		         CAST(string_to_array(:questions, ',') AS uuid[]),
+		         CAST(string_to_array(:dates, ',') AS date[]),
+		         CAST(string_to_array(:numbers, ',') AS numeric[])
+		     ) AS item (question_id, day, number)
+		ON CONFLICT (user_id, question_id, occurred_at) WHERE source = 'apple_health'
+		DO UPDATE SET number_value = EXCLUDED.number_value, answered_at = EXCLUDED.answered_at;`,
+		map[string]any{
+			"questions": strings.Join(questions, ","),
+			"dates":     strings.Join(dates, ","),
+			"numbers":   strings.Join(numbers, ","),
+			paramNow:    now,
+			paramSource: model.SourceAppleHealth,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("storing the Health Values: %w", err)
+	}
+
+	return nil
+}
+
+// ListHealthRange answers the Health values whose date falls from the date of from to
+// the date of to, both included, the latest date first, with the prompt and the config
+// of their question.
+func (r *Value) ListHealthRange(
+	ctx context.Context,
+	from time.Time,
+	to time.Time,
+	limit int,
+) ([]model.HealthEvent, error) {
+	var entities []model.HealthEvent
+
+	err := selectNamed(ctx, r.tx, &entities, `
+		SELECT v.id, v.question_id, v.occurred_at, CAST(v.number_value AS float8) AS number_value,
+		       q.prompt, q.config
+		FROM question_values v
+		JOIN questions q ON q.id = v.question_id
+		WHERE v.source = :source
+		  AND CAST(v.occurred_at AT TIME ZONE 'UTC' AS date)
+		      BETWEEN CAST(:from AS date) AND CAST(:to AS date)
+		ORDER BY v.occurred_at DESC, v.id DESC
+		LIMIT :limit;`,
+		map[string]any{
+			paramSource: model.SourceAppleHealth,
+			paramFrom:   from.Format(time.DateOnly),
+			"to":        to.Format(time.DateOnly),
+			paramLimit:  limit,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("listing the Health Values of the range: %w", err)
+	}
+
+	return entities, nil
+}
+
+// HasHealth reports whether the person holds a Health value.
+func (r *Value) HasHealth(ctx context.Context) (bool, error) {
+	var found bool
+
+	err := getNamed(ctx, r.tx, &found,
+		"SELECT EXISTS (SELECT 1 FROM question_values WHERE source = :source);",
+		map[string]any{paramSource: model.SourceAppleHealth})
+	if err != nil {
+		return false, fmt.Errorf("reading whether a Health Value exists: %w", err)
+	}
+
+	return found, nil
 }

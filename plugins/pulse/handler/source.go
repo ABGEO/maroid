@@ -39,6 +39,10 @@ func NewSourceHandler(cfg config.Config) *SourceHandler {
 			Attribution: cfg.JetLovers.Attribution,
 			URL:         cfg.JetLovers.AttributionURL,
 		},
+		AppleHealth: sourceResponse{
+			Attribution: cfg.AppleHealth.Attribution,
+			URL:         cfg.AppleHealth.AttributionURL,
+		},
 	}}
 }
 
@@ -67,13 +71,14 @@ type mapSourceResponse struct {
 	MaxZoom int    `json:"max_zoom"`
 }
 
-// sourcesResponse is the attribution of the five sources on the wire.
+// sourcesResponse is the attribution of the six sources on the wire.
 type sourcesResponse struct {
-	Map       mapSourceResponse `json:"map"`
-	Place     sourceResponse    `json:"place"`
-	Weather   sourceResponse    `json:"weather"`
-	Swarm     sourceResponse    `json:"swarm"`
-	JetLovers sourceResponse    `json:"jetlovers"`
+	Map         mapSourceResponse `json:"map"`
+	Place       sourceResponse    `json:"place"`
+	Weather     sourceResponse    `json:"weather"`
+	Swarm       sourceResponse    `json:"swarm"`
+	JetLovers   sourceResponse    `json:"jetlovers"`
+	AppleHealth sourceResponse    `json:"apple_health"`
 }
 
 // Get handles GET /sources.

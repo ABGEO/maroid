@@ -5,8 +5,15 @@
 		api,
 		located = true,
 		swarm = false,
-		jetlovers = false
-	}: { api: PulseApi; located?: boolean; swarm?: boolean; jetlovers?: boolean } = $props();
+		jetlovers = false,
+		appleHealth = false
+	}: {
+		api: PulseApi;
+		located?: boolean;
+		swarm?: boolean;
+		jetlovers?: boolean;
+		appleHealth?: boolean;
+	} = $props();
 
 	let sources = $state<Sources | null>(null);
 	let failed = $state(false);
@@ -56,6 +63,11 @@
 		{#if jetlovers}
 			<a class="link" href={sources.jetlovers.url} target="_blank" rel="noopener noreferrer">
 				{sources.jetlovers.attribution}
+			</a>.
+		{/if}
+		{#if appleHealth}
+			<a class="link" href={sources.apple_health.url} target="_blank" rel="noopener noreferrer">
+				{sources.apple_health.attribution}
 			</a>.
 		{/if}
 	</p>

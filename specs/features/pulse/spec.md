@@ -34,6 +34,8 @@ requirements: features/pulse/requirements.md
 | [`spec-jetlovers.md`](spec-jetlovers.md)                     | The flights: the connection, the sync, and the views                |
 | [`spec-jetlovers-data.md`](spec-jetlovers-data.md)           | The tables of the flights                                           |
 | [`spec-jetlovers-scenarios.md`](spec-jetlovers-scenarios.md) | The scenarios of the flights                                        |
+| [`spec-health.md`](spec-health.md)                           | The Apple Health values: the metrics, the push, and the views       |
+| [`spec-health-scenarios.md`](spec-health-scenarios.md)       | The scenarios of the Apple Health values                            |
 | [`api.yaml`](api.yaml)                                       | The routes                                                          |
 
 ## 1. Summary

@@ -258,6 +258,10 @@ func (h *QuestionHandler) Put(w http.ResponseWriter, r *http.Request) {
 			question.ID = id
 			question.ArchivedAt = archivedAt(current.ArchivedAt, input.archived, h.now())
 
+			if txErr = checkTypeKept(ctx, tx, current, question.Type); txErr != nil {
+				return txErr
+			}
+
 			// The update itself refuses a new type while a value exists.
 			if txErr = repo.Update(
 				ctx,
@@ -284,6 +288,29 @@ func (h *QuestionHandler) Put(w http.ResponseWriter, r *http.Request) {
 	}
 
 	answer(w, r, http.StatusOK, item.UpdatedAt, item)
+}
+
+// checkTypeKept refuses a new type of a question that Apple Health feeds.
+func checkTypeKept(
+	ctx context.Context,
+	tx *sqlx.Tx,
+	current *model.QuestionSummary,
+	kind model.QuestionType,
+) error {
+	if current.Type == kind {
+		return nil
+	}
+
+	key, err := repository.NewHealthMetric(tx).KeyOf(ctx, current.ID)
+	if err != nil {
+		return fmt.Errorf("reading the metric of the question %s: %w", current.ID, err)
+	}
+
+	if key != "" {
+		return errs.ErrQuestionLinked
+	}
+
+	return nil
 }
 
 // writeChoices makes the choices of the question follow its type. A type other than

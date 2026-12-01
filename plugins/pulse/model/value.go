@@ -2,8 +2,13 @@ package model
 
 import "time"
 
-// SourceTelegram is the source of a value that a round records.
-const SourceTelegram = "telegram"
+// The sources of a value.
+const (
+	// SourceTelegram is the source of a value that a round records.
+	SourceTelegram = "telegram"
+	// SourceAppleHealth is the source of a value that a push of Apple Health records.
+	SourceAppleHealth = "apple_health"
+)
 
 // Value is one answer to a question. The type of the question chooses the one
 // field that holds it.

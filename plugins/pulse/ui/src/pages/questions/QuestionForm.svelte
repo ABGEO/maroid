@@ -2,7 +2,14 @@
 	import { createWriteIntent, failureMessage } from '@maroid/plugin-sdk';
 	import { untrack } from 'svelte';
 
-	import type { Choice, PulseApi, Question, QuestionPayload, QuestionType } from '../../api';
+	import type {
+		Choice,
+		HealthMetric,
+		PulseApi,
+		Question,
+		QuestionPayload,
+		QuestionType
+	} from '../../api';
 	import { choicesOf, numberOf, scaleOf, TYPE_LABELS } from '../../lib/text';
 
 	const MAX_PROMPT = 200;
@@ -26,7 +33,14 @@
 	} = $props();
 
 	const intent = createWriteIntent();
-	const typeLocked = $derived(question !== undefined && question.value_count > 0);
+
+	let metrics = $state<HealthMetric[]>([]);
+	const linkedMetric = $derived(
+		metrics.find((metric) => question !== undefined && metric.question.id === question.id)
+	);
+	const typeLocked = $derived(
+		question !== undefined && (question.value_count > 0 || linkedMetric !== undefined)
+	);
 
 	// The form copies the question once, when it opens.
 	const initial = untrack(() => question);
@@ -93,6 +107,18 @@
 		return body;
 	}
 
+	async function loadMetrics(): Promise<void> {
+		try {
+			metrics = (await api.health.get())?.metrics ?? [];
+		} catch {
+			metrics = [];
+		}
+	}
+
+	$effect(() => {
+		untrack(() => void loadMetrics());
+	});
+
 	async function submit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
 		if (busy) {
@@ -137,7 +163,9 @@
 					<option {value}>{label}</option>
 				{/each}
 			</select>
-			{#if typeLocked}
+			{#if linkedMetric}
+				<p class="label">Apple Health feeds this question through {linkedMetric.key}.</p>
+			{:else if typeLocked}
 				<p class="label">A question with a value keeps its type.</p>
 			{/if}
 		</fieldset>

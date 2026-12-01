@@ -1,22 +1,43 @@
 <script lang="ts">
-	import { failureMessage, formatMoment, today, type PluginHost } from '@maroid/plugin-sdk';
+	import {
+		failureMessage,
+		formatMoment,
+		today,
+		type PluginHost,
+		type RouteParams
+	} from '@maroid/plugin-sdk';
 	import { createPager, Pagination } from '@maroid/ui';
+	import { untrack } from 'svelte';
 
 	import '../../app.css';
-	import { createPulseApi, type Day, type DayRange, type Question } from '../../api';
-	import { addDays } from '../../lib/days';
+	import {
+		createPulseApi,
+		type Day,
+		type DayRange,
+		type HealthMetric,
+		type Question,
+		type Value
+	} from '../../api';
+	import { addDays, formatDay } from '../../lib/days';
 	import OffPanel from '../../lib/OffPanel.svelte';
 	import { readAll } from '../../lib/pages';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import Sources from '../../lib/Sources.svelte';
-	import { mapLink, placeText, TYPE_LABELS, valueText, weatherText } from '../../lib/text';
+	import {
+		mapLink,
+		placeText,
+		staleText,
+		TYPE_LABELS,
+		valueText,
+		weatherText
+	} from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 	import DayChart from './DayChart.svelte';
 
 	const RANGES = [7, 30, 365];
 	const CHARTED = new Set(['scale', 'number', 'boolean']);
 
-	let { host }: { host: PluginHost } = $props();
+	let { host, params = {} }: { host: PluginHost; params?: RouteParams } = $props();
 
 	const api = $derived(createPulseApi(host));
 	const zone = $derived(scheduleZone(host));
@@ -28,10 +49,19 @@
 	let span = $state(30);
 	let days = $state<Day[]>([]);
 	let failure = $state<string | null>(null);
+	let metrics = $state<HealthMetric[]>([]);
+
+	const staleMetric = $derived(
+		metrics.find((metric) => metric.stale && metric.question.id === selected?.id)
+	);
 
 	const range = $derived<DayRange>({ from: addDays(today(zone), 1 - span), to: today(zone) });
 	const values = createPager((link?: string) =>
 		selected === null ? Promise.resolve(null) : api.questions.values(selected.id, range, link)
+	);
+
+	const holdsHealth = $derived(
+		values.page?.items.some((value) => value.source === 'apple_health') ?? false
 	);
 
 	async function loadQuestions(): Promise<void> {
@@ -44,6 +74,7 @@
 			]);
 			questions = [...active, ...archived];
 			status = 'ready';
+			selectFromRoute();
 		} catch {
 			status = 'error';
 		}
@@ -69,6 +100,26 @@
 		}
 	}
 
+	async function loadMetrics(): Promise<void> {
+		try {
+			metrics = (await api.health.get())?.metrics ?? [];
+		} catch {
+			metrics = [];
+		}
+	}
+
+	function selectFromRoute(): void {
+		if (params.question === undefined || status !== 'ready') {
+			return;
+		}
+
+		const named = questions.find((question) => question.id === params.question);
+		host.setTitle(named?.prompt ?? 'Not found');
+		if (named && named.id !== selected?.id) {
+			choose(named);
+		}
+	}
+
 	function choose(question: Question): void {
 		selected = question;
 		void loadSelected();
@@ -83,9 +134,21 @@
 		return formatMoment(value, zone, { dateStyle: 'medium', timeStyle: 'short' });
 	}
 
+	function valueMoment(value: Value): string {
+		return value.date ? formatDay(value.date) : moment(value.occurred_at);
+	}
+
 	$effect(() => {
-		void loadQuestions();
-		void pulse.load();
+		untrack(() => {
+			void loadQuestions();
+			void loadMetrics();
+			void pulse.load();
+		});
+	});
+
+	$effect(() => {
+		void params.question;
+		untrack(selectFromRoute);
 	});
 </script>
 
@@ -138,7 +201,7 @@
 						{#if question.latest}
 							<div class="text-right">
 								<div class="tabular-nums">{valueText(question, question.latest)}</div>
-								<div class="meta">{moment(question.latest.occurred_at)}</div>
+								<div class="meta">{valueMoment(question.latest)}</div>
 							</div>
 						{/if}
 					</button>
@@ -168,6 +231,12 @@
 				{#if failure}
 					<div role="alert" class="alert alert-error alert-soft mb-4">
 						<span>{failure}</span>
+					</div>
+				{/if}
+
+				{#if staleMetric}
+					<div role="alert" class="alert alert-warning alert-soft mb-4">
+						<span>{staleText(staleMetric.key)}</span>
 					</div>
 				{/if}
 
@@ -205,7 +274,7 @@
 							<tbody>
 								{#each values.page?.items ?? [] as value (value.id)}
 									<tr>
-										<td class="whitespace-nowrap tabular-nums">{moment(value.occurred_at)}</td>
+										<td class="whitespace-nowrap tabular-nums">{valueMoment(value)}</td>
 										{#if question.type === 'location'}
 											<td>{placeText(value)}</td>
 											<td class="whitespace-nowrap tabular-nums">{weatherText(value)}</td>
@@ -231,6 +300,8 @@
 					<Pagination pager={values} class="mt-4 ml-auto w-fit" />
 					{#if question.type === 'location'}
 						<Sources {api} />
+					{:else if holdsHealth}
+						<Sources {api} located={false} appleHealth />
 					{/if}
 				{/if}
 			</section>

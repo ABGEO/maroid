@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Flight } from '../api/types.ts';
+import type { Flight, HealthValueEvent } from '../api/types.ts';
 
-import { flightDesignator, flightLabels, flightTitle, swarmTime } from './text.ts';
+import {
+	eventTitle,
+	flightDesignator,
+	flightLabels,
+	flightTitle,
+	healthNumber,
+	isHealthEvent,
+	sourceLabel,
+	swarmTime
+} from './text.ts';
 
 // PULSE-SC-129: A Swarm check-in reads in the time zone of the person, and adds the local
 // time at the venue when the offsets differ.
@@ -59,4 +68,26 @@ test('a flight reads its designator, its title, and its two lines', () => {
 	assert.equal(flightDesignator(unnumbered), undefined);
 	assert.equal(flightTitle(unnumbered), 'TBS → WAW');
 	assert.equal(flightLabels(unnumbered).details, 'LOT, Embraer 195, 2,092 km, Leisure');
+});
+
+const stepsEvent: HealthValueEvent = {
+	id: '019ad4a0-0000-7000-8000-000000000001',
+	type: 'health_value',
+	source: 'apple_health',
+	title: 'Steps',
+	starts_at: '2026-11-29T20:00:00Z',
+	all_day: true,
+	date: '2026-11-30',
+	health_value: { question_id: '019ad4a0-0000-7000-8000-000000000002', number: 8421 }
+};
+
+// PULSE-SC-181: The calendar shows the value of 30 November as "Steps: 8,421" under the
+// source "Apple Health".
+test('a Health value reads its prompt and its number in the locale', () => {
+	const number = (8421).toLocaleString();
+
+	assert.equal(isHealthEvent(stepsEvent), true);
+	assert.equal(eventTitle(stepsEvent), `Steps: ${number}`);
+	assert.equal(healthNumber(8421, 'steps'), `${number} steps`);
+	assert.equal(sourceLabel('apple_health'), 'Apple Health');
 });
