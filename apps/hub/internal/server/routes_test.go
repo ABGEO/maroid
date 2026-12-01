@@ -68,6 +68,11 @@ func authRoutes() []apiRoute {
 			"/auth/identities?provider=telegram&" + redirect, true, http.StatusAccepted,
 		},
 		{"GET /auth/identities", http.MethodGet, "/auth/identities", true, http.StatusOK},
+		{"GET, POST /auth/api-keys", http.MethodGet, "/auth/api-keys", true, http.StatusOK},
+		{
+			"DELETE /auth/api-keys/{apiKeyId}", http.MethodDelete,
+			"/auth/api-keys/01a0cae5-eb36-777a-824e-6e7e28d7a6b1", true, http.StatusNotFound,
+		},
 		{
 			"DELETE /auth/identities/{provider}",
 			http.MethodDelete,

@@ -139,9 +139,15 @@ func (c *Container) workspaceAccess() (handler.WorkspaceAccess, error) {
 		return handler.WorkspaceAccess{}, err
 	}
 
+	apiKeys, err := c.APIKeyService()
+	if err != nil {
+		return handler.WorkspaceAccess{}, err
+	}
+
 	return handler.WorkspaceAccess{
 		DB:          dbInstance,
 		Enablements: enablements,
 		Authorizer:  authorizer,
+		APIKeys:     apiKeys,
 	}, nil
 }

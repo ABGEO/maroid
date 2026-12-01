@@ -309,6 +309,7 @@ Add a row before you create the file or the directory.
 | `PARKMAP`  | `features/parkmap/`  | The map of the parking lots near a person, in the conversation that starts a parking session.             | Approved |
 | `NAVGRP`   | `features/navgrp/`   | The navigation groups that fold the navigation entries of a plugin.                                       | Approved |
 | `BOTMENU`  | `features/botmenu/`  | The commands of the bot, the bot menu, the bot actions of the plugins, and the start links.               | Approved |
+| `APIKEY`   | `features/apikey/`   | The API keys that a user creates to call the hub from a script.                                           | Approved |
 
 ## Retired identifiers
 

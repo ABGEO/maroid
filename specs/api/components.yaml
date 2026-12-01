@@ -9,6 +9,15 @@ info:
 paths: {}
 
 components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: >
+        An API key, `maroid_` and 49 characters of base62. It reaches the routes under
+        `/workspaces/{workspaceId}` of its one workspace, except an action on the
+        members and the removal of the workspace. `SEC-014`.
+
   schemas:
     Problem:
       type: object

@@ -34,7 +34,7 @@ The identifier is the prefix of every rule in that file.
 | `API` | [http-api.md](./http-api.md)                   | The HTTP routes, the middleware, the responses.             | 7     |
 | `ERR` | [errors.md](./errors.md)                       | The shape of a failure. The problem types.                  | 7     |
 | `RES` | [rest.md](./rest.md)                           | The REST standard, the deviations, the page, the payload.   | 11    |
-| `SEC` | [security.md](./security.md)                   | The identity, the token, the allowlists, the permissions.   | 13    |
+| `SEC` | [security.md](./security.md)                   | The identity, the token, the allowlists, the permissions.   | 14    |
 | `TG`  | [telegram.md](./telegram.md)                   | The bot, the commands, the conversations.                   | 7     |
 | `MQT` | [mqtt.md](./mqtt.md)                           | The topics, the namespaces, the delivery.                   | 7     |
 | `JOB` | [jobs.md](./jobs.md)                           | The workers and the cron jobs.                              | 8     |

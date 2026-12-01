@@ -50,11 +50,13 @@ func NewPluginWrapper(
 
 // WorkspaceAccess holds the three checks that a route of a plugin passes before it
 // runs, in this order: the membership, the enablement of the plugin, and the
-// permission of the route.
+// permission of the route. APIKeys resolves the key that a route of a workspace takes
+// in place of the session.
 type WorkspaceAccess struct {
 	DB          *sqlx.DB
 	Enablements workspace.EnablementChecker
 	Authorizer  authz.Authorizer
+	APIKeys     auth.APIKeyResolver
 }
 
 // Register registers the plugin's routes under the path prefix
@@ -69,7 +71,7 @@ func (h *PluginWrapper) Register(router chi.Router) {
 	logger.Debug("registering routes")
 
 	router.Route(h.pathPrefix(), func(r chi.Router) {
-		r.Use(auth.Middleware(h.logger, h.verifier, h.resolver))
+		r.Use(auth.Credential(h.logger, h.verifier, h.resolver, h.access.APIKeys))
 		r.Use(idempotency.Middleware(h.logger, h.idempotency))
 		r.Use(workspace.Middleware(h.logger, h.access.DB))
 		r.Use(workspace.RequireEnabled(h.logger, h.access.Enablements, h.pluginID.String()))

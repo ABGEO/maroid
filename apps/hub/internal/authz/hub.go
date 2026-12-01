@@ -21,6 +21,17 @@ const (
 	PermissionNotificationsWrite = "notifications.write"
 )
 
+// WithheldFromAPIKey reports whether an API key is refused the permission, whatever
+// the role of its user. Each withheld permission changes who holds the workspace.
+func WithheldFromAPIKey(permission string) bool {
+	switch permission {
+	case PermissionMembersWrite, PermissionMembershipLeave, PermissionWorkspaceRemove:
+		return true
+	default:
+		return false
+	}
+}
+
 // NewPermissionRegistry creates the registry of the permissions, with every
 // permission of the hub in it. A plugin adds its own when it loads.
 func NewPermissionRegistry() (*registry.PermissionRegistry, error) {

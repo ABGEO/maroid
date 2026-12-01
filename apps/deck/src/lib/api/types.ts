@@ -278,6 +278,28 @@ export interface Plugin {
 }
 
 /** One provider that Maroid offers, attached to the acting user's record or not. */
+/** Whether a key still authenticates a request. */
+export type ApiKeyState = 'active' | 'expired';
+
+/** One API key of the person. No answer but the create holds its value. */
+export interface ApiKey {
+	id: string;
+	name: string;
+	workspace_id: string;
+	/** The last four characters of the value. */
+	last_four: string;
+	state: ApiKeyState;
+	created_at: string;
+	/** The last day on which the key works, as YYYY-MM-DD, or null for no expiry. */
+	expires_on: string | null;
+	last_used_at: string | null;
+}
+
+/** A key that a create answers, with its value. */
+export interface CreatedApiKey extends ApiKey {
+	value: string;
+}
+
 export interface ProviderIdentity {
 	provider: string;
 	name: string;

@@ -30,7 +30,9 @@ const (
 const AdministrationPermission = "administration"
 
 // Middleware returns a HTTP middleware that verifies a access token and resolves
-// the acting user of the request.
+// the acting user of the request. It takes the session cookie alone, so a request
+// with an Authorization header answers request-invalid beside a cookie and
+// access-denied without one.
 func Middleware(
 	logger *slog.Logger,
 	verifier TokenVerifier,
@@ -45,6 +47,12 @@ func Middleware(
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			tokenString := SessionCookie(r)
 
+			if r.Header.Get(AuthorizationHeader) != "" {
+				refuseHeader(w, r, logger, tokenString != "")
+
+				return
+			}
+
 			claims, user, err := resolve(r.Context(), logger, verifier, resolver, tokenString)
 			if err != nil {
 				sendAccessDeniedResponse(w, r)
@@ -52,16 +60,44 @@ func Middleware(
 				return
 			}
 
-			ctx := r.Context()
-			ctx = context.WithValue(ctx, tokenContextKey, tokenString)
-			ctx = context.WithValue(ctx, userIDKey, user.ID)
-			ctx = context.WithValue(ctx, claimsKey, claims)
-			ctx = WithActingUser(ctx, resolver, user)
-			ctx = ContextWithAdministrator(ctx, user.IsAdministrator)
+			ctx := withSession(r.Context(), resolver, tokenString, claims, user)
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+// refuseHeader answers a request that carries an Authorization header to a route
+// that takes the session cookie alone.
+func refuseHeader(w http.ResponseWriter, r *http.Request, logger *slog.Logger, withCookie bool) {
+	if withCookie {
+		writeTwoCredentials(w, r)
+
+		return
+	}
+
+	logger.InfoContext(r.Context(), "a route of the session refused an authorization header")
+	sendAccessDeniedResponse(w, r)
+}
+
+func writeTwoCredentials(w http.ResponseWriter, r *http.Request) {
+	problem.Write(w, r, problem.NewRequestInvalid().WithDetail("One credential per request."))
+}
+
+// withSession puts the session and its user into the context.
+func withSession(
+	ctx context.Context,
+	resolver IdentityResolver,
+	tokenString string,
+	claims *Claims,
+	user *model.User,
+) context.Context {
+	ctx = context.WithValue(ctx, tokenContextKey, tokenString)
+	ctx = context.WithValue(ctx, userIDKey, user.ID)
+	ctx = context.WithValue(ctx, claimsKey, claims)
+	ctx = WithActingUser(ctx, resolver, user)
+
+	return ContextWithAdministrator(ctx, user.IsAdministrator)
 }
 
 // resolve reads the acting user of the request, and reports why it refused.

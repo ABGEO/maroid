@@ -145,6 +145,7 @@ func (c *Container) registerHandlers(reg *handler.Registry) error {
 		{"notification", func() (handler.Handler, error) { return c.buildNotificationHandler() }},
 		{"widget", func() (handler.Handler, error) { return c.buildWidgetHandler() }},
 		{"file", func() (handler.Handler, error) { return c.buildFileHandler() }},
+		{"api-key", func() (handler.Handler, error) { return c.buildAPIKeyHandler() }},
 	}
 
 	for _, builder := range builders {
@@ -387,10 +388,16 @@ func (c *Container) buildWorkspaceHandler() (*handler.Workspace, error) {
 		return nil, err
 	}
 
+	apiKeys, err := c.APIKeyService()
+	if err != nil {
+		return nil, err
+	}
+
 	return handler.NewWorkspace(
 		c.Logger(),
 		verifier,
 		identityResolver,
+		apiKeys,
 		idempotencyStore,
 		dbInstance,
 		service,

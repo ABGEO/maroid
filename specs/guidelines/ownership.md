@@ -4,7 +4,7 @@ title: Record ownership
 type: guideline
 status: active
 created: 2026-09-11
-updated: 2026-11-23
+updated: 2026-12-01
 scope: [apps/hub/, libs/pluginapi/, plugins/*/db/, plugins/*/repository/]
 related: [DAT, SEC, REP, TG, JOB, PLG]
 ---
@@ -97,6 +97,9 @@ CREATE POLICY plants_workspace_isolation ON plants
 ```
 
 A table that a user scopes uses the same policy on `user_id` and `app.user_id`.
+A table of a credential adds one policy for a read, on the digest of the
+credential and `app.api_key_digest`, because a request names its credential
+before its user. `SEC-014`.
 `FORCE` applies the policy to the role that owns the table. A session that sets
 no value for the scope sees no row.
 
@@ -117,10 +120,10 @@ reuses the connection.
 
 Two functions set them, and no other place does:
 
-| Function               | Sets them for                                  |
-| ---------------------- | ---------------------------------------------- |
-| `database.WithScopeTx` | The hub, on a table that `public` holds.       |
-| `PluginDB.WithTx`      | A plugin, with the search path. See `DAT-004`. |
+| Function               | Sets them for                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `database.WithScopeTx` | The hub, on a table that `public` holds. It also sets `app.api_key_digest` when the context carries one. |
+| `PluginDB.WithTx`      | A plugin, with the search path. See `DAT-004`.                                                           |
 
 ## OWN-008
 

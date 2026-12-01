@@ -14,6 +14,7 @@ import (
 	"github.com/mymmrac/telego"
 	"github.com/robfig/cron/v3"
 
+	"github.com/abgeo/maroid/apps/hub/internal/apikey"
 	"github.com/abgeo/maroid/apps/hub/internal/auth"
 	"github.com/abgeo/maroid/apps/hub/internal/authz"
 	"github.com/abgeo/maroid/apps/hub/internal/config"
@@ -178,6 +179,12 @@ type Container struct {
 		mu       sync.Mutex
 		once     sync.Once
 		instance *auth.Service
+	}
+
+	apiKeyService struct {
+		mu       sync.Mutex
+		once     sync.Once
+		instance *apikey.Service
 	}
 
 	openBaoSession struct {

@@ -4,7 +4,7 @@ title: Authentication and authorization
 type: guideline
 status: active
 created: 2026-09-11
-updated: 2026-11-30
+updated: 2026-12-01
 scope: [apps/hub/internal/auth/, apps/hub/internal/middleware/]
 related: [ARC, API, TG, CFG, OWN, RES]
 ---
@@ -19,6 +19,9 @@ consumer. Telegram is one provider of Dex, and it is not the only one.
 Maroid stores no password and no password hash. An administrator sets the
 password of a local account through the hub. The hub hashes it with bcrypt in
 memory, sends the hash to Dex, and logs neither value.
+
+Maroid stores the digest of each API key, and never its value. `SEC-014` gives the
+key.
 
 Maroid holds a local user record. The record carries no credential. A workspace
 owns the data, and `OWN-010` gives it.
@@ -63,17 +66,20 @@ The hub checks the record on each request, so a block ends a live token.
 
 ## SEC-005
 
-The hub reads the credential of a web request from the session cookie. The hub
-reads no `Authorization` header on that path.
+The hub reads the credential of a web request from the session cookie, or from an
+API key that `SEC-014` gives. A row of `API-003` names which ones a route takes.
 
 The session cookie holds the access token that the IdP issued for the hub. It
 holds no identity token.
 
-`/mcp` is the one entry point that reads a bearer header. `API-003` names it, and
-`SEC-002` gives the verification.
+A web request carries one credential. A request that carries a session cookie and
+an `Authorization` header answers `request-invalid`.
 
-**Why:** One credential path needs no precedence rule. The attributes that
-`SEC-008` gives then hold for every request, because a cookie is the only path.
+`/mcp` reads a bearer header that holds a token of the IdP. `API-003` names it, and
+`SEC-002` gives the verification. `/mcp` reads no cookie and no API key.
+
+**Why:** A request with one credential needs no precedence rule. The attributes
+that `SEC-008` gives hold for every cookie, and a key travels in no cookie.
 
 ## SEC-006
 
@@ -162,7 +168,8 @@ workspace of the instance through the management API: its members, its
 enablements, and its removal. An administrator manages the providers of the instance, and sets the
 password of a local account. The plugin allowlist does not limit an administrator. An administrator
 reads the rows of a workspace only as a member of it. The CLI makes the first
-administrator, and gives it a local account.
+administrator, and gives it a local account. An API key carries none of these rights,
+even when its user is an administrator.
 
 **Why:** The person who runs the instance is not entitled to the pension of each
 person on it.
@@ -196,6 +203,23 @@ permission that the plugin does not declare, fails to load.
 
 **Why:** A check that the hub runs is a check that no handler forgets. A load
 that fails names the gap before any person meets it.
+
+## SEC-014
+
+A user creates an API key for one workspace that they are a member of. A request
+with the key acts as that user, in that workspace, with their current workspace
+role. `ADR-0034`.
+
+The key travels in the `Authorization` header with the `Bearer` scheme. The value
+starts with `maroid_`, holds 256 random bits, and ends with a checksum.
+
+A key reaches the routes under `/workspaces/{workspaceId}` of its workspace. It
+reaches no action that adds a member, removes a member, changes a role, lists the
+user records to add, or removes the workspace. Every other route answers
+`access-denied` to a request with a key.
+
+**Why:** A script cannot sign in at the IdP. A key that one workspace bounds, and
+that cannot change the members, leaves a thief no access after the revoke.
 
 ## Retired identifiers
 

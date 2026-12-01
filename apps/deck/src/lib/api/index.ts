@@ -1,3 +1,4 @@
+import { apiKeys } from './api-keys';
 import { auth } from './auth';
 import { enablements } from './enablements';
 import { identities } from './identities';
@@ -21,6 +22,9 @@ export { createWriteIntent } from '@maroid/api-client';
 export { createFileClient, createPluginClient, signedOutUrl, startSignIn } from './client';
 export { SECRET_MASK } from './types';
 export type {
+	ApiKey,
+	ApiKeyState,
+	CreatedApiKey,
 	User,
 	SignOut,
 	Plugin,
@@ -62,6 +66,7 @@ export type {
 	ListData,
 	ListItem
 } from './types';
+export type { NewApiKey } from './api-keys';
 export type { NewUser, SelfChange, UserChange } from './users';
 export { LOCAL_PROVIDER } from './users';
 export type { NewProvider, ProviderChange } from './providers';
@@ -74,6 +79,7 @@ export type {
 export type { Tagged } from '@maroid/api-client';
 
 export const api = {
+	apiKeys,
 	auth,
 	enablements,
 	identities,

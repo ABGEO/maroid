@@ -92,6 +92,10 @@ var (
 	ErrMembersRemain = errors.New("workspace: other members remain")
 	// ErrMemberNotFound indicates that the user record is no member of the workspace.
 	ErrMemberNotFound = errors.New("workspace member: not found")
+	// ErrAPIKeyNotFound indicates an API key that the acting user does not hold, or a
+	// value that names no active key. It answers an unknown, a revoked, and an expired
+	// key in one way.
+	ErrAPIKeyNotFound = errors.New("api key: not found")
 	// ErrAllowedPluginNotFound indicates a plugin that the allowlist does not hold.
 	ErrAllowedPluginNotFound = errors.New("allowed plugin: not found")
 	// ErrEnablementNotFound indicates a plugin that the workspace does not enable.
