@@ -3,10 +3,10 @@ module github.com/abgeo/maroid/plugins/gwp
 go 1.27.4
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/rest v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/testdb v0.0.0-20261130202752-b5b169f23c4d
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261202173528-ae47e73d61ce
+	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261202173528-ae47e73d61ce
+	github.com/abgeo/maroid/libs/rest v0.0.0-20261202173528-ae47e73d61ce
+	github.com/abgeo/maroid/libs/testdb v0.0.0-20261202173528-ae47e73d61ce
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/stretchr/testify v1.12.1
 	resty.dev/v3 v3.0.0-rc.4
