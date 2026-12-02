@@ -3,10 +3,10 @@ module github.com/abgeo/maroid/plugins/parking
 go 1.27.4
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/rest v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/testdb v0.0.0-20261130202752-b5b169f23c4d
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261202173528-ae47e73d61ce
+	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261202173528-ae47e73d61ce
+	github.com/abgeo/maroid/libs/rest v0.0.0-20261202173528-ae47e73d61ce
+	github.com/abgeo/maroid/libs/testdb v0.0.0-20261202173528-ae47e73d61ce
 	github.com/fogleman/gg v1.3.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
