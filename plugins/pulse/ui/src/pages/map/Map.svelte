@@ -11,7 +11,7 @@
 		type Location,
 		type Sources
 	} from '../../api';
-	import { addDays, dayCount, formatSpan } from '../../lib/days';
+	import { addDays, formatSpan } from '../../lib/days';
 	import FlightItem from '../../lib/FlightItem.svelte';
 	import { createMap, FLIGHT_SOURCE, type LocationMap } from '../../lib/map';
 	import OffPanel from '../../lib/OffPanel.svelte';
@@ -23,7 +23,6 @@
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const RANGES = [7, 30, 365];
-	const DAYS_MAX = 366;
 	const LOCATIONS_MAX = 10_000;
 
 	let { host }: { host: PluginHost } = $props();
@@ -39,7 +38,8 @@
 	}
 
 	const opening = lastDays(30);
-	let range = $state<DayRange>(opening);
+	let range = $state<DayRange | null>(opening);
+	let requested: DayRange | null = opening;
 	let from = $state(opening.from);
 	let to = $state(opening.to);
 	let rangeError = $state<string | null>(null);
@@ -109,8 +109,9 @@
 		}
 	}
 
-	async function load(next: DayRange): Promise<void> {
+	async function load(next: DayRange | null): Promise<void> {
 		const request = ++latest;
+		requested = next;
 		status = 'loading';
 		failure = null;
 
@@ -153,8 +154,6 @@
 			rangeError = 'Choose the first and the last day.';
 		} else if (from > to) {
 			rangeError = 'The first day must not come after the last day.';
-		} else if (dayCount(from, to) > DAYS_MAX) {
-			rangeError = `A range holds at most ${DAYS_MAX} days.`;
 		} else {
 			rangeError = null;
 			void load({ from, to });
@@ -164,12 +163,19 @@
 	function isSpan(count: number): boolean {
 		const span = lastDays(count);
 
-		return range.from === span.from && range.to === span.to;
+		return range !== null && range.from === span.from && range.to === span.to;
 	}
 
 	function setSpan(count: number): void {
 		({ from, to } = lastDays(count));
 		apply();
+	}
+
+	function setAll(): void {
+		from = '';
+		to = '';
+		rangeError = null;
+		void load(null);
 	}
 
 	function toggle(source: string): void {
@@ -232,6 +238,14 @@
 							{count} days
 						</button>
 					{/each}
+					<button
+						type="button"
+						class={['btn btn-sm join-item', range === null && 'btn-active']}
+						aria-pressed={range === null}
+						onclick={setAll}
+					>
+						All
+					</button>
 				</div>
 				<label class="input input-sm w-auto">
 					<span class="label">From</span>
@@ -258,12 +272,12 @@
 	{#if failure}
 		<div role="alert" class="alert alert-error alert-soft mb-4 max-w-xl">
 			<span>{failure}</span>
-			<button type="button" class="btn btn-sm" onclick={() => load({ from, to })}>Retry</button>
+			<button type="button" class="btn btn-sm" onclick={() => load(requested)}>Retry</button>
 		</div>
 	{/if}
 
 	<PeriodBar
-		label={formatSpan(range.from, range.to)}
+		label={range ? formatSpan(range.from, range.to) : 'All days'}
 		loading={status === 'loading'}
 		loadingLabel="Loading the locations"
 		sources={layers}

@@ -21,11 +21,6 @@ export function formatSpan(from: string, to: string): string {
 	);
 }
 
-/** The count of days in a range, both days included. */
-export function dayCount(from: string, to: string): number {
-	return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
-}
-
 /** The day count months after a day, kept inside the month it lands in. */
 export function addMonths(day: string, count: number): string {
 	const date = new Date(`${day}T00:00:00Z`);

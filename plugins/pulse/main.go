@@ -40,7 +40,7 @@ var Meta = pluginapi.Metadata{
 	ID:          pluginapi.ParsePluginID("dev.maroid.pulse"),
 	Name:        "Pulse",
 	Description: "Check-ins that ask about your day on Telegram, and the values of the answers.",
-	Version:     "0.6.0",
+	Version:     "0.7.0",
 	APIVersion:  pluginapi.APIVersion,
 }
 

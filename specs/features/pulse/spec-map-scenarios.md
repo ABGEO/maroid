@@ -4,7 +4,7 @@ title: The check-ins of a person, the scenarios of the map
 type: spec
 status: approved
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 approved_by: Temuri
 approved_on: 2026-11-29
 constrained_by: [TST]
@@ -33,14 +33,14 @@ records the place of 24 November, and Beka answers with a location on 24 Novembe
 
 ### `PULSE-SC-073`
 
-**Verifies:** `PULSE-FR-070`, `PULSE-FR-071`
+**Verifies:** `PULSE-FR-070`, `PULSE-FR-175`
 **Layer:** integration
 
 **Given** Nina holds a value of "Evening" at 23:30 on 7 November.
 **When** Nina reads the range that ends on 7 November, then a range whose `to` lies
-before `from`, then 1 January to 31 December 2024, then a range of 367 days.
+before `from`, then 1 January 2024 to 31 December 2025.
 **Then** the first list holds the value of 23:30. The second answers 400. The third
-answers 200 with its 366 days. The fourth answers 422 at `/to`.
+answers 200 with its 731 days.
 
 ### `PULSE-SC-074`
 
@@ -119,6 +119,27 @@ change to the last marker.
 **When** Nina opens Map and pans, with the network panel of the browser open.
 **Then** each request to the tile source names `/{z}/{x}/{y}.png` alone, its
 `Referer` holds the origin of the deck with no path, and it carries no cookie.
+
+### `PULSE-SC-186`
+
+**Verifies:** `PULSE-FR-175`
+**Layer:** integration
+
+**Given** Nina holds a location value on 3 March 2020 and one on 24 November 2026, and
+Beka holds one on 24 November 2026.
+**When** Nina reads `GET /locations` with no `from` and no `to`, then with `from` alone.
+**Then** the first list holds the two values of Nina, newest first, and no value of
+Beka. The second answers 400.
+
+### `PULSE-SC-187`
+
+**Verifies:** `PULSE-FR-175`
+**Layer:** manual
+
+**Given** Nina holds location values over more than one year on the local stack.
+**When** Nina opens Map, presses All, then presses 7 days.
+**Then** All draws the values of every year, the period reads "All days", and both
+date inputs are empty. 7 days brings back the last 7 days in the inputs.
 
 ## Retired identifiers
 

@@ -4,7 +4,7 @@ title: The check-ins of a person, the map of the location values
 type: spec
 status: approved
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 approved_by: Temuri
 approved_on: 2026-11-29
 constrained_by: [UI, TS, RES, CFG, OWN, SEC, ERR]
@@ -23,7 +23,6 @@ reads the location values of a range, the page of one round, and the tile source
 | ------------------------------ | ---------------------------------------------------------------------------- |
 | `PULSE-FR-069`                 | `GET /locations`, the page `/map`, `PULSE-DD-034`, `PULSE-SC-072`            |
 | `PULSE-FR-070`                 | The range of `/map`, `PULSE-DD-040`, `PULSE-SC-072`, `PULSE-SC-073`          |
-| `PULSE-FR-071`                 | `readSpan` of `GET /locations`, `PULSE-SC-073`                               |
 | `PULSE-FR-072`                 | The bound of `GET /locations`, `PULSE-DD-036`, `PULSE-SC-074`                |
 | `PULSE-FR-073`                 | `frame` of `lib/map.ts`, `PULSE-DD-039`, `PULSE-SC-078`                      |
 | `PULSE-FR-074`, `PULSE-FR-075` | The layers of `/map`, `PULSE-DD-037`, `PULSE-SC-078`                         |
@@ -31,10 +30,12 @@ reads the location values of a range, the page of one round, and the tile source
 | `PULSE-FR-077`, `PULSE-FR-078` | The details of `/map`, `PULSE-SC-072`, `PULSE-SC-078`                        |
 | `PULSE-FR-079`                 | `GET /rounds/{id}`, the page `/history/rounds/:round`, `PULSE-DD-038`        |
 | `PULSE-FR-080`, `PULSE-FR-081` | `map.*` of the configuration, `GET /sources`, `PULSE-DD-035`, `PULSE-SC-076` |
+| `PULSE-FR-175`                 | `GET /locations` with no range, All of `/map`, `PULSE-DD-082`                |
 | `PULSE-NFR-008`                | One answer for a range, `PULSE-DD-036`, `PULSE-SC-079`                       |
 | `PULSE-INV-008`                | The tile layer, `PULSE-DD-035`, `PULSE-SC-080`                               |
 
 `PULSE-SC-075` verifies `PULSE-FR-079` and `PULSE-SC-077` verifies `PULSE-FR-081`.
+`PULSE-SC-073`, `PULSE-SC-186`, and `PULSE-SC-187` verify `PULSE-FR-175`.
 
 ## 3. Guideline compliance
 
@@ -45,10 +46,10 @@ reads the location values of a range, the page of one round, and the tile source
 | `UI-008`  | Web UI        | The link to a round is `host.href('/history/rounds/' + id)`.                                   |
 | `TS-002`  | Frontend      | Both pages use runes. Leaflet lives behind `lib/map.ts`, which a `$effect` drives.             |
 | `TS-005`  | Frontend      | `leaflet.css` lays out the map, and no rule of it colors a marker. A group is a daisyUI badge. |
-| `RES-005` | REST          | A range is bounded, so `GET /locations` answers one list, as `GET /questions/{id}/days`.       |
+| `RES-005` | REST          | A range holds at most 10,000 values, so `GET /locations` answers one list.                     |
 | `RES-001` | REST          | `occurred_at` travels in UTC. The page shows it in `host.timeZone`.                            |
 | `Z-118`   | REST          | Every new member is snake_case: `round_id`, `checkin_name`, `tile_url`, `max_zoom`.            |
-| `ERR-003` | Errors        | A range over 366 days or over 10,000 values answers 422 at `/to`.                              |
+| `ERR-003` | Errors        | A range over 10,000 values answers 422 at `/to`.                                               |
 | `OWN-006` | Ownership     | The read joins tables that each force row level security on `user_id`.                         |
 | `OWN-008` | Ownership     | `ListLocations` filters on no `user_id`.                                                       |
 | `SEC-013` | Security      | Both new routes need `checkins.use`.                                                           |
@@ -64,8 +65,8 @@ reads the location values of a range, the page of one round, and the tile source
 | `config/config.go`                    | change | `MapConfig{TileURL, Attribution, AttributionURL, MaxZoom}`, and `Config.Map`                 |
 | `model/value.go`                      | change | `Mapped`: a `Value` with `RoundID *string` and `CheckinName *string`                         |
 | `repository/value.go`                 | change | `Value.ListLocations(ctx, from, to time.Time, limit int) ([]model.Mapped, error)`            |
-| `handler/location.go`                 | create | `LocationHandler`, `NewLocationHandler(logger, db)`, `GET /locations`, `locationResponse`    |
-| `handler/value.go`                    | change | `readSpan`: `readRange` and the bound of 366 days, which `Days` and `GET /locations` share   |
+| `handler/location.go`                 | create | `LocationHandler`, `GET /locations`, `locationResponse`, `readLocationRange`                 |
+| `handler/value.go`                    | change | `readSpan`: `readRange` and the bound of 366 days, which `Days` uses                         |
 | `handler/round.go`                    | change | `RoundHandler.Get`, `GET /rounds/{id}`, over `Round.GetByID` and `presentRounds`             |
 | `handler/source.go`                   | change | The member `map` of `GET /sources`                                                           |
 | `main.go`                             | change | The entry `{Path: "/map", Label: "Map"}` after History, and `NewLocationHandler` in `Routes` |
@@ -102,18 +103,18 @@ asks for 10,001 rows, so a 10,001st row means the range holds too many.
 
 **HTTP routes.** The prefix and the permission are those of `spec.md` section 4.3.
 
-| Method | Path           | Access         | Change                                                   | Realizes                                          |
-| ------ | -------------- | -------------- | -------------------------------------------------------- | ------------------------------------------------- |
-| `GET`  | `/locations`   | `checkins.use` | create: the location values of a range, newest first     | `PULSE-FR-069` to `PULSE-FR-072`, `PULSE-NFR-008` |
-| `GET`  | `/rounds/{id}` | `checkins.use` | create: one round with its questions                     | `PULSE-FR-079`                                    |
-| `GET`  | `/sources`     | `checkins.use` | change: the member `map`, with `tile_url` and `max_zoom` | `PULSE-FR-080`, `PULSE-FR-081`                    |
+| Method | Path           | Access         | Change                                                   | Realizes                                                          |
+| ------ | -------------- | -------------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| `GET`  | `/locations`   | `checkins.use` | create: the location values of a range, newest first     | `PULSE-FR-069` to `PULSE-FR-072`, `PULSE-FR-175`, `PULSE-NFR-008` |
+| `GET`  | `/rounds/{id}` | `checkins.use` | create: one round with its questions                     | `PULSE-FR-079`                                                    |
+| `GET`  | `/sources`     | `checkins.use` | change: the member `map`, with `tile_url` and `max_zoom` | `PULSE-FR-080`, `PULSE-FR-081`                                    |
 
 **Pages.**
 
-| Path                     | Entry | Shows                                                   | Realizes                         |
-| ------------------------ | ----- | ------------------------------------------------------- | -------------------------------- |
-| `/map`                   | Map   | The map of the location values of a range               | `PULSE-FR-069` to `PULSE-FR-080` |
-| `/history/rounds/:round` | none  | One round with its questions, and a link to the history | `PULSE-FR-079`                   |
+| Path                     | Entry | Shows                                                   | Realizes                                         |
+| ------------------------ | ----- | ------------------------------------------------------- | ------------------------------------------------ |
+| `/map`                   | Map   | The map of the location values of a range               | `PULSE-FR-069` to `PULSE-FR-080`, `PULSE-FR-175` |
+| `/history/rounds/:round` | none  | One round with its questions, and a link to the history | `PULSE-FR-079`                                   |
 
 **Configuration scheme.** Under the entry of `pulse.so` in `config.yaml`.
 
@@ -143,7 +144,8 @@ sequenceDiagram
 ```
 
 1. The page reads `GET /sources` once, then builds the map with `createMap`.
-2. The range starts at the last 30 days of `host.timeZone`, today included.
+2. The range starts at the last 30 days of `host.timeZone`, today included. All sends
+   no `from` and no `to`.
 3. Each change of the range reads `GET /locations` once. The page keeps the items of
    the range before it until the new answer arrives, and keeps them on a failure.
 4. The page puts the items of the shown sources into one group layer for every source,
@@ -160,7 +162,7 @@ An item of `GET /locations` holds `id`, `occurred_at`, `source`, `latitude`,
 | Condition                                       | Result                                                                     |
 | ----------------------------------------------- | -------------------------------------------------------------------------- |
 | `from` or `to` is no date, or `to` is before it | 400, the shared `request-invalid`                                          |
-| The range holds more than 366 days              | 422 at `/to`: "must lie at most 366 days after from"                       |
+| One of `from` and `to` is absent                | 400, the shared `request-invalid`                                          |
 | The range holds more than 10,000 values         | 422 at `/to`: "must end sooner, the range holds more than 10000 locations" |
 | `GET /rounds/{id}` names a round of nobody      | 404. A round of Beka is a round of nobody for Nina                         |
 | `GET /locations` fails in the deck              | An alert with a retry. The map keeps its markers                           |
@@ -244,10 +246,24 @@ can lie outside it.
 
 **Realizes:** `PULSE-FR-070`
 **Decision:** The range is two date inputs, with the shortcuts 7, 30, and 365 days of
-the data page. The page refuses a first day after the last day before it sends.
+the data page, and All. The page refuses a first day after the last day before it
+sends. All empties both inputs.
 **Rationale:** The shortcuts cover most reads, and the inputs cover a trip of 1 to 7
 November.
 **Alternatives:** Shortcuts alone: no trip in the past.
+
+### `PULSE-DD-082`
+
+**Realizes:** `PULSE-FR-175`
+**Decision:** `GET /locations` with neither `from` nor `to` reads every day. The
+handler reads it as 1 January of the year 1 to 31 December 9999, so the three queries
+keep their form. A range of any count of days is accepted, and 10,000 values stay the
+bound. `PeriodBar` reads "All days".
+**Rationale:** The deck knows no first day of the person. The bound of 10,000 values
+already keeps an answer to the size of `PULSE-NFR-008`, and a bound of days only
+refused a long range with few values.
+**Alternatives:** The deck sends the first day of the person: one more read before
+each All. A parameter `all`: a third member that contradicts `from` and `to`.
 
 ## 7. Build plan
 
@@ -259,6 +275,9 @@ November.
 | 4   | `RoundItem`, the page of one round, and History on `RoundItem`                     | `PULSE-FR-079`                                    | [x]  |
 | 5   | The packages, `lib/map.ts`, the page `/map`, and the entry                         | `PULSE-FR-069` to `PULSE-FR-080`, `PULSE-INV-008` | [x]  |
 | 6   | The build of the remote and the `.so` with `GOWORK=off`, then the manual scenarios | `PULSE-NFR-008`, `PULSE-INV-008`                  | [x]  |
+| 7   | `readLocationRange`, and `GET /locations` with no bound of days                    | `PULSE-FR-175`                                    | [x]  |
+| 8   | All on `/map`, and the date inputs with no bound of days                           | `PULSE-FR-175`                                    | [x]  |
+| 9   | The build of the remote and the `.so` with `GOWORK=off`, then `PULSE-SC-187`       | `PULSE-FR-175`                                    | [x]  |
 
 ## Retired identifiers
 
