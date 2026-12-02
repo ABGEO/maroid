@@ -59,7 +59,7 @@ const valueIcon = L.divIcon({
 });
 
 const airportIcon = L.divIcon({
-	html: '<div class="flex size-full items-center justify-center"><span class="status status-secondary status-xl ring-base-100 ring-2"></span></div>',
+	html: '<div class="flex size-full items-center justify-center"><span class="status status-accent status-xl ring-base-100 ring-2"></span></div>',
 	className: '',
 	iconSize: [20, 20]
 });
@@ -178,9 +178,9 @@ export function createMap(
 
 		for (const flight of flights) {
 			L.polyline(greatCircle(flight.departure, flight.arrival, LINE_SEGMENTS), {
-				className: 'stroke-secondary',
+				className: 'stroke-accent outline-none',
 				weight: 3,
-				opacity: 0.8,
+				opacity: 1,
 				bubblingMouseEvents: false
 			})
 				.bindTooltip(textOf(flightLabel(flight)), { sticky: true })
