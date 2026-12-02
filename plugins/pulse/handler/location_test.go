@@ -85,8 +85,8 @@ func TestTheLocationsOfARangeHoldTheValuesOfThePerson(t *testing.T) {
 }
 
 // PULSE-SC-073: A value of 23:30 is in the range that ends on its day. A last day
-// before the first answers 400, 366 days answer 200, and 367 days answer 422.
-func TestARangeOfLocationsIsBounded(t *testing.T) {
+// before the first answers 400, and 731 days answer 200.
+func TestARangeOfLocationsSpansAnyCountOfDays(t *testing.T) {
 	t.Parallel()
 
 	app := newAPI(t)
@@ -97,11 +97,33 @@ func TestARangeOfLocationsIsBounded(t *testing.T) {
 	assert.Empty(t, app.locationItems(t, "2026-11-08", "2026-11-08"))
 
 	assert.Equal(t, http.StatusBadRequest, app.locations(t, "2026-11-07", "2026-11-01").Code)
-	assert.Equal(t, http.StatusOK, app.locations(t, "2024-01-01", "2024-12-31").Code)
+	assert.Equal(t, http.StatusOK, app.locations(t, "2024-01-01", "2025-12-31").Code)
+}
 
-	tooLong := app.locations(t, "2024-01-01", "2025-01-01")
-	assert.Equal(t, http.StatusUnprocessableEntity, tooLong.Code)
-	assert.Equal(t, []string{pointerTo}, pointers(t, tooLong))
+// PULSE-SC-186: No range reads every location value of Nina, newest first, and no
+// value of Beka. A first day alone answers 400.
+func TestNoRangeReadsEveryLocation(t *testing.T) {
+	t.Parallel()
+
+	app := newAPI(t)
+	app.TurnOn(t, nina)
+	app.TurnOn(t, beka)
+	app.addLocations(t, nina, "2020-03-03T12:00:00+04:00", 1)
+	app.addLocations(t, nina, "2026-11-24T12:00:00+04:00", 1)
+	app.addLocations(t, beka, "2026-11-24T12:00:00+04:00", 1)
+
+	recorder := app.as(t, http.MethodGet, "/locations", "")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+
+	items := decode[struct {
+		Items []locationItem `json:"items"`
+	}](t, recorder).Items
+	require.Len(t, items, 2)
+	assert.Equal(t, "2026-11-24T08:00:00Z", items[0].OccurredAt)
+	assert.Equal(t, "2020-03-03T08:00:00Z", items[1].OccurredAt)
+
+	fromAlone := app.as(t, http.MethodGet, "/locations?from=2026-11-01", "")
+	assert.Equal(t, http.StatusBadRequest, fromAlone.Code)
 }
 
 // PULSE-SC-074: A range of 10,000 locations answers each of them, and one more

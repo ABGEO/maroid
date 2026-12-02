@@ -4,7 +4,7 @@ title: The flights of a person
 type: requirements
 status: approved
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-02
 approved_by: Temuri
 approved_on: 2026-11-30
 constrained_by: [EXT, CFG, OWN, JOB, LOG, UI]
@@ -184,8 +184,8 @@ airline, its flight number, its aircraft, its distance in kilometres, and its re
 ### `PULSE-FR-141`
 
 The map must hold a layer "Flights" that draws one line for each flight whose date is
-in the range. The layer follows `PULSE-FR-071` to `PULSE-FR-075`, and one flight counts
-as one value in the bound of `PULSE-FR-072`.
+in the range. The layer follows `PULSE-FR-072` to `PULSE-FR-075` and `PULSE-FR-175`,
+and one flight counts as one value in the bound of `PULSE-FR-072`.
 
 **Examples:**
 

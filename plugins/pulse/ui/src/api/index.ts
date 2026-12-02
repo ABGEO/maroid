@@ -89,7 +89,8 @@ function createRoundsApi(api: ApiClient) {
 
 function createLocationsApi(api: ApiClient) {
 	return {
-		list: (range: DayRange) => api.get<LocationList>('/locations', { params: { ...range } })
+		list: (range: DayRange | null) =>
+			api.get<LocationList>('/locations', range ? { params: { ...range } } : undefined)
 	};
 }
 

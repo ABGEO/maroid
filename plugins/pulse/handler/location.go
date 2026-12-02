@@ -23,6 +23,15 @@ const (
 	locationsMax = 10_000
 )
 
+// everyDay spans the dates that both PostgreSQL and Go hold, so the queries of a
+// bounded range read every day.
+func everyDay() dayRange {
+	return dayRange{
+		from: time.Date(1, time.January, 1, 0, 0, 0, 0, time.UTC),
+		to:   time.Date(9999, time.December, 31, 0, 0, 0, 0, time.UTC),
+	}
+}
+
 // LocationHandler provides the route that reads the location values of a range for
 // the map.
 type LocationHandler struct {
@@ -92,9 +101,9 @@ func newLocationResponse(row model.Mapped) locationResponse {
 
 // List handles GET /locations: every location value and every Swarm check-in of the
 // local days from and to, newest first, and the flights of those dates, the latest
-// first, in one answer. The three share the bound.
+// first, in one answer. The three share the bound. Neither from nor to reads every day.
 func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
-	days, ok := readSpan(w, r, daysMax)
+	days, ok := readLocationRange(w, r)
 	if !ok {
 		return
 	}
@@ -137,6 +146,16 @@ func (h *LocationHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, map[string]any{"items": items, "flights": flights})
+}
+
+// readLocationRange reads the range of the query, of any count of days.
+func readLocationRange(w http.ResponseWriter, r *http.Request) (dayRange, bool) {
+	query := r.URL.Query()
+	if !query.Has(paramFrom) && !query.Has(paramTo) {
+		return everyDay(), true
+	}
+
+	return readRange(w, r, query.Get(paramFrom), query.Get(paramTo))
 }
 
 // locationRows holds the rows of one range, at most one more than the bound.

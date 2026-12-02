@@ -4,7 +4,7 @@ title: The map of the location values of a person
 type: requirements
 status: approved
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 approved_by: Temuri
 approved_on: 2026-11-29
 constrained_by: [UI, OWN, CFG, SEC, RES]
@@ -48,7 +48,7 @@ then wants all of them on one map, and each source shown or hidden on its own.
 | layer          | The location values of one source (`PULSE-FR-030`), the Swarm check-ins (`PULSE-FR-125`), or the flights (`PULSE-FR-141`). |
 | marker         | The sign of one value, or of a group of values, at its point on the map.                                                   |
 | group          | The values whose markers would overlap on the screen at the current zoom, drawn as one marker.                             |
-| range          | The days from a first day to a last day, both included, in the time zone of the person.                                    |
+| range          | The days from a first day to a last day, both included, in the time zone of the person, or every day.                      |
 
 ## 5. Functional requirements
 
@@ -79,16 +79,21 @@ The map opens with the range of the last 30 days, today included.
 - Unwanted case: a first day after the last day is refused, and the map keeps the
   values of the range before it.
 
-### `PULSE-FR-071`
+### `PULSE-FR-175`
 
-A range must span at most 366 days.
+The person must be able to choose every day as the range. The map then shows every
+location value of the person. A range of any count of days is accepted.
 
-**Why:** The bound keeps each answer to a size that `PULSE-NFR-008` measures.
+**Why:** A person wants to see every place of every year at once.
 
 **Examples:**
 
-- Limit case: 1 January to 31 December of a leap year is 366 days and is accepted.
-- Unwanted case: a range of 400 days is refused.
+- Normal case: Nina holds values from March 2020 to today. She chooses every day, and
+  the map draws the values of each year.
+- Normal case: Nina sets the range from 1 January 2024 to 31 December 2025. The map
+  draws the values of those 731 days.
+- Unwanted case: every day holds more values than `PULSE-FR-072` allows. The range is
+  refused, and the map keeps the values of the range before it.
 
 ### `PULSE-FR-072`
 
@@ -198,10 +203,10 @@ tile source with one that the operator runs.
 
 ### `PULSE-NFR-008`
 
-For a range of 366 days with 5,000 location values, the map must draw its markers less
-than 2 seconds after the person changes the range. Measure on the local network of the
-hub, from the change of the range to the last marker on the screen, with the map
-background loaded.
+For a range with 5,000 location values, the map must draw its markers less than 2
+seconds after the person changes the range. Measure on the local network of the hub,
+from the change of the range to the last marker on the screen, with the map background
+loaded.
 
 ## 7. Invariants
 
@@ -224,7 +229,7 @@ accepts. It must not learn which points are values.
 | `CFG-005` | Configuration | The address and the attribution of the tile source are keys of the plugin.          |
 | `CFG-007` | Configuration | The tile source is a value of the installation, not of a person.                    |
 | `SEC-013` | Security      | The map needs the permission that reads the values of pulse.                        |
-| `RES-005` | REST          | `PULSE-FR-071` and `PULSE-FR-072` bound a range, so it answers in one list.         |
+| `RES-005` | REST          | `PULSE-FR-072` bounds a range, so it answers in one list.                           |
 
 ## 9. Open questions
 
@@ -239,7 +244,10 @@ accepts. It must not learn which points are values.
 | 7   | Does the browser call a public tile source? | Temuri | Yes, with the address in the configuration (`PULSE-FR-081`).            |
 | 8   | Does a layer draw a line, for a flight?     | Temuri | Yes, the layer "Flights" (`PULSE-FR-141`).                              |
 | 9   | How many values may one range hold?         | Temuri | 10,000, read in one answer (`PULSE-FR-072`).                            |
+| 10  | May a range span more than 366 days?        | Temuri | Yes, and every day is a choice (`PULSE-FR-175`).                        |
 
 ## Retired identifiers
 
-This file has no retired identifier.
+| ID             | Retired    | Reason                                                                                      |
+| -------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| `PULSE-FR-071` | 2026-12-02 | `PULSE-FR-072` alone bounds an answer, so a range spans any count of days (`PULSE-FR-175`). |

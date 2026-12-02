@@ -591,13 +591,14 @@ paths:
       operationId: listLocations
       summary: List every location value of the acting user over a range of local days.
       description: >
-        Realizes `PULSE-FR-069` to `PULSE-FR-072`. One list, sorted by `occurred_at`,
-        newest first, then by `id`. The range holds at most 366 days and at most
-        10,000 values. `PULSE-DD-036`. The answer holds the values of the acting user
+        Realizes `PULSE-FR-069` to `PULSE-FR-072` and `PULSE-FR-175`. One list,
+        sorted by `occurred_at`, newest first, then by `id`. The range holds at most
+        10,000 values. `PULSE-DD-036`. With neither `from` nor `to`, the range is
+        every day. `PULSE-DD-082`. The answer holds the values of the acting user
         alone. The permission is `checkins.use`.
       parameters:
-        - $ref: "#/components/parameters/From"
-        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/OpenFrom"
+        - $ref: "#/components/parameters/OpenTo"
       responses:
         "200":
           description: The location values of the range.
@@ -1298,6 +1299,24 @@ components:
       in: query
       required: true
       description: The last local day of the range. It is `from` or later.
+      schema:
+        type: string
+        format: date
+    OpenFrom:
+      name: from
+      in: query
+      description: >
+        The first local day of the range, in the time zone of the acting user. Absent
+        with `to` for every day.
+      schema:
+        type: string
+        format: date
+    OpenTo:
+      name: to
+      in: query
+      description: >
+        The last local day of the range. It is `from` or later. Absent with `from` for
+        every day.
       schema:
         type: string
         format: date
