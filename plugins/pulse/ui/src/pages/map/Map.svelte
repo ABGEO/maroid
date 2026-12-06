@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ApiError, formatMoment, today, type PluginHost } from '@maroid/plugin-sdk';
+	import { ApiError, today, type PluginHost } from '@maroid/plugin-sdk';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 
@@ -12,14 +12,16 @@
 		type Sources
 	} from '../../api';
 	import { addDays, formatSpan } from '../../lib/days';
+	import DetailDialog from '../../lib/DetailDialog.svelte';
 	import FlightItem from '../../lib/FlightItem.svelte';
+	import LocationItem from '../../lib/LocationItem.svelte';
 	import { createMap, FLIGHT_SOURCE, type LocationMap } from '../../lib/map';
 	import OffPanel from '../../lib/OffPanel.svelte';
 	import PeriodBar from '../../lib/PeriodBar.svelte';
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import SourcesNote from '../../lib/Sources.svelte';
 	import SwarmItem from '../../lib/SwarmItem.svelte';
-	import { coordinates, flightTitle, placeText, sourceLabel, weatherText } from '../../lib/text';
+	import { flightTitle, sourceLabel } from '../../lib/text';
 	import ZoneHeader from '../../lib/ZoneHeader.svelte';
 
 	const RANGES = [7, 30, 365];
@@ -71,10 +73,6 @@
 
 	const MOMENT_STYLE: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
 
-	function moment(value: string): string {
-		return formatMoment(value, zone, MOMENT_STYLE);
-	}
-
 	function nameOf(location: Location): string {
 		return (
 			location.checkin_name ?? location.swarm_checkin?.venue.name ?? sourceLabel(location.source)
@@ -82,20 +80,31 @@
 	}
 
 	const holdsSwarm = $derived(locations.some((location) => location.swarm_checkin));
+	const pickedSwarm = $derived(picked.some((location) => location.swarm_checkin));
+	const pickedRound = $derived(picked.length === 1 ? picked[0].round_id : undefined);
+	const pickedLabel = $derived.by(() => {
+		if (pickedFlights.length > 0) {
+			return pickedFlights.length === 1 ? 'Flight' : `${pickedFlights.length} flights here`;
+		}
+		if (picked.length > 1) {
+			return `${picked.length} locations here`;
+		}
+
+		return pickedSwarm ? 'Swarm check-in' : 'Check-in';
+	});
+
+	let dialog = $state<ReturnType<typeof DetailDialog>>();
 
 	function pick(next: Location[]): void {
 		pickedFlights = [];
 		picked = [...next].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
+		dialog?.show();
 	}
 
 	function pickFlights(next: Flight[]): void {
 		picked = [];
 		pickedFlights = next;
-	}
-
-	function closePicked(): void {
-		picked = [];
-		pickedFlights = [];
+		dialog?.show();
 	}
 
 	async function loadSources(): Promise<void> {
@@ -127,7 +136,6 @@
 			range = next;
 			locations = items;
 			flights = drawn;
-			closePicked();
 			for (const item of items) {
 				seen.add(item.source);
 			}
@@ -185,10 +193,6 @@
 			hidden.add(source);
 		}
 
-		picked = picked.filter((location) => !hidden.has(location.source));
-		if (hidden.has(FLIGHT_SOURCE)) {
-			pickedFlights = [];
-		}
 		locationMap?.hide(hidden);
 	}
 
@@ -307,14 +311,11 @@
 		></div>
 	{/if}
 
-	{#if pickedFlights.length > 0}
-		<section class="panel mt-4" aria-live="polite">
-			<div class="flex items-center gap-2 px-4 pt-3">
-				<h2 class="grow font-medium">
-					{pickedFlights.length === 1 ? 'One flight' : `${pickedFlights.length} flights here`}
-				</h2>
-				<button type="button" class="btn btn-ghost btn-sm" onclick={closePicked}>Close</button>
-			</div>
+	<DetailDialog bind:this={dialog} label={pickedLabel}>
+		{#if picked.length > 1 || pickedFlights.length > 1}
+			<h3 class="font-medium">{pickedLabel}</h3>
+		{/if}
+		{#if pickedFlights.length > 0}
 			<ul class="list">
 				{#each pickedFlights as flight (flight.id)}
 					<li class="list-row items-start">
@@ -322,43 +323,35 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
-	{/if}
-
-	{#if picked.length > 0}
-		<section class="panel mt-4" aria-live="polite">
-			<div class="flex items-center gap-2 px-4 pt-3">
-				<h2 class="grow font-medium">
-					{picked.length === 1 ? 'One location' : `${picked.length} locations here`}
-				</h2>
-				<button type="button" class="btn btn-ghost btn-sm" onclick={closePicked}>Close</button>
-			</div>
+			<SourcesNote {api} located={false} jetlovers />
+		{:else if picked.length > 0}
 			<ul class="list">
 				{#each picked as location (location.id)}
-					{#if location.swarm_checkin}
-						<li class="list-row items-start">
+					<li class="list-row items-start">
+						{#if location.swarm_checkin}
 							<SwarmItem item={location.swarm_checkin} {zone} />
-						</li>
-					{:else}
-						<li class="list-row items-center">
-							<div class="list-col-grow">
-								<div class="font-medium">{nameOf(location)}, {moment(location.occurred_at)}</div>
-								<div>{placeText(location)}</div>
-								<div class="meta tabular-nums">
-									{weatherText(location)} · {coordinates(location)}
-								</div>
-							</div>
-							{#if location.round_id}
-								<a class="link" href={host.href(`/history/rounds/${location.round_id}`)}>
-									Open the check-in
-								</a>
-							{/if}
-						</li>
-					{/if}
+						{:else}
+							<LocationItem
+								{location}
+								{zone}
+								href={picked.length > 1 && location.round_id
+									? host.href(`/history/rounds/${location.round_id}`)
+									: undefined}
+							/>
+						{/if}
+					</li>
 				{/each}
 			</ul>
-		</section>
-	{/if}
+			<SourcesNote {api} swarm={pickedSwarm} />
+		{/if}
+		{#snippet actions()}
+			{#if pickedRound}
+				<a class="btn btn-sm" href={host.href(`/history/rounds/${pickedRound}`)}>
+					Open the check-in
+				</a>
+			{/if}
+		{/snippet}
+	</DetailDialog>
 
 	{#if sourcesStatus === 'ready'}
 		<SourcesNote {api} swarm={holdsSwarm} jetlovers={flights.length > 0} />
