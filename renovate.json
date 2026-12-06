@@ -53,10 +53,9 @@
 			"groupSlug": "npm-packages"
 		},
 		{
-			"description": "The maroid libraries move in their own pull request, apart from the third party updates.",
+			"description": "The maroid libraries live in this repository. A change to a library pins them in its own pull request, so Renovate does not track them.",
 			"matchPackageNames": ["github.com/abgeo/maroid/**"],
-			"groupName": "maroid libraries",
-			"groupSlug": "maroid-libraries"
+			"enabled": false
 		},
 		{
 			"description": "The non-major updates of the Dockerfile base images move in their own pull request.",
