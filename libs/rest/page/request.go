@@ -30,6 +30,8 @@ type Options struct {
 	// Filters names the query parameters that narrow the collection. A cursor
 	// carries their values, so a request that changes one retires it.
 	Filters []string
+	// Key checks the identifier that a cursor carries. A nil Key takes a UUID.
+	Key Key
 }
 
 // Request holds what one request asks of a collection.
@@ -77,7 +79,12 @@ func ReadRequest(r *http.Request, declared Options) (Request, *problem.Problem) 
 	asked.Sort = sort
 
 	if raw := query.Get(cursorParameter); raw != "" {
-		cursor, err := DecodeCursor(raw)
+		key := declared.Key
+		if key == nil {
+			key = UUIDKey
+		}
+
+		cursor, err := decodeCursor(raw, key)
 		if err != nil {
 			return Request{}, refuse(
 				cursorParameter, "the value is not a cursor that this API produced",

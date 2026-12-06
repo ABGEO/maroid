@@ -118,3 +118,36 @@ func TestAStaleCursorAndABrokenCursorAnswerDifferently(t *testing.T) {
 	assert.Equal(t, problem.TypeCursorStale, failure.Type)
 	assert.Equal(t, http.StatusBadRequest, failure.Status)
 }
+
+// PULSE-SC-188: A route over days declares the date as its key, so its cursor names
+// the boundary day. A route that declares no key refuses that cursor.
+func TestARouteDeclaresTheKeyOfItsCursor(t *testing.T) {
+	t.Parallel()
+
+	encode := func(id string) string {
+		encoded, err := page.EncodeCursor(page.Cursor{Direction: page.DirectionForward, ID: id})
+		require.NoError(t, err)
+
+		return encoded
+	}
+
+	days := page.Options{Key: page.DateKey}
+
+	asked, failure := page.ReadRequest(plantsRequest(t, "cursor="+encode("2025-12-31")), days)
+	require.Nil(t, failure)
+	require.NotNil(t, asked.Cursor)
+	assert.Equal(t, "2025-12-31", asked.Cursor.ID)
+
+	for name, check := range map[string]struct {
+		id      string
+		options page.Options
+	}{
+		"a date on a route of rows": {"2025-12-31", unbounded()},
+		"a day that does not exist": {"2025-13-40", days},
+		"a uuid on a route of days": {sampleRow, days},
+	} {
+		_, failure = page.ReadRequest(plantsRequest(t, "cursor="+encode(check.id)), check.options)
+		require.NotNil(t, failure, name)
+		assert.Equal(t, problem.TypeRequestInvalid, failure.Type, name)
+	}
+}
