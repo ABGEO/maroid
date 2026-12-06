@@ -37,6 +37,7 @@
 	import { createPulseState, scheduleZone } from '../../lib/pulse.svelte';
 	import RoundItem from '../../lib/RoundItem.svelte';
 	import SourcesNote from '../../lib/Sources.svelte';
+	import DetailDialog from '../../lib/DetailDialog.svelte';
 	import FlightItem from '../../lib/FlightItem.svelte';
 	import SwarmItem from '../../lib/SwarmItem.svelte';
 	import { formatDay } from '../../lib/days';
@@ -81,7 +82,7 @@
 		)
 	);
 
-	let dialog = $state<HTMLDialogElement>();
+	let dialog = $state<ReturnType<typeof DetailDialog>>();
 	let picked = $state<Round | null>(null);
 	let pickedSwarm = $state<SwarmCheckin | null>(null);
 	let pickedFlight = $state<Flight | null>(null);
@@ -141,7 +142,7 @@
 		pickedFlight = null;
 		pickedHealth = null;
 		pickStatus = 'loading';
-		dialog?.showModal();
+		dialog?.show();
 
 		try {
 			const [round] = await Promise.all([api.rounds.get(id), readQuestions()]);
@@ -173,7 +174,7 @@
 		pickedHealth = null;
 		pickedSwarm = item;
 		pickStatus = 'ready';
-		dialog?.showModal();
+		dialog?.show();
 	}
 
 	function openFlight(flight: Flight): void {
@@ -183,7 +184,7 @@
 		pickedHealth = null;
 		pickedFlight = flight;
 		pickStatus = 'ready';
-		dialog?.showModal();
+		dialog?.show();
 	}
 
 	function openHealth(event: HealthValueEvent): void {
@@ -193,7 +194,7 @@
 		pickedFlight = null;
 		pickedHealth = event;
 		pickStatus = 'ready';
-		dialog?.showModal();
+		dialog?.show();
 	}
 
 	function picks(event: CalendarEvent): boolean {
@@ -337,10 +338,9 @@
 		/>
 	{/if}
 
-	<dialog
+	<DetailDialog
 		bind:this={dialog}
-		class="modal"
-		aria-label={pickedSwarm
+		label={pickedSwarm
 			? 'Swarm check-in'
 			: pickedFlight
 				? 'Flight'
@@ -349,63 +349,55 @@
 					: 'Check-in'}
 		onclose={() => (pickStatus = 'idle')}
 	>
-		<div class="modal-box max-w-2xl">
-			{#if pickStatus === 'loading'}
-				<span class="skeleton block h-32 w-full" aria-hidden="true"></span>
-			{:else if pickStatus === 'error'}
-				<div role="alert" class="alert alert-error alert-soft">
-					<span>Failed to load the check-in.</span>
-					<button type="button" class="btn btn-sm" onclick={() => openRound(pickedRoundID)}>
-						Retry
-					</button>
-				</div>
-			{:else if pickStatus === 'missing'}
-				<p>This check-in no longer exists.</p>
-			{:else if pickedSwarm}
-				<ul class="list">
-					<li class="list-row items-start">
-						<SwarmItem item={pickedSwarm} {zone} />
-					</li>
-				</ul>
-				<SourcesNote {api} swarm />
-			{:else if pickedFlight}
-				<ul class="list">
-					<li class="list-row items-start">
-						<FlightItem flight={pickedFlight} />
-					</li>
-				</ul>
-				<SourcesNote {api} located={false} jetlovers />
-			{:else if pickedHealth}
-				<h3 class="font-medium">{pickedHealth.title}</h3>
-				<p class="text-2xl tabular-nums">
-					{healthNumber(pickedHealth.health_value.number, pickedHealth.health_value.unit)}
-				</p>
-				<p class="meta">{formatDay(pickedHealth.date)}</p>
-				<SourcesNote {api} located={false} appleHealth />
-			{:else if picked}
-				<ul class="list">
-					<RoundItem round={picked} {questions} {zone} />
-				</ul>
-			{/if}
-			<div class="modal-action">
-				{#if picked}
-					<a class="btn btn-sm" href={host.href(`/history/rounds/${picked.id}`)}>
-						Open the check-in
-					</a>
-				{:else if pickedHealth}
-					<a class="btn btn-sm" href={host.href(`/data/${pickedHealth.health_value.question_id}`)}>
-						Open the data
-					</a>
-				{/if}
-				<form method="dialog">
-					<button class="btn btn-sm btn-primary">Close</button>
-				</form>
+		{#if pickStatus === 'loading'}
+			<span class="skeleton block h-32 w-full" aria-hidden="true"></span>
+		{:else if pickStatus === 'error'}
+			<div role="alert" class="alert alert-error alert-soft">
+				<span>Failed to load the check-in.</span>
+				<button type="button" class="btn btn-sm" onclick={() => openRound(pickedRoundID)}>
+					Retry
+				</button>
 			</div>
-		</div>
-		<form method="dialog" class="modal-backdrop">
-			<button>Close</button>
-		</form>
-	</dialog>
+		{:else if pickStatus === 'missing'}
+			<p>This check-in no longer exists.</p>
+		{:else if pickedSwarm}
+			<ul class="list">
+				<li class="list-row items-start">
+					<SwarmItem item={pickedSwarm} {zone} />
+				</li>
+			</ul>
+			<SourcesNote {api} swarm />
+		{:else if pickedFlight}
+			<ul class="list">
+				<li class="list-row items-start">
+					<FlightItem flight={pickedFlight} />
+				</li>
+			</ul>
+			<SourcesNote {api} located={false} jetlovers />
+		{:else if pickedHealth}
+			<h3 class="font-medium">{pickedHealth.title}</h3>
+			<p class="text-2xl tabular-nums">
+				{healthNumber(pickedHealth.health_value.number, pickedHealth.health_value.unit)}
+			</p>
+			<p class="meta">{formatDay(pickedHealth.date)}</p>
+			<SourcesNote {api} located={false} appleHealth />
+		{:else if picked}
+			<ul class="list">
+				<RoundItem round={picked} {questions} {zone} />
+			</ul>
+		{/if}
+		{#snippet actions()}
+			{#if picked}
+				<a class="btn btn-sm" href={host.href(`/history/rounds/${picked.id}`)}>
+					Open the check-in
+				</a>
+			{:else if pickedHealth}
+				<a class="btn btn-sm" href={host.href(`/data/${pickedHealth.health_value.question_id}`)}>
+					Open the data
+				</a>
+			{/if}
+		{/snippet}
+	</DetailDialog>
 </div>
 
 <style>

@@ -150,8 +150,9 @@ sequenceDiagram
    the range before it until the new answer arrives, and keeps them on a failure.
 4. The page puts the items of the shown sources into one group layer for every source,
    and frames them. A hidden source takes its items out of the layer.
-5. A press on a value opens its details. A press on a group zooms to its bounds, and
-   at `max_zoom` it lists the values of the group, newest first.
+5. A press on a value or a flight opens its details in a dialog, the same dialog as
+   `/calendar`. A press on a group zooms to its bounds, and at `max_zoom` the dialog
+   lists the values of the group, newest first.
 
 An item of `GET /locations` holds `id`, `occurred_at`, `source`, `latitude`,
 `longitude`, `place`, and `weather` as `GET /questions/{id}/values` gives them, and
