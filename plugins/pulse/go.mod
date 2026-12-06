@@ -3,10 +3,10 @@ module github.com/abgeo/maroid/plugins/pulse
 go 1.27.4
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/rest v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/testdb v0.0.0-20261130202752-b5b169f23c4d
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261206125801-b4c0981ce41c
+	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261206125801-b4c0981ce41c
+	github.com/abgeo/maroid/libs/rest v0.0.0-20261206125801-b4c0981ce41c
+	github.com/abgeo/maroid/libs/testdb v0.0.0-20261206125801-b4c0981ce41c
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/render v1.0.3
 	github.com/google/uuid v1.6.0
