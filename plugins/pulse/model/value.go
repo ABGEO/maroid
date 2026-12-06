@@ -32,8 +32,8 @@ type Value struct {
 	UpdatedAt  time.Time    `db:"updated_at"`
 }
 
-// Mapped is a location value with the round that recorded it. Both are nil for a
-// value of no round.
+// Mapped is a value with the round that recorded it. Both are nil for a value of no
+// round.
 type Mapped struct {
 	Value
 
@@ -71,4 +71,5 @@ type Day struct {
 	Min      *float64 `db:"min"`
 	Max      *float64 `db:"max"`
 	YesCount int      `db:"yes_count"`
+	ChoiceID *string  `db:"choice_id"`
 }

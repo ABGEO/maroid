@@ -1,3 +1,5 @@
+import type { Page } from '@maroid/plugin-sdk';
+
 export type QuestionType = 'scale' | 'boolean' | 'number' | 'choice' | 'text' | 'location';
 
 export interface Settings {
@@ -52,6 +54,8 @@ export interface Value {
 	longitude?: number;
 	place?: Place;
 	weather?: DayWeather;
+	/** The round that recorded the value. GET /questions/{id}/values alone answers it. */
+	round_id?: string;
 }
 
 /** The place of a location value. The names are set when the state is known. */
@@ -238,6 +242,21 @@ export interface Day {
 	min?: number;
 	max?: number;
 	yes_count?: number;
+	/** The choice with the most values of the day. A tie goes to the first choice. */
+	choice_id?: string;
+}
+
+/** The count of events of each source on one local day. */
+export interface EventDay {
+	date: string;
+	/** Keyed by source: telegram, swarm, jetlovers, apple_health. */
+	counts: Record<string, number>;
+}
+
+export interface EventDayPage extends Page<EventDay> {
+	/** The first day with an event of the person, absent when none. */
+	first_date?: string;
+	sources: string[];
 }
 
 export type RoundState = 'offered' | 'started' | 'done' | 'declined' | 'expired';

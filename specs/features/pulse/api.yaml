@@ -520,11 +520,14 @@ paths:
       operationId: listDays
       summary: Summarize one question for each local day of a range.
       description: >
-        Realizes `PULSE-FR-033` and `PULSE-FR-163`. One item for each day that holds
-        a value, oldest first. The range holds at most 366 days. A Health value counts
+        Realizes `PULSE-FR-033`, `PULSE-FR-163`, and `PULSE-FR-186`. One item for each day that holds
+        a value, oldest first. The page is sorted by `date`, and a date is its keyset
+        (`PULSE-DD-090`). The range holds at most 366 days. A Health value counts
         on its `date` in every zone. `PULSE-DD-015`, `PULSE-DD-072`. The permission is
         `checkins.use`.
       parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/Limit"
+        - $ref: "../../api/components.yaml#/components/parameters/Cursor"
         - $ref: "#/components/parameters/From"
         - $ref: "#/components/parameters/To"
       responses:
@@ -536,7 +539,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DayList"
+                $ref: "#/components/schemas/DayPage"
         "400":
           $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
         "401":
@@ -655,6 +658,43 @@ paths:
           $ref: "../../api/components.yaml#/components/responses/Forbidden"
         "404":
           $ref: "../../api/components.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../../api/components.yaml#/components/responses/Invalid"
+
+  /workspaces/{workspaceId}/plugins/dev.maroid.pulse/api/event-days:
+    parameters:
+      - $ref: "../../api/components.yaml#/components/parameters/WorkspaceId"
+      - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+    get:
+      operationId: listEventDays
+      summary: Count the events of the acting user for each local day of a span.
+      description: >
+        Realizes `PULSE-FR-177` and `PULSE-FR-180`. One item for each day that holds
+        an event, oldest first, with the count of each source. The page is sorted by
+        `date`, and a date is its keyset. The span holds at most 366 days. Each event counts on the day where the calendar places it
+        (`PULSE-DD-084`, `PULSE-INV-022`). `PULSE-DD-083`. The permission is
+        `events.read`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/Limit"
+        - $ref: "../../api/components.yaml#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: One page of the counts, with the first day and the sources.
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventDayPage"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../../api/components.yaml#/components/responses/Forbidden"
         "422":
           $ref: "../../api/components.yaml#/components/responses/Invalid"
 
@@ -1652,6 +1692,12 @@ components:
           $ref: "#/components/schemas/Place"
         weather:
           $ref: "#/components/schemas/DayWeather"
+        round_id:
+          type: string
+          format: uuid
+          description: >
+            The round that recorded the value. `GET /questions/{id}/values` alone
+            answers it, and a value of no round holds none.
 
     Place:
       type: object
@@ -2173,6 +2219,51 @@ components:
             type: string
           examples: [[telegram]]
 
+    EventDay:
+      type: object
+      required: [date, counts]
+      properties:
+        date:
+          type: string
+          format: date
+          description: The local day, in the time zone of the acting user.
+        counts:
+          type: object
+          description: >
+            The count of events of each source on the day. A key is a value of
+            `sources`: `telegram`, `swarm`, `jetlovers`, or `apple_health`. A source
+            with no event on the day is absent.
+          additionalProperties:
+            type: integer
+            format: int32
+            minimum: 1
+          examples: [{ telegram: 3, swarm: 2 }]
+
+    EventDayPage:
+      allOf:
+        - $ref: "../../api/components.yaml#/components/schemas/Page"
+        - type: object
+          required: [sources]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/EventDay"
+            first_date:
+              type: string
+              format: date
+              description: >
+                The first day with an event of the person, at any time. Absent when the
+                person holds no event. Every page holds the same value.
+            sources:
+              type: array
+              description: >
+                Each source with at least one event of the person, at any time.
+                `PULSE-DD-052`. Every page holds the same list.
+              items:
+                type: string
+              examples: [[telegram, swarm]]
+
     Day:
       type: object
       required: [date, count]
@@ -2197,16 +2288,22 @@ components:
           format: int32
           minimum: 0
           description: Present for a yes or no.
+        choice_id:
+          type: string
+          format: uuid
+          description: >
+            Present for a choice: the choice of the day with the most values. A tie
+            goes to the choice that comes first. `PULSE-DD-085`.
 
-    DayList:
-      type: object
-      required: [items]
-      properties:
-        items:
-          type: array
-          maxItems: 366
-          items:
-            $ref: "#/components/schemas/Day"
+    DayPage:
+      allOf:
+        - $ref: "../../api/components.yaml#/components/schemas/Page"
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Day"
 
     SwarmCheckinPage:
       allOf:

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -77,9 +78,32 @@ func EncodeCursor(cursor Cursor) (string, error) {
 	return base64.RawURLEncoding.EncodeToString(encoded), nil
 }
 
-// DecodeCursor reads the value that a client passed back. It fails for a value
-// that Maroid did not produce, and the caller answers problem.TypeRequestInvalid.
+// Key reports whether a value is the key of an item of a collection, which a cursor
+// carries as the identifier of its boundary row.
+type Key func(id string) bool
+
+// UUIDKey takes the UUID of a stored row. A route that declares no key takes it.
+func UUIDKey(id string) bool {
+	_, err := uuid.Parse(id)
+
+	return err == nil
+}
+
+// DateKey takes a date, 2025-12-31, for a collection that holds one item for each day.
+func DateKey(id string) bool {
+	_, err := time.Parse(time.DateOnly, id)
+
+	return err == nil
+}
+
+// DecodeCursor reads the value that a client passed back, with a UUID as the key. It
+// fails for a value that Maroid did not produce, and the caller answers
+// problem.TypeRequestInvalid.
 func DecodeCursor(value string) (Cursor, error) {
+	return decodeCursor(value, UUIDKey)
+}
+
+func decodeCursor(value string, key Key) (Cursor, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {
 		return Cursor{}, fmt.Errorf("decoding the cursor: %w", err)
@@ -94,7 +118,7 @@ func DecodeCursor(value string) (Cursor, error) {
 		return Cursor{}, fmt.Errorf("reading the cursor: %w", err)
 	}
 
-	if _, err = uuid.Parse(cursor.ID); err != nil || !cursor.Direction.valid() {
+	if !key(cursor.ID) || !cursor.Direction.valid() {
 		return Cursor{}, fmt.Errorf("reading the cursor: %w", errCursorShape)
 	}
 

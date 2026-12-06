@@ -131,6 +131,19 @@ func keyset(seek page.Seek, column string) (string, string) {
 	}
 }
 
+// dayKeyset answers the condition and the order of a keyset read over a date
+// column, whose value is also the identifier of the boundary row.
+func dayKeyset(seek page.Seek, column string) (string, string) {
+	switch {
+	case seek.Direction == page.DirectionBackward:
+		return column + " < CAST(:boundary AS date)", column + " DESC"
+	case seek.Boundary == "":
+		return everyRow, column
+	default:
+		return column + " > CAST(:boundary AS date)", column
+	}
+}
+
 // nullable answers nil for the empty string, so an absent boundary binds SQL NULL.
 func nullable(value string) any {
 	if value == "" {

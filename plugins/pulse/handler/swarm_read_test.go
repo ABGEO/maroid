@@ -13,6 +13,7 @@ import (
 const (
 	sourceSwarm    = "swarm"
 	sourceTelegram = "telegram"
+	sourceHealth   = "apple_health"
 )
 
 type swarmItemBody struct {

@@ -36,6 +36,8 @@ requirements: features/pulse/requirements.md
 | [`spec-jetlovers-scenarios.md`](spec-jetlovers-scenarios.md) | The scenarios of the flights                                        |
 | [`spec-health.md`](spec-health.md)                           | The Apple Health values: the metrics, the push, and the views       |
 | [`spec-health-scenarios.md`](spec-health-scenarios.md)       | The scenarios of the Apple Health values                            |
+| [`spec-grid.md`](spec-grid.md)                               | The year grid of the days, and the counts of each day               |
+| [`spec-grid-scenarios.md`](spec-grid-scenarios.md)           | The scenarios of the year grid                                      |
 | [`api.yaml`](api.yaml)                                       | The routes                                                          |
 
 ## 1. Summary

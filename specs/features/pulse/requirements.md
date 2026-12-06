@@ -12,7 +12,7 @@ constrained_by: [OWN, JOB, TG, PLG, DAT, UI, SEC]
 
 # Requirements: The check-ins of a person
 
-The statements divide into ten files:
+The statements divide into eleven files:
 
 | File                                                     | Holds                                                     |
 | -------------------------------------------------------- | --------------------------------------------------------- |
@@ -26,6 +26,7 @@ The statements divide into ten files:
 | [`requirements-swarm.md`](requirements-swarm.md)         | The Swarm check-ins: the connection, the sync, the views  |
 | [`requirements-jetlovers.md`](requirements-jetlovers.md) | The flights: the connection, the sync, the views          |
 | [`requirements-health.md`](requirements-health.md)       | The Apple Health values: the metrics, the push, the views |
+| [`requirements-grid.md`](requirements-grid.md)           | The year grid of the days                                 |
 
 ## 1. Problem
 

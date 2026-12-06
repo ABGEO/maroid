@@ -28,13 +28,14 @@ type ValueRepository interface {
 		questionID string,
 		from, to time.Time,
 		seek page.Seek,
-	) ([]model.Value, error)
+	) ([]model.Mapped, error)
 	Latest(ctx context.Context, questionIDs []string) ([]model.Value, error)
 	Days(
 		ctx context.Context,
 		questionID string,
 		from, to time.Time,
 		zone *time.Location,
+		seek page.Seek,
 	) ([]model.Day, error)
 	ListOfPrompts(ctx context.Context, promptIDs []string) ([]model.Value, error)
 	ListLocations(ctx context.Context, from, to time.Time, limit int) ([]model.Mapped, error)
@@ -120,7 +121,7 @@ func (r *Value) List(
 	from time.Time,
 	to time.Time,
 	seek page.Seek,
-) ([]model.Value, error) {
+) ([]model.Mapped, error) {
 	condition, order := everyRow, "v.occurred_at DESC, v.id DESC"
 
 	const boundary = "(SELECT b.occurred_at, b.id FROM question_values b WHERE b.id = CAST(:boundary AS uuid))"
@@ -132,10 +133,13 @@ func (r *Value) List(
 		condition = "(v.occurred_at, v.id) < " + boundary
 	}
 
-	var entities []model.Value
+	var entities []model.Mapped
 
 	err := selectNamed(ctx, r.tx, &entities, `
-		SELECT `+valueColumns+` FROM `+valueSource+`
+		SELECT `+valueColumns+`, rd.id AS round_id, rd.checkin_name
+		FROM `+valueSource+`
+		LEFT JOIN prompts pr ON pr.id = v.prompt_id
+		LEFT JOIN rounds rd ON rd.id = pr.round_id
 		WHERE v.question_id = :question_id
 		  AND `+valueDay+` BETWEEN CAST(:from AS date) AND CAST(:last AS date)
 		  AND `+condition+`
@@ -182,38 +186,60 @@ func (r *Value) Latest(ctx context.Context, questionIDs []string) ([]model.Value
 	return entities, nil
 }
 
-// Days groups the values of the question by the local day of their occurrence in
-// the zone, from the day from to the day to, both included, oldest first.
+// Days answers one page of the values of the question grouped by the local day of
+// their occurrence in the zone, from the day from to the day to, both included. A day
+// of a choice holds the choice with the most values, and a tie goes to the first.
 func (r *Value) Days(
 	ctx context.Context,
 	questionID string,
 	from time.Time,
 	to time.Time,
 	zone *time.Location,
+	seek page.Seek,
 ) ([]model.Day, error) {
+	condition, order := dayKeyset(seek, "d.day")
+
 	var days []model.Day
 
 	err := selectNamed(ctx, r.tx, &days, `
-		SELECT to_char(`+valueDay+`, 'YYYY-MM-DD') AS day,
+		WITH dated AS (
+			SELECT `+valueDay+` AS day, v.number_value, v.boolean_value, v.choice_id
+			FROM question_values v
+			WHERE v.question_id = :question_id
+			  AND `+valueDay+` BETWEEN CAST(:from AS date) AND CAST(:to AS date)
+		)
+		SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
 		       count(*) AS count,
-		       CAST(avg(v.number_value) AS float8) AS mean,
-		       CAST(min(v.number_value) AS float8) AS min,
-		       CAST(max(v.number_value) AS float8) AS max,
-		       count(*) FILTER (WHERE v.boolean_value) AS yes_count
-		FROM question_values v
-		WHERE v.question_id = :question_id
-		  AND `+valueDay+` BETWEEN CAST(:from AS date) AND CAST(:to AS date)
-		GROUP BY 1
-		ORDER BY 1;`,
+		       CAST(avg(d.number_value) AS float8) AS mean,
+		       CAST(min(d.number_value) AS float8) AS min,
+		       CAST(max(d.number_value) AS float8) AS max,
+		       count(*) FILTER (WHERE d.boolean_value) AS yes_count,
+		       (SELECT o.choice_id
+		        FROM dated o JOIN choices c ON c.id = o.choice_id
+		        WHERE o.day = d.day
+		        GROUP BY o.choice_id, c.position
+		        ORDER BY count(*) DESC, c.position
+		        LIMIT 1) AS choice_id
+		FROM dated d
+		WHERE `+condition+`
+		GROUP BY d.day
+		ORDER BY `+order+`
+		LIMIT :limit;`,
 		map[string]any{
 			paramQuestionID: questionID,
 			paramZone:       zone.String(),
 			paramFrom:       from.Format(time.DateOnly),
 			"to":            to.Format(time.DateOnly),
+			paramBoundary:   nullable(seek.Boundary),
+			paramLimit:      seek.Limit,
 		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("grouping the Values by day: %w", err)
+	}
+
+	if seek.Direction == page.DirectionBackward {
+		slices.Reverse(days)
 	}
 
 	return days, nil

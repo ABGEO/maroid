@@ -12,13 +12,15 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
+	"github.com/abgeo/maroid/libs/rest/page"
 	"github.com/abgeo/maroid/plugins/pulse/model"
 	"github.com/abgeo/maroid/plugins/pulse/permission"
 	"github.com/abgeo/maroid/plugins/pulse/repository"
 )
 
 const (
-	pathEvents = "/events"
+	pathEvents    = "/events"
+	pathEventDays = "/event-days"
 
 	// eventDaysMax holds the six weeks of the grid of a month.
 	eventDaysMax = 42
@@ -50,14 +52,22 @@ func NewEventHandler(logger *slog.Logger, db pluginapi.PluginDB) *EventHandler {
 	return &EventHandler{logger: logger, db: db}
 }
 
-// Routes returns the route of the events.
+// Routes returns the routes of the events.
 func (h *EventHandler) Routes() []pluginapi.Route {
-	return []pluginapi.Route{{
-		Method:     http.MethodGet,
-		Pattern:    pathEvents,
-		Handler:    h.List,
-		Permission: permission.EventsRead,
-	}}
+	return []pluginapi.Route{
+		{
+			Method:     http.MethodGet,
+			Pattern:    pathEvents,
+			Handler:    h.List,
+			Permission: permission.EventsRead,
+		},
+		{
+			Method:     http.MethodGet,
+			Pattern:    pathEventDays,
+			Handler:    h.Days,
+			Permission: permission.EventsRead,
+		},
+	}
 }
 
 // eventResponse is one event on the wire: the members of every event, and the member
@@ -92,6 +102,21 @@ type roundEventResponse struct {
 type eventListResponse struct {
 	Items   []eventResponse `json:"items"`
 	Sources []string        `json:"sources"`
+}
+
+// eventDayResponse is the count of events of each source on one local day.
+type eventDayResponse struct {
+	Date   string         `json:"date"`
+	Counts map[string]int `json:"counts"`
+}
+
+// eventDayPageResponse is one page of the days, with the first day of the person and
+// the sources that hold an event at any time.
+type eventDayPageResponse struct {
+	page.Page[eventDayResponse]
+
+	FirstDate *string  `json:"first_date,omitempty"`
+	Sources   []string `json:"sources"`
 }
 
 func newRoundEventResponse(row model.RoundEvent) eventResponse {
@@ -184,13 +209,8 @@ func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
 				answer.Items = append(answer.Items, newRoundEventResponse(row))
 			}
 
-			found, txErr := rounds.HasEvent(ctx)
-			if txErr != nil {
-				return fmt.Errorf("reading the sources of the events: %w", txErr)
-			}
-
-			if found {
-				answer.Sources = append(answer.Sources, model.SourceTelegram)
+			if answer.Sources, txErr = readSources(ctx, tx); txErr != nil {
+				return txErr
 			}
 
 			if txErr = h.addSwarm(ctx, tx, days, &answer); txErr != nil {
@@ -218,6 +238,58 @@ func (h *EventHandler) List(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, answer)
 }
 
+// Days handles GET /event-days: one page of the local days that hold an event, oldest
+// first, over at most 366 days, each with the count of events of each source.
+func (h *EventHandler) Days(w http.ResponseWriter, r *http.Request) {
+	asked, days, ok := readDayPage(w, r)
+	if !ok {
+		return
+	}
+
+	var (
+		firstDate *string
+		sources   []string
+	)
+
+	answered, ok := readPage(
+		w,
+		r,
+		h.logger,
+		h.db,
+		asked,
+		func(ctx context.Context, tx *sqlx.Tx, seek page.Seek) ([]model.ActivityDay, error) {
+			return repository.NewActivity(tx).Days(ctx, days.from, days.to,
+				pluginapi.ActingTimeZone(ctx), seek)
+		},
+		func(row model.ActivityDay) string { return row.Day },
+		func(ctx context.Context, tx *sqlx.Tx, rows []model.ActivityDay) ([]eventDayResponse, error) {
+			var err error
+
+			firstDate, err = repository.NewActivity(tx).FirstDay(ctx, pluginapi.ActingTimeZone(ctx))
+			if err != nil {
+				return nil, fmt.Errorf("reading the first day: %w", err)
+			}
+
+			if sources, err = readSources(ctx, tx); err != nil {
+				return nil, err
+			}
+
+			items := make([]eventDayResponse, 0, len(rows))
+			for _, row := range rows {
+				items = append(items, eventDayResponse{Date: row.Day, Counts: row.Counts})
+			}
+
+			return items, nil
+		},
+	)
+	if !ok {
+		return
+	}
+
+	render.Status(r, http.StatusOK)
+	render.JSON(w, r, eventDayPageResponse{Page: answered, FirstDate: firstDate, Sources: sources})
+}
+
 func (h *EventHandler) addSwarm(
 	ctx context.Context,
 	tx *sqlx.Tx,
@@ -233,15 +305,6 @@ func (h *EventHandler) addSwarm(
 
 	for _, row := range rows {
 		answer.Items = append(answer.Items, newSwarmEventResponse(row))
-	}
-
-	found, err := checkins.HasAny(ctx)
-	if err != nil {
-		return fmt.Errorf("reading the source of the Swarm check-ins: %w", err)
-	}
-
-	if found {
-		answer.Sources = append(answer.Sources, sourceSwarm)
 	}
 
 	return nil
@@ -265,15 +328,6 @@ func (h *EventHandler) addFlights(
 		answer.Items = append(answer.Items, newFlightEventResponse(row, zone))
 	}
 
-	found, err := flights.HasAny(ctx)
-	if err != nil {
-		return fmt.Errorf("reading the source of the flights: %w", err)
-	}
-
-	if found {
-		answer.Sources = append(answer.Sources, sourceJetLovers)
-	}
-
 	return nil
 }
 
@@ -295,14 +349,33 @@ func (h *EventHandler) addHealth(
 		answer.Items = append(answer.Items, newHealthEventResponse(row, zone))
 	}
 
-	found, err := values.HasHealth(ctx)
-	if err != nil {
-		return fmt.Errorf("reading the source of the Health values: %w", err)
-	}
-
-	if found {
-		answer.Sources = append(answer.Sources, model.SourceAppleHealth)
-	}
-
 	return nil
+}
+
+// readSources answers each source that holds an event of the person at any time.
+func readSources(ctx context.Context, tx *sqlx.Tx) ([]string, error) {
+	checks := []struct {
+		source string
+		has    func(context.Context) (bool, error)
+	}{
+		{model.SourceTelegram, repository.NewRound(tx).HasEvent},
+		{sourceSwarm, repository.NewSwarmCheckin(tx).HasAny},
+		{sourceJetLovers, repository.NewJetLoversFlight(tx).HasAny},
+		{model.SourceAppleHealth, repository.NewValue(tx).HasHealth},
+	}
+
+	sources := []string{}
+
+	for _, check := range checks {
+		found, err := check.has(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("reading the source %s: %w", check.source, err)
+		}
+
+		if found {
+			sources = append(sources, check.source)
+		}
+	}
+
+	return sources, nil
 }
