@@ -12,6 +12,7 @@ Talk to it on Telegram, open it on the web, or call it from an MCP client.
 </p>
 
 [![Go version](https://img.shields.io/github/go-mod/go-version/abgeo/maroid?filename=apps%2Fhub%2Fgo.mod)](apps/hub/go.mod)
+[![License: Sustainable Use](https://img.shields.io/badge/license-Sustainable%20Use%201.0-blue)](LICENSE)
 
 [Plugins](#plugins) ·
 [Run it](#run-it) ·
@@ -138,3 +139,16 @@ service can change its site at any time and break a plugin.
 ## Author
 
 Made with ❤️ in Georgia by [Temuri Takalandze (ABGEO)](https://www.abgeo.dev).
+
+## License
+
+Maroid is source available under the [Sustainable Use License 1.0](LICENSE). It is
+not open source.
+
+- You may use and change Maroid for yourself, your household, or the internal work of
+  your company.
+- You may share Maroid, or host it for other people, only free of charge and for a
+  noncommercial purpose.
+- You may write a plugin and keep it private.
+- You may not sell Maroid, a plugin, an account, or hosting, and you may not add
+  billing to offer Maroid to paying customers.
