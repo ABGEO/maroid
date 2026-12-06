@@ -59,6 +59,13 @@ depends on it. Each must pass.
   [`git.md`](../specs/guidelines/git.md) holds the types and the scopes. The commit hook
   checks the message with commitlint.
 - The pull request merges as one squashed commit.
+- Sign off each commit with `git commit -s`. The sign-off certifies the
+  [Developer Certificate of Origin](https://developercertificate.org/): you have the
+  right to submit the change under the license of the project. To sign off the commits
+  of a branch, run `git rebase --signoff main`.
 - A document, a comment, and a commit message follow
   [`language.md`](../specs/guidelines/language.md): no em dash, no filler word, active
   voice, short sentences.
+
+By contributing, you agree to license your work under the
+[Sustainable Use License 1.0](../LICENSE).
