@@ -1,12 +1,15 @@
-go 1.26.7
+go 1.27.4
 
 use (
 	./apps/hub
 	./libs/pluginapi
 	./libs/pluginconfig
 	./libs/rest
+	./libs/testdb
+	./plugins/drivvo
 	./plugins/gwp
 	./plugins/jasmine
+	./plugins/magti
 	./plugins/parking
 	./plugins/pensions
 	./plugins/pulse

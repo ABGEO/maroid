@@ -1,0 +1,101 @@
+# The configuration of the hub for local development. Copy it to config.yaml.
+# The values match the defaults of docker-compose.yaml and .env.example.
+# An environment variable with the prefix MAROID_ overrides a value, for example
+# MAROID_TELEGRAM_TOKEN for telegram.token.
+
+env: dev
+
+logger:
+  level: debug
+  format: text
+
+database:
+  host: 127.0.0.1
+  port: 5432
+  user: maroid
+  password: password
+  database: maroid
+
+server:
+  external_url: https://hub.maroid.localhost
+  drain_period: 0s
+
+cors:
+  enabled: true
+  allow_origins:
+    - https://maroid.localhost
+  allow_credentials: true
+
+auth:
+  deck_url: https://maroid.localhost
+  allowed_redirects:
+    - https://maroid.localhost
+
+oidc:
+  issuer: https://auth.maroid.localhost
+  client_id: hub
+  client_secret: ZXhhbXBsZS1hcHAtc2VjcmV0
+  redirect_uri: https://hub.maroid.localhost/auth/callback
+
+# .docker/dex/certs.sh writes these files.
+dex:
+  address: localhost:5557
+  ca_file: .docker/dex/certs/ca.crt
+  cert_file: .docker/dex/certs/client.crt
+  key_file: .docker/dex/certs/client.key
+
+# Create the AppRole of the hub one time, after docker compose up:
+#
+#   docker compose exec -T openbao sh -c 'export BAO_TOKEN=root-token
+#     bao secrets enable transit
+#     bao auth enable approle
+#     bao policy write maroid -
+#     bao write auth/approle/role/maroid token_policies=maroid secret_id_num_uses=0 secret_id_ttl=0
+#     bao read -field=role_id auth/approle/role/maroid/role-id
+#     bao write -f -field=secret_id auth/approle/role/maroid/secret-id' \
+#     < .docker/openbao/hub-policy.hcl
+openbao:
+  address: https://openbao.maroid.localhost
+  role_id: ""
+  secret_id: ""
+
+files:
+  endpoint: http://127.0.0.1:9000
+  public_endpoint: https://files.maroid.localhost
+  bucket: maroid
+  access_key: maroid-hub
+  secret_key: maroid-hub-secret
+
+# Only a plugin that subscribes to a topic needs the broker.
+mqtt:
+  broker: tcp://127.0.0.1:1883
+
+# Create a bot with @BotFather. Telegram reaches the webhook only through the
+# tunnel profile of docker-compose.yaml.
+telegram:
+  token: ""
+  setup: false
+  webhook:
+    allowed_networks:
+      - 149.154.160.0/20
+      - 91.108.4.0/22
+      - 127.0.0.1/32
+
+# Build a plugin to its path before the hub starts. Set enabled: false to skip a
+# plugin. A plugin reads its own keys from config, and each key has a default:
+#
+#   - path: ./build/plugins/telasi.so
+#     config:
+#       cron_schedule:
+#         billing_items_collector: "0 9 * * *"
+plugins:
+  - path: ./build/plugins/drivvo.so
+  - path: ./build/plugins/gwp.so
+  - path: ./build/plugins/jasmine.so
+  - path: ./build/plugins/magti.so
+  - path: ./build/plugins/parking.so
+  - path: ./build/plugins/pensions.so
+  - path: ./build/plugins/pulse.so
+  - path: ./build/plugins/tbilisi-energy.so
+  - path: ./build/plugins/telasi.so
+  - path: ./build/plugins/telmico.so
