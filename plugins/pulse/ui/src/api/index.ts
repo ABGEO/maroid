@@ -4,6 +4,7 @@ import type {
 	Checkin,
 	CheckinPayload,
 	Day,
+	EventDayPage,
 	EventList,
 	Flight,
 	HealthMetric,
@@ -24,6 +25,9 @@ import type {
 } from './types';
 
 export type * from './types';
+
+/** The most days of one page, so a year reads in four pages. */
+const DAY_PAGE = '100';
 
 /** A range of local days, both included, as YYYY-MM-DD. */
 export interface DayRange {
@@ -55,8 +59,10 @@ function createQuestionsApi(api: ApiClient) {
 			link
 				? api.follow<Page<Value>>(link)
 				: api.get<Page<Value>>(`/questions/${id}/values`, { params: { ...range } }),
-		days: (id: string, range: DayRange) =>
-			api.get<{ items: Day[] }>(`/questions/${id}/days`, { params: { ...range } })
+		days: (id: string, range: DayRange, link?: string) =>
+			link
+				? api.follow<Page<Day>>(link)
+				: api.get<Page<Day>>(`/questions/${id}/days`, { params: { ...range, limit: DAY_PAGE } })
 	};
 }
 
@@ -96,7 +102,11 @@ function createLocationsApi(api: ApiClient) {
 
 function createEventsApi(api: ApiClient) {
 	return {
-		list: (range: DayRange) => api.get<EventList>('/events', { params: { ...range } })
+		list: (range: DayRange) => api.get<EventList>('/events', { params: { ...range } }),
+		days: (range: DayRange, link?: string) =>
+			link
+				? api.follow<EventDayPage>(link)
+				: api.get<EventDayPage>('/event-days', { params: { ...range, limit: DAY_PAGE } })
 	};
 }
 

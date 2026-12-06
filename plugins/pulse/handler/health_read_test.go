@@ -93,8 +93,8 @@ func TestAHealthValueCarriesItsDate(t *testing.T) {
 	}
 
 	date := november30
-	assert.Equal(t, []valueBody{{Source: "apple_health", Date: &date}}, read(app.steps))
-	assert.Equal(t, []valueBody{{Source: "telegram"}}, read(energy))
+	assert.Equal(t, []valueBody{{Source: sourceHealth, Date: &date}}, read(app.steps))
+	assert.Equal(t, []valueBody{{Source: sourceTelegram}}, read(energy))
 
 	sources := app.as(t, http.MethodGet, "/sources", "")
 	require.Equal(t, http.StatusOK, sources.Code)

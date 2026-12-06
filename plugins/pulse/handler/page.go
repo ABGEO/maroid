@@ -14,8 +14,7 @@ import (
 	"github.com/abgeo/maroid/libs/rest/problem"
 )
 
-// listPage answers one page of a collection. Every read of the page runs in one
-// transaction, so the page and its links see one state of the tables.
+// listPage answers one page of a collection.
 func listPage[T any, R any](
 	w http.ResponseWriter,
 	r *http.Request,
@@ -26,6 +25,28 @@ func listPage[T any, R any](
 	identify func(T) string,
 	present func(ctx context.Context, tx *sqlx.Tx, rows []T) ([]R, error),
 ) {
+	answered, ok := readPage(w, r, logger, db, asked, read, identify, present)
+	if !ok {
+		return
+	}
+
+	render.Status(r, http.StatusOK)
+	render.JSON(w, r, answered)
+}
+
+// readPage reads one page of a collection, and writes the problem when it fails. Every
+// read of the page runs in one transaction, so the page and its links see one state
+// of the tables.
+func readPage[T any, R any](
+	w http.ResponseWriter,
+	r *http.Request,
+	logger *slog.Logger,
+	db pluginapi.PluginDB,
+	asked page.Request,
+	read func(ctx context.Context, tx *sqlx.Tx, seek page.Seek) ([]T, error),
+	identify func(T) string,
+	present func(ctx context.Context, tx *sqlx.Tx, rows []T) ([]R, error),
+) (page.Page[R], bool) {
 	var (
 		window page.Window[T]
 		items  []R
@@ -49,7 +70,7 @@ func listPage[T any, R any](
 	if err != nil {
 		failRead(w, r, logger, "failed to read the page", err)
 
-		return
+		return page.Page[R]{}, false
 	}
 
 	answered, err := page.New(r, items, window.Next, window.Prev)
@@ -57,11 +78,10 @@ func listPage[T any, R any](
 		logger.ErrorContext(r.Context(), "failed to build the page", slog.Any("error", err))
 		problem.Write(w, r, problem.NewInternal())
 
-		return
+		return page.Page[R]{}, false
 	}
 
-	render.Status(r, http.StatusOK)
-	render.JSON(w, r, answered)
+	return answered, true
 }
 
 // listEach answers a page of the query with no filter, and presents each row alone.

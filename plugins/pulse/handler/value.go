@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/render"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/abgeo/maroid/libs/pluginapi"
@@ -85,14 +84,16 @@ func (h *ValueHandler) List(w http.ResponseWriter, r *http.Request) {
 	end := days.to.AddDate(0, 0, 1)
 
 	listPage(w, r, h.logger, h.db, asked,
-		func(ctx context.Context, tx *sqlx.Tx, seek page.Seek) ([]model.Value, error) {
+		func(ctx context.Context, tx *sqlx.Tx, seek page.Seek) ([]model.Mapped, error) {
 			return repository.NewValue(tx).List(ctx, id, days.from, end, seek)
 		},
-		func(row model.Value) string { return row.ID },
-		func(_ context.Context, _ *sqlx.Tx, rows []model.Value) ([]valueResponse, error) {
+		func(row model.Mapped) string { return row.ID },
+		func(_ context.Context, _ *sqlx.Tx, rows []model.Mapped) ([]valueResponse, error) {
 			items := make([]valueResponse, 0, len(rows))
 			for _, row := range rows {
-				items = append(items, newValueResponse(row))
+				item := newValueResponse(row.Value)
+				item.RoundID = row.RoundID
+				items = append(items, item)
 			}
 
 			return items, nil
@@ -100,50 +101,38 @@ func (h *ValueHandler) List(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-// Days handles GET /questions/{id}/days: one item for each local day that holds a
-// value, oldest first, over at most 366 days.
+// Days handles GET /questions/{id}/days: one page of the local days that hold a value,
+// oldest first, over at most 366 days.
 func (h *ValueHandler) Days(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
 
-	days, ok := readSpan(w, r, daysMax)
+	asked, days, ok := readDayPage(w, r)
 	if !ok {
 		return
 	}
 
-	var items []dayResponse
-
-	err := inTx(
-		r.Context(),
-		h.db,
-		"reading the days",
-		func(ctx context.Context, tx *sqlx.Tx) error {
-			question, txErr := repository.NewQuestion(tx).GetByID(ctx, id)
-			if txErr != nil {
-				return fmt.Errorf("reading the question %s: %w", id, txErr)
-			}
-
-			grouped, txErr := repository.NewValue(tx).Days(ctx, id, days.from, days.to,
-				pluginapi.ActingTimeZone(ctx))
-			if txErr != nil {
-				return fmt.Errorf("reading the days: %w", txErr)
-			}
-
-			items = presentDays(question.Type, grouped)
-
-			return nil
-		},
-	)
-	if err != nil {
-		failRead(w, r, h.logger, "failed to read the days", err)
-
+	if !h.questionExists(w, r, id) {
 		return
 	}
 
-	render.Status(r, http.StatusOK)
-	render.JSON(w, r, map[string]any{"items": items})
+	listPage(w, r, h.logger, h.db, asked,
+		func(ctx context.Context, tx *sqlx.Tx, seek page.Seek) ([]model.Day, error) {
+			return repository.NewValue(tx).Days(ctx, id, days.from, days.to,
+				pluginapi.ActingTimeZone(ctx), seek)
+		},
+		func(row model.Day) string { return row.Date },
+		func(ctx context.Context, tx *sqlx.Tx, rows []model.Day) ([]dayResponse, error) {
+			question, err := repository.NewQuestion(tx).GetByID(ctx, id)
+			if err != nil {
+				return nil, fmt.Errorf("reading the question %s: %w", id, err)
+			}
+
+			return presentDays(question.Type, rows), nil
+		},
+	)
 }
 
 func (h *ValueHandler) questionExists(w http.ResponseWriter, r *http.Request, id string) bool {
@@ -184,6 +173,7 @@ type valueResponse struct {
 	Longitude  *float64         `json:"longitude,omitempty"`
 	Place      *placeResponse   `json:"place,omitempty"`
 	Weather    *weatherResponse `json:"weather,omitempty"`
+	RoundID    *string          `json:"round_id,omitempty"`
 }
 
 func newValueResponse(value model.Value) valueResponse {
@@ -335,13 +325,39 @@ func readSpan(w http.ResponseWriter, r *http.Request, most int) (dayRange, bool)
 		return dayRange{}, false
 	}
 
+	return days, withinSpan(w, r, days, most)
+}
+
+// readDayPage reads the page and the range of a list of days, and refuses a range
+// over a year of days.
+func readDayPage(w http.ResponseWriter, r *http.Request) (page.Request, dayRange, bool) {
+	asked, failure := page.ReadRequest(r, page.Options{
+		Filters: []string{paramFrom, paramTo},
+		Key:     page.DateKey,
+	})
+	if failure != nil {
+		problem.Write(w, r, failure)
+
+		return page.Request{}, dayRange{}, false
+	}
+
+	days, ok := readRange(w, r, asked.Filters[paramFrom], asked.Filters[paramTo])
+	if !ok || !withinSpan(w, r, days, daysMax) {
+		return page.Request{}, dayRange{}, false
+	}
+
+	return asked, days, true
+}
+
+// withinSpan refuses a range over most days.
+func withinSpan(w http.ResponseWriter, r *http.Request, days dayRange, most int) bool {
 	if days.count() > most {
 		writeField(w, r, paramTo, fmt.Sprintf("must lie at most %d days after from", most))
 
-		return dayRange{}, false
+		return false
 	}
 
-	return days, true
+	return true
 }
 
 // dayResponse is one local day of the values of a question.
@@ -352,6 +368,7 @@ type dayResponse struct {
 	Min      *float64 `json:"min,omitempty"`
 	Max      *float64 `json:"max,omitempty"`
 	YesCount *int     `json:"yes_count,omitempty"`
+	ChoiceID *string  `json:"choice_id,omitempty"`
 }
 
 func presentDays(kind model.QuestionType, grouped []model.Day) []dayResponse {
@@ -366,7 +383,9 @@ func presentDays(kind model.QuestionType, grouped []model.Day) []dayResponse {
 		case model.QuestionTypeBoolean:
 			yes := day.YesCount
 			item.YesCount = &yes
-		case model.QuestionTypeChoice, model.QuestionTypeText, model.QuestionTypeLocation:
+		case model.QuestionTypeChoice:
+			item.ChoiceID = day.ChoiceID
+		case model.QuestionTypeText, model.QuestionTypeLocation:
 		}
 
 		items = append(items, item)

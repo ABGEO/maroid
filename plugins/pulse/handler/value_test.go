@@ -148,3 +148,81 @@ func TestTheDaysFollowTheZoneOfThePerson(t *testing.T) {
 	)
 	assert.Equal(t, http.StatusOK, app.days(t, mood, "2026-01-01", "2027-01-01").Code)
 }
+
+// PULSE-SC-190: A day of a choice holds its most frequent choice, a tie goes to the
+// choice that comes first, and the days read in pages.
+func TestADayOfAChoiceHoldsItsMostFrequentChoice(t *testing.T) {
+	t.Parallel()
+
+	app := newAPI(t)
+	app.TurnOn(t, nina)
+
+	created := decode[question](t, app.as(t, http.MethodPost, "/questions",
+		`{"type":"choice","prompt":"How is the weather?","archived":false,
+		  "config":{"choices":[{"label":"Sunny"},{"label":"Rain"}]}}`))
+
+	ids := choiceIDs(t, created)
+	sunny, rain := ids[0], ids[1]
+
+	for _, answer := range []struct{ moment, choice string }{
+		{"2026-11-24T09:00:00+04:00", rain},
+		{"2026-11-24T13:00:00+04:00", rain},
+		{"2026-11-24T18:00:00+04:00", sunny},
+		{"2026-11-25T09:00:00+04:00", rain},
+		{"2026-11-25T13:00:00+04:00", sunny},
+	} {
+		pulsetest.Exec(t, app.DB, nina, `
+			INSERT INTO question_values (question_id, type, occurred_at, answered_at, source, choice_id)
+			VALUES ($1, 'choice', $2, $2, 'telegram', $3)`, created.ID, answer.moment, answer.choice)
+	}
+
+	type choiceDay struct {
+		Date     string  `json:"date"`
+		ChoiceID *string `json:"choice_id"`
+	}
+
+	first := decode[page[choiceDay]](t, app.as(t, http.MethodGet,
+		"/questions/"+created.ID+"/days?from=2026-11-24&to=2026-11-25&limit=1", ""))
+	require.Len(t, first.Items, 1)
+	assert.Equal(t, "2026-11-24", first.Items[0].Date)
+	require.NotNil(t, first.Items[0].ChoiceID)
+	assert.Equal(t, rain, *first.Items[0].ChoiceID)
+	require.NotNil(t, first.Next)
+
+	second := decode[page[choiceDay]](t, app.as(t, http.MethodGet, *first.Next, ""))
+	require.Len(t, second.Items, 1)
+	assert.Equal(t, "2026-11-25", second.Items[0].Date)
+	require.NotNil(t, second.Items[0].ChoiceID)
+	assert.Equal(t, sunny, *second.Items[0].ChoiceID)
+	assert.Nil(t, second.Next)
+
+	mood := app.QuestionID(t, "How is your mood?")
+	app.insertNumber(t, mood, "scale", "2026-11-24T19:30:00Z", 3)
+	assert.NotContains(t, app.days(t, mood, "2026-11-24", "2026-11-24").Body.String(), "choice_id")
+}
+
+// PULSE-SC-196: A value that a round recorded names its round, and a value of no round
+// names none.
+func TestAValueNamesItsRound(t *testing.T) {
+	t.Parallel()
+
+	app := newAPI(t)
+	app.TurnOn(t, nina)
+
+	round := app.addRound(t, nina, "Evening", "2026-11-24T21:00:00+04:00", "done", answered)
+	scale := pulsetest.ID(t, app.DB, nina,
+		"SELECT question_id::text FROM question_values WHERE prompt_id IS NOT NULL")
+	app.insertNumber(t, scale, "scale", "2026-11-24T10:00:00+04:00", 2)
+
+	type roundValue struct {
+		ID      string  `json:"id"`
+		RoundID *string `json:"round_id"`
+	}
+
+	values := decode[page[roundValue]](t, app.as(t, http.MethodGet,
+		"/questions/"+scale+"/values?from=2026-11-24&to=2026-11-24", ""))
+	require.Len(t, values.Items, 2)
+	require.NotNil(t, values.Items[0].RoundID)
+	assert.Equal(t, round, *values.Items[0].RoundID)
+	assert.Nil(t, values.Items[1].RoundID)
+}

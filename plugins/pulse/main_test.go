@@ -3,6 +3,7 @@ package main
 import (
 	"log/slog"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -33,8 +34,10 @@ func TestTheEventsNeedAPermissionOfTheirOwn(t *testing.T) {
 	assert.Equal(t, "events.read", permission.EventsRead)
 
 	routes := handler.NewEventHandler(slog.New(slog.DiscardHandler), nil).Routes()
-	require.Len(t, routes, 1)
-	assert.Equal(t, http.MethodGet, routes[0].Method)
-	assert.Equal(t, "/events", routes[0].Pattern)
-	assert.Equal(t, permission.EventsRead, routes[0].Permission)
+	index := slices.IndexFunc(routes, func(route pluginapi.Route) bool {
+		return route.Pattern == "/events"
+	})
+	require.GreaterOrEqual(t, index, 0)
+	assert.Equal(t, http.MethodGet, routes[index].Method)
+	assert.Equal(t, permission.EventsRead, routes[index].Permission)
 }
