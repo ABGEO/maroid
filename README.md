@@ -48,18 +48,18 @@ store. Devices talk to it over MQTT.
 
 ## Plugins
 
-| Plugin           | Does                                                                 |
-| ---------------- | -------------------------------------------------------------------- |
-| `drivvo`         | Vehicles, refuels, maintenance, and costs from Drivvo.               |
-| `gwp`            | Water bills and usage from Georgian Water and Power.                 |
-| `jasmine`        | Plants, their environments, and their care.                          |
-| `magti`          | Mobile and home line balances and traffic from Magti.                |
-| `parking`        | Start and stop a parking session in Tbilisi, and check the balance.  |
-| `pensions`       | Contributions, asset value, and portfolios from the pension service. |
-| `pulse`          | Check-ins that ask about your day on Telegram, and their values.     |
-| `tbilisi-energy` | Gas bills and usage from Tbilisi Energy.                             |
-| `telasi`         | Electricity bills and usage from Telasi.                             |
-| `telmico`        | Electricity bills from Telmico.                                      |
+| Plugin                                               | Does                                                                 |
+| ---------------------------------------------------- | -------------------------------------------------------------------- |
+| [`drivvo`](plugins/drivvo/README.md)                 | Vehicles, refuels, maintenance, and costs from Drivvo.               |
+| [`gwp`](plugins/gwp/README.md)                       | Water bills and usage from Georgian Water and Power.                 |
+| [`jasmine`](plugins/jasmine/README.md)               | Plants, their environments, and their care.                          |
+| [`magti`](plugins/magti/README.md)                   | Mobile and home line balances and traffic from Magti.                |
+| [`parking`](plugins/parking/README.md)               | Start and stop a parking session in Tbilisi, and check the balance.  |
+| [`pensions`](plugins/pensions/README.md)             | Contributions, asset value, and portfolios from the pension service. |
+| [`pulse`](plugins/pulse/README.md)                   | Check-ins that ask about your day on Telegram, and their values.     |
+| [`tbilisi-energy`](plugins/tbilisi-energy/README.md) | Gas bills and usage from Tbilisi Energy.                             |
+| [`telasi`](plugins/telasi/README.md)                 | Electricity bills and usage from Telasi.                             |
+| [`telmico`](plugins/telmico/README.md)               | Electricity bills and usage from Telmico.                            |
 
 ## Run it
 
