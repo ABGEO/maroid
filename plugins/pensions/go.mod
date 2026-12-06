@@ -3,10 +3,10 @@ module github.com/abgeo/maroid/plugins/pensions
 go 1.27.4
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/rest v0.0.0-20261130202752-b5b169f23c4d
-	github.com/abgeo/maroid/libs/testdb v0.0.0-20261130202752-b5b169f23c4d
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261206143511-db5e73ba7938
+	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261206143511-db5e73ba7938
+	github.com/abgeo/maroid/libs/rest v0.0.0-20261206143511-db5e73ba7938
+	github.com/abgeo/maroid/libs/testdb v0.0.0-20261206143511-db5e73ba7938
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/google/uuid v1.6.0
 	github.com/jmoiron/sqlx v1.4.0
