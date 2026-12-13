@@ -1,6 +1,6 @@
 module github.com/abgeo/maroid/apps/hub
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261206143511-db5e73ba7938
