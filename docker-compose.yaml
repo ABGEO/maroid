@@ -19,7 +19,7 @@ services:
       - "host.docker.internal:host-gateway"
 
   postgres:
-    image: "timescale/timescaledb:2.32.1-pg18-oss"
+    image: "timescale/timescaledb:2.32.3-pg18-oss"
     volumes:
       - "postgres_data:/var/lib/postgresql"
       - "./.docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro"
@@ -121,7 +121,7 @@ services:
 
   # Forwards a public ngrok domain to the hub. Start it with the profile "tunnel".
   ngrok:
-    image: "ngrok/ngrok:3.39.13-alpine"
+    image: "ngrok/ngrok:3.39.15-alpine"
     profiles: ["tunnel"]
     command: ["http", "http://traefik:8000", "--url=${NGROK_DOMAIN:-}"]
     environment:
