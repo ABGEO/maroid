@@ -3,10 +3,10 @@ module github.com/abgeo/maroid/apps/hub
 go 1.27.5
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261206143511-db5e73ba7938
-	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261206143511-db5e73ba7938
-	github.com/abgeo/maroid/libs/rest v0.0.0-20261206143511-db5e73ba7938
-	github.com/abgeo/maroid/libs/testdb v0.0.0-20261206143511-db5e73ba7938
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218182658-b087ea4c159c
+	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261218182658-b087ea4c159c
+	github.com/abgeo/maroid/libs/rest v0.0.0-20261218182658-b087ea4c159c
+	github.com/abgeo/maroid/libs/testdb v0.0.0-20261218182658-b087ea4c159c
 	github.com/aws/aws-sdk-go-v2 v1.51.1
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.2
