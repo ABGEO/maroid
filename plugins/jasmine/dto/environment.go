@@ -50,11 +50,9 @@ type EnvironmentResponse struct {
 // NewEnvironmentResponse maps an environment model to its response representation.
 func NewEnvironmentResponse(env *model.Environment) EnvironmentResponse {
 	return EnvironmentResponse{
-		EnvironmentReference: EnvironmentReference{
-			ID:        env.ID,
-			DisplayID: env.DisplayID(),
-			Name:      env.Name,
-		},
+		ID:               env.ID,
+		DisplayID:        env.DisplayID(),
+		Name:             env.Name,
 		ActivePlantCount: env.ActivePlantCount,
 		CreatedAt:        env.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:        env.UpdatedAt.UTC().Format(time.RFC3339),

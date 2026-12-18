@@ -133,8 +133,8 @@ func TestTheAccessRecordCarriesTheFlowIdentifier(t *testing.T) {
 // duration, because the real one changes between two runs.
 func msgWithoutDuration(record map[string]any) string {
 	msg, _ := record["msg"].(string)
-	if open := strings.LastIndex(msg, " ("); open != -1 {
-		return msg[:open] + " (0ms)"
+	if before, _, ok := strings.CutLast(msg, " ("); ok {
+		return before + " (0ms)"
 	}
 
 	return msg

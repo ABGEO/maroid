@@ -50,18 +50,16 @@ func Start(t *testing.T) *Server {
 	defer cancel()
 
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        image,
-			ExposedPorts: []string{port},
-			Env: map[string]string{
-				"RUSTFS_ACCESS_KEY": AccessKey,
-				"RUSTFS_SECRET_KEY": SecretKey,
-			},
-			WaitingFor: wait.ForHTTP("/health").
-				WithPort(port).
-				WithStatusCodeMatcher(func(status int) bool { return status == http.StatusOK }).
-				WithStartupTimeout(startTimeout),
+		Image:        image,
+		ExposedPorts: []string{port},
+		Env: map[string]string{
+			"RUSTFS_ACCESS_KEY": AccessKey,
+			"RUSTFS_SECRET_KEY": SecretKey,
 		},
+		WaitingFor: wait.ForHTTP("/health").
+			WithPort(port).
+			WithStatusCodeMatcher(func(status int) bool { return status == http.StatusOK }).
+			WithStartupTimeout(startTimeout),
 		Started: true,
 	})
 	require.NoError(t, err)

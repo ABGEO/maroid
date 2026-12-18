@@ -610,8 +610,8 @@ func TestASignInOfABlockedRecordIsRefused(t *testing.T) {
 		ctx, userID, providerCloud, "an-account", model.Profile{},
 	))
 
-	_, err := fixture.database.Exec(
-		`UPDATE public.users SET status = $1 WHERE id = $2;`, model.StatusBlocked, userID,
+	_, err := fixture.database.ExecContext(
+		ctx, `UPDATE public.users SET status = $1 WHERE id = $2;`, model.StatusBlocked, userID,
 	)
 	require.NoError(t, err)
 

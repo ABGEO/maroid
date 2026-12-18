@@ -300,14 +300,12 @@ func TestPerWorkspaceJobReportsNoFailureWhenTheSettingsAreAbsent(t *testing.T) {
 	t.Parallel()
 
 	job := &absentForFirstJob{
-		recordingJob: recordingJob{
-			meta: pluginapi.CronJobMeta{
-				ID:       "absent-settings",
-				Schedule: everyMorning,
-				Scope:    pluginapi.CronScopePerWorkspace,
-			},
-			err: nil,
+		meta: pluginapi.CronJobMeta{
+			ID:       "absent-settings",
+			Schedule: everyMorning,
+			Scope:    pluginapi.CronScopePerWorkspace,
 		},
+		err: nil,
 	}
 
 	recorder := &levelRecorder{}
@@ -457,14 +455,12 @@ func TestPerUserJobReportsNoFailureWhenTheSettingsAreAbsent(t *testing.T) {
 	t.Parallel()
 
 	job := &absentForFirstJob{
-		recordingJob: recordingJob{
-			meta: pluginapi.CronJobMeta{
-				ID:       "absent-settings",
-				Schedule: everyMorning,
-				Scope:    pluginapi.CronScopePerUser,
-			},
-			err: nil,
+		meta: pluginapi.CronJobMeta{
+			ID:       "absent-settings",
+			Schedule: everyMorning,
+			Scope:    pluginapi.CronScopePerUser,
 		},
+		err: nil,
 	}
 
 	recorder := &levelRecorder{}

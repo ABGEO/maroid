@@ -77,8 +77,9 @@ func NewHandlers(
 func (h *Handlers) All() []outbox.Handler {
 	return []outbox.Handler{
 		preparedHandler{
-			handler: handler{taskType: TaskProcess, run: h.processGuarded},
-			prepare: h.prepare,
+			taskType: TaskProcess,
+			run:      h.processGuarded,
+			prepare:  h.prepare,
 		},
 		handler{taskType: TaskCheck, run: h.check},
 		handler{taskType: TaskDiscardUpload, run: h.discardUpload},
