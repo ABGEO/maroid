@@ -63,7 +63,7 @@ services:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5558/healthz"]
 
   openbao:
-    image: "openbao/openbao:2.7.3"
+    image: "openbao/openbao:2.7.4"
     command: ["server"]
     environment:
       BAO_ADDR: "http://127.0.0.1:8200"
@@ -121,7 +121,7 @@ services:
 
   # Forwards a public ngrok domain to the hub. Start it with the profile "tunnel".
   ngrok:
-    image: "ngrok/ngrok:3.39.15-alpine"
+    image: "ngrok/ngrok:3.39.16-alpine"
     profiles: ["tunnel"]
     command: ["http", "http://traefik:8000", "--url=${NGROK_DOMAIN:-}"]
     environment:
