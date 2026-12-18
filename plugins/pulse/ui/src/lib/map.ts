@@ -1,7 +1,6 @@
 import L from 'leaflet';
-import 'leaflet.markercluster';
+import { type MarkerCluster, MarkerClusterGroup } from 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
-import 'leaflet.markercluster/dist/MarkerCluster.css';
 
 import type { Airport, Flight, Location, MapSource } from '../api';
 import { greatCircle } from './geo';
@@ -44,7 +43,7 @@ function attributionOf(source: MapSource): string {
 }
 
 /** Draws a group as a badge with the count of its values. */
-export function groupIcon(cluster: L.MarkerCluster): L.DivIcon {
+export function groupIcon(cluster: MarkerCluster): L.DivIcon {
 	return L.divIcon({
 		html: `<div class="flex size-full items-center justify-center"><span class="badge badge-primary shadow tabular-nums">${cluster.getChildCount()}</span></div>`,
 		className: '',
@@ -143,7 +142,7 @@ export function createMap(
 
 	// One group layer for every source, so the values of one point form one group
 	// whatever their source.
-	const groups = L.markerClusterGroup({
+	const groups = new MarkerClusterGroup({
 		maxClusterRadius: GROUP_RADIUS,
 		spiderfyOnMaxZoom: false,
 		showCoverageOnHover: false,
@@ -168,7 +167,7 @@ export function createMap(
 			return;
 		}
 
-		const cluster = event.propagatedFrom as L.MarkerCluster;
+		const cluster = event.propagatedFrom as MarkerCluster;
 		onpick(cluster.getAllChildMarkers().flatMap((marker) => locationOf.get(marker) ?? []));
 	});
 
