@@ -1,9 +1,17 @@
 <script lang="ts">
 	import { instanceState, uptimeOf } from '#lib/state/instance.svelte.ts';
 
+	const UNKNOWN_REVISION = 'unknown';
+	const SHORT_COMMIT = 7;
+
 	const year = new Date().getFullYear();
 
 	const instance = $derived(instanceState.phase === 'answers' ? instanceState.instance : null);
+	const commit = $derived(
+		instance && instance.revision !== UNKNOWN_REVISION
+			? instance.revision.slice(0, SHORT_COMMIT)
+			: ''
+	);
 	const uptime = $derived(instance ? uptimeOf(instance.started_at, Date.now()) : '');
 	const pluginsLabel = $derived(
 		instance
@@ -30,7 +38,9 @@
 	</aside>
 	<aside class="flex items-center gap-3" aria-label="The state of the hub">
 		{#if instance}
-			<span class="hidden md:inline">hub {instance.version}</span>
+			<span class="hidden md:inline" title={commit ? instance.revision : undefined}>
+				hub {instance.version}{#if commit}&nbsp;({commit}){/if}
+			</span>
 			<span class="hidden md:inline">·</span>
 			<span class="hidden md:inline">up {uptime}</span>
 			<span class="hidden md:inline">·</span>

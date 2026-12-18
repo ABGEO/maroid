@@ -20,21 +20,28 @@ type PluginCounter interface {
 	Entries() []registry.PluginEntry
 }
 
-// Instance answers the version of the hub, the start of its process, and the count
-// of the plugins that it loaded.
+// InstanceBuild holds the facts of the build and of the process that answers.
+type InstanceBuild struct {
+	Version   string
+	Revision  string
+	StartedAt time.Time
+}
+
+// Instance answers the version and the commit of the hub, the start of its process,
+// and the count of the plugins that it loaded.
 type Instance struct {
-	logger    *slog.Logger
-	verifier  auth.TokenVerifier
-	resolver  auth.IdentityResolver
-	plugins   PluginCounter
-	version   string
-	startedAt time.Time
+	logger   *slog.Logger
+	verifier auth.TokenVerifier
+	resolver auth.IdentityResolver
+	plugins  PluginCounter
+	build    InstanceBuild
 }
 
 var _ Handler = (*Instance)(nil)
 
 type instanceBody struct {
 	Version     string    `json:"version"`
+	Revision    string    `json:"revision"`
 	StartedAt   time.Time `json:"started_at"`
 	PluginCount int       `json:"plugin_count"`
 }
@@ -45,19 +52,19 @@ func NewInstance(
 	verifier auth.TokenVerifier,
 	resolver auth.IdentityResolver,
 	plugins PluginCounter,
-	version string,
-	startedAt time.Time,
+	build InstanceBuild,
 ) *Instance {
+	build.StartedAt = build.StartedAt.UTC()
+
 	return &Instance{
 		logger: logger.With(
 			slog.String("component", "handler"),
 			slog.String("handler", "instance"),
 		),
-		verifier:  verifier,
-		resolver:  resolver,
-		plugins:   plugins,
-		version:   version,
-		startedAt: startedAt.UTC(),
+		verifier: verifier,
+		resolver: resolver,
+		plugins:  plugins,
+		build:    build,
 	}
 }
 
@@ -73,8 +80,9 @@ func (h *Instance) Register(router chi.Router) {
 func (h *Instance) Read(w http.ResponseWriter, r *http.Request) error {
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, instanceBody{
-		Version:     h.version,
-		StartedAt:   h.startedAt,
+		Version:     h.build.Version,
+		Revision:    h.build.Revision,
+		StartedAt:   h.build.StartedAt,
 		PluginCount: len(h.plugins.Entries()),
 	})
 

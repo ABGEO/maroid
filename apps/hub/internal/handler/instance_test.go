@@ -22,9 +22,10 @@ import (
 )
 
 const (
-	instancePath    = "/instance"
-	instanceSession = "instance-session-token"
-	instanceVersion = "1.4.0"
+	instancePath     = "/instance"
+	instanceSession  = "instance-session-token"
+	instanceVersion  = "1.4.0"
+	instanceRevision = "eedc650e0d449840a57f6b7b0b5831de8be9d662"
 )
 
 // sessionVerifier accepts the one token that the test signs, and names a federated
@@ -53,11 +54,12 @@ func (c pluginCounter) Entries() []registry.PluginEntry {
 
 type instanceBody struct {
 	Version     string `json:"version"`
+	Revision    string `json:"revision"`
 	StartedAt   string `json:"started_at"`
 	PluginCount int    `json:"plugin_count"`
 }
 
-func instanceRouter(version string, startedAt time.Time, plugins handler.PluginCounter) *chi.Mux {
+func instanceRouter(build handler.InstanceBuild, plugins handler.PluginCounter) *chi.Mux {
 	viewer := &model.User{ID: recordID, Status: model.StatusActive}
 
 	router := chi.NewRouter()
@@ -66,11 +68,14 @@ func instanceRouter(version string, startedAt time.Time, plugins handler.PluginC
 		sessionVerifier{},
 		&stubResolver{user: viewer},
 		plugins,
-		version,
-		startedAt,
+		build,
 	).Register(router)
 
 	return router
+}
+
+func buildOf(version string, startedAt time.Time) handler.InstanceBuild {
+	return handler.InstanceBuild{Version: version, Revision: instanceRevision, StartedAt: startedAt}
 }
 
 func readInstance(
@@ -122,7 +127,7 @@ func decodeInstance(t *testing.T, recorder *httptest.ResponseRecorder) instanceB
 func TestASessionReadsTheInstanceStatus(t *testing.T) {
 	t.Parallel()
 
-	router := instanceRouter(instanceVersion, time.Now(), pluginCounter{{ID: probeID}})
+	router := instanceRouter(buildOf(instanceVersion, time.Now()), pluginCounter{{ID: probeID}})
 
 	recorder := readInstance(t, router, withSession)
 
@@ -130,14 +135,18 @@ func TestASessionReadsTheInstanceStatus(t *testing.T) {
 
 	var members map[string]any
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &members))
-	assert.ElementsMatch(t, []string{"version", "started_at", "plugin_count"}, keysOf(members))
+	assert.ElementsMatch(
+		t,
+		[]string{"version", "revision", "started_at", "plugin_count"},
+		keysOf(members),
+	)
 }
 
 // SHELL-SC-002: A request with no credential reads no version.
 func TestARequestWithNoCredentialReadsNoInstanceStatus(t *testing.T) {
 	t.Parallel()
 
-	router := instanceRouter(instanceVersion, time.Now(), pluginCounter{})
+	router := instanceRouter(buildOf(instanceVersion, time.Now()), pluginCounter{})
 
 	recorder := readInstance(t, router, nil)
 
@@ -150,7 +159,7 @@ func TestARequestWithNoCredentialReadsNoInstanceStatus(t *testing.T) {
 func TestAnAPIKeyReadsNoInstanceStatus(t *testing.T) {
 	t.Parallel()
 
-	router := instanceRouter(instanceVersion, time.Now(), pluginCounter{})
+	router := instanceRouter(buildOf(instanceVersion, time.Now()), pluginCounter{})
 
 	recorder := readInstance(t, router, func(request *http.Request) {
 		request.Header.Set(auth.AuthorizationHeader, "Bearer maroid_0123456789abcdef")
@@ -166,9 +175,26 @@ func TestTheInstanceStatusHoldsTheVersionOfTheHub(t *testing.T) {
 	t.Parallel()
 
 	for _, version := range []string{instanceVersion, "dev"} {
-		router := instanceRouter(version, time.Now(), pluginCounter{})
+		router := instanceRouter(buildOf(version, time.Now()), pluginCounter{})
 
 		assert.Equal(t, version, decodeInstance(t, readInstance(t, router, withSession)).Version)
+	}
+}
+
+// SHELL-SC-026: The answer holds the commit that the build stamped on the hub, and
+// `unknown` for a build that stamped none.
+func TestTheInstanceStatusHoldsTheCommitOfTheHub(t *testing.T) {
+	t.Parallel()
+
+	for _, revision := range []string{instanceRevision, "unknown"} {
+		build := handler.InstanceBuild{
+			Version:   instanceVersion,
+			Revision:  revision,
+			StartedAt: time.Now(),
+		}
+		router := instanceRouter(build, pluginCounter{})
+
+		assert.Equal(t, revision, decodeInstance(t, readInstance(t, router, withSession)).Revision)
 	}
 }
 
@@ -180,7 +206,7 @@ func TestTheInstanceStatusHoldsTheStartOfTheProcessInUTC(t *testing.T) {
 	started, err := time.Parse(time.RFC3339, "2026-12-05T12:12:44+04:00")
 	require.NoError(t, err)
 
-	router := instanceRouter(instanceVersion, started, pluginCounter{})
+	router := instanceRouter(buildOf(instanceVersion, started), pluginCounter{})
 
 	first := decodeInstance(t, readInstance(t, router, withSession))
 
@@ -198,7 +224,7 @@ func TestTheInstanceStatusCountsEveryLoadedPlugin(t *testing.T) {
 	t.Parallel()
 
 	loaded := pluginCounter{{ID: probeID}, {ID: beaconID}, {ID: "dev.maroid.unused"}}
-	router := instanceRouter(instanceVersion, time.Now(), loaded)
+	router := instanceRouter(buildOf(instanceVersion, time.Now()), loaded)
 
 	assert.Equal(t, 3, decodeInstance(t, readInstance(t, router, withSession)).PluginCount)
 }
@@ -213,7 +239,7 @@ func TestTheInstanceStatusAnswersInLessThanAHundredMilliseconds(t *testing.T) {
 		limit = 100 * time.Millisecond
 	)
 
-	router := instanceRouter(instanceVersion, time.Now(), pluginCounter{{ID: probeID}})
+	router := instanceRouter(buildOf(instanceVersion, time.Now()), pluginCounter{{ID: probeID}})
 	taken := make([]time.Duration, 0, calls)
 
 	for range calls {

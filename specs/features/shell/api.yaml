@@ -20,7 +20,7 @@ paths:
       operationId: getInstance
       summary: Read the instance status of the hub process that answers.
       description: >
-        Realizes `SHELL-FR-001` to `SHELL-FR-004`. Any user who signed in. An API
+        Realizes `SHELL-FR-001` to `SHELL-FR-004` and `SHELL-FR-024`. Any user who signed in. An API
         key answers `/problems/http/access-denied`, because `SEC-014` limits a key
         to the routes of its workspace. Each hub process answers its own values,
         so two reads behind a balancer can answer two start times. `SHELL-DD-002`.
@@ -55,7 +55,7 @@ components:
     Instance:
       type: object
       additionalProperties: false
-      required: [version, started_at, plugin_count]
+      required: [version, revision, started_at, plugin_count]
       properties:
         version:
           type: string
@@ -63,6 +63,12 @@ components:
             The version that the build stamped on the hub, or `dev` when the build
             stamped none. `SHELL-DD-003`.
           examples: ["1.4.0", dev]
+        revision:
+          type: string
+          description: >
+            The commit that the build stamped on the hub, or `unknown` when the
+            build stamped none. `SHELL-DD-003`.
+          examples: [eedc650e0d449840a57f6b7b0b5831de8be9d662, unknown]
         started_at:
           type: string
           format: date-time

@@ -8,6 +8,11 @@ import "time"
 //nolint:gochecknoglobals // The linker writes the value, and it reaches only a package variable.
 var Version = "dev"
 
+// Revision is the commit of the hub. The build sets it with -ldflags -X.
+//
+//nolint:gochecknoglobals // The linker writes the value, and it reaches only a package variable.
+var Revision = "unknown"
+
 //nolint:gochecknoglobals // The initialization of the package is the start of the process.
 var startedAt = time.Now().UTC()
 

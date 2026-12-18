@@ -23,7 +23,7 @@ by hand in Chrome at `https://maroid.localhost`.
 
 **Given** a session of a viewer of one workspace.
 **When** a client sends `GET /instance`.
-**Then** the answer is 200, and the body holds `version`, `started_at`, and `plugin_count`.
+**Then** the answer is 200, and the body holds `version`, `revision`, `started_at`, and `plugin_count`.
 
 ## `SHELL-SC-002`
 
@@ -248,3 +248,21 @@ person clicks `Try again`.
 **Given** a local build of a plugin whose route mounter throws.
 **When** the person opens its page, then clicks the page of another plugin.
 **Then** the message names the plugin. The other page opens with one click.
+
+## `SHELL-SC-026`
+
+**Verifies:** `SHELL-FR-024`
+**Layer:** unit
+
+**Given** a handler built with the revision `eedc650e0d449840a57f6b7b0b5831de8be9d662`, and a second one built with `unknown`.
+**When** a client reads `/instance` from each.
+**Then** `revision` is `eedc650e0d449840a57f6b7b0b5831de8be9d662`, then `unknown`.
+
+## `SHELL-SC-027`
+
+**Verifies:** `SHELL-FR-024`
+**Layer:** manual
+
+**Given** the hub image built with `REVISION` set to a commit, and `pnpm hub:serve` with no commit.
+**When** a person opens the deck against each.
+**Then** the status line shows `hub {version} (` and the first 7 characters of the commit `)`, then `hub dev` with no commit.

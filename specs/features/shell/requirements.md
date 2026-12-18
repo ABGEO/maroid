@@ -76,6 +76,17 @@ The status line must show the version of the hub that the instance status gives.
 - Normal case: the hub carries the version `1.4.0`. The status line shows `1.4.0`.
 - Limit case: the hub was built with no version. The status line shows `dev`.
 
+### `SHELL-FR-024`
+
+The status line must show the commit of the hub that the instance status gives.
+
+**Why:** Two builds of one version can differ. The commit names the source that runs.
+
+**Examples:**
+
+- Normal case: the hub was built from the commit `eedc650e0d44…`. The status line shows `eedc650`.
+- Limit case: the hub was built with no commit. The status line shows no commit.
+
 ### `SHELL-FR-003`
 
 The status line must show the time since the start of the hub process.

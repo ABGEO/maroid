@@ -418,6 +418,8 @@ export interface Candidate {
 export interface Instance {
 	/** The version that the build stamped on the hub, or `dev`. */
 	version: string;
+	/** The commit that the build stamped on the hub, or `unknown`. */
+	revision: string;
 	/** The start of the hub process that answered, in UTC. */
 	started_at: string;
 	/** The count of the plugins that the hub process loaded. */

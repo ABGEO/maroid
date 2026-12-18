@@ -311,12 +311,7 @@ func (c *Container) buildHandlers() (map[string]handler.Handler, error) {
 	return map[string]handler.Handler{
 		"health": handler.NewHealth(logger, healthService),
 		"instance": handler.NewInstance(
-			logger,
-			verifier,
-			identityResolver,
-			c.PluginCatalog(),
-			buildinfo.Version,
-			buildinfo.StartedAt(),
+			logger, verifier, identityResolver, c.PluginCatalog(), instanceBuild(),
 		),
 		"auth":   authHandler,
 		"plugin": pluginHandler,
@@ -491,4 +486,12 @@ func (c *Container) buildMCPHandler(
 		cfg, logger, oidcSvc, identityResolver, toolRegistry,
 		access.DB, access.Enablements, access.Authorizer,
 	), nil
+}
+
+func instanceBuild() handler.InstanceBuild {
+	return handler.InstanceBuild{
+		Version:   buildinfo.Version,
+		Revision:  buildinfo.Revision,
+		StartedAt: buildinfo.StartedAt(),
+	}
 }

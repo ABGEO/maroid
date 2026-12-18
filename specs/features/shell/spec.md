@@ -15,8 +15,8 @@ requirements: features/shell/requirements.md
 
 ## 1. Summary
 
-The hub answers `GET /instance` with its version, the start of its process, and the
-count of its loaded plugins. The status line of the deck reads it every 60 seconds and
+The hub answers `GET /instance` with its version, its commit, the start of its process,
+and the count of its loaded plugins. The status line of the deck reads it every 60 seconds and
 shows the values, or that the hub does not answer. The deck marks "Alerts" and
 "Settings" as soon entries, shows a message and repeats a failed session check, and
 shows a failed page, a failed remote, and a failed route mounter inside the frame.
@@ -48,6 +48,7 @@ shows a failed page, a failed remote, and a failed route mounter inside the fram
 | `SHELL-FR-021`  | `SHELL-DD-012`, `SHELL-SC-023`                                 |
 | `SHELL-FR-022`  | `SHELL-DD-013`, `SHELL-SC-025`                                 |
 | `SHELL-FR-023`  | `SHELL-DD-013`, `SHELL-SC-025`                                 |
+| `SHELL-FR-024`  | `SHELL-DD-003`, `SHELL-DD-006`, `SHELL-SC-026`, `SHELL-SC-027` |
 | `SHELL-NFR-001` | `SHELL-DD-010`, `SHELL-SC-018`                                 |
 | `SHELL-NFR-002` | `SHELL-DD-006`, `SHELL-SC-012`                                 |
 | `SHELL-NFR-003` | `SHELL-DD-002`, `SHELL-SC-008`                                 |
@@ -83,12 +84,12 @@ shows a failed page, a failed remote, and a failed route mounter inside the fram
 
 | Path                                                                                     | Action | Holds                                                                                 |
 | ---------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------- |
-| `apps/hub/internal/buildinfo/buildinfo.go`                                               | create | `Version`, which the linker sets, and `StartedAt`.                                    |
+| `apps/hub/internal/buildinfo/buildinfo.go`                                               | create | `Version` and `Revision`, which the linker sets, and `StartedAt`.                     |
 | `apps/hub/internal/healthcheck/service.go`                                               | change | The constant `version` goes. `health.Component` reads `buildinfo.Version`.            |
 | `apps/hub/internal/mcpserver/server.go`                                                  | change | The constant `serverVersion` goes. `mcp.Implementation` reads `buildinfo.Version`.    |
 | `apps/hub/internal/handler/instance.go`                                                  | create | `Instance`, `NewInstance`, `Register`, `Read`, and the body type.                     |
 | `apps/hub/internal/depresolver/server.go`                                                | change | `buildHandlers` adds `"instance": handler.NewInstance(...)`.                          |
-| `apps/hub/build/package/Dockerfile`                                                      | change | The builder stage declares `ARG VERSION=dev` and passes it with `-X`.                 |
+| `apps/hub/build/package/Dockerfile`                                                      | change | The builder stage declares `VERSION` and `REVISION`, and passes both with `-X`.       |
 | `apps/deck/kit.config.js`                                                                | change | `version.name` reads `MAROID_VERSION`, or `dev`.                                      |
 | `apps/deck/Dockerfile`                                                                   | change | The builder stage declares `ARG VERSION=dev` and sets `MAROID_VERSION` for the build. |
 | `apps/deck/src/lib/api/instance.ts`                                                      | create | `instance.read(signal)`. `index.ts` adds it to `api`, and `types.ts` adds `Instance`. |
@@ -114,6 +115,9 @@ shows a failed page, a failed remote, and a failed route mounter inside the fram
 // Version is the release of the hub. The build sets it with -ldflags -X.
 var Version = "dev"
 
+// Revision is the commit of the hub. The build sets it with -ldflags -X.
+var Revision = "unknown"
+
 // StartedAt answers the start of the hub process.
 func StartedAt() time.Time
 ```
@@ -129,18 +133,24 @@ type PluginCounter interface {
     Entries() []registry.PluginEntry
 }
 
+// InstanceBuild holds the facts of the build and of the process that answers.
+type InstanceBuild struct {
+    Version   string
+    Revision  string
+    StartedAt time.Time
+}
+
 func NewInstance(
     logger *slog.Logger,
     verifier auth.TokenVerifier,
     resolver auth.IdentityResolver,
     plugins PluginCounter,
-    version string,
-    startedAt time.Time,
+    build InstanceBuild,
 ) *Instance
 ```
 
-`buildHandlers` passes `c.PluginCatalog()`, `buildinfo.Version`, and
-`buildinfo.StartedAt()`. A test passes its own values.
+`buildHandlers` passes `c.PluginCatalog()` and an `InstanceBuild` of `buildinfo.Version`,
+`buildinfo.Revision`, and `buildinfo.StartedAt()`. A test passes its own values.
 
 The deck declares:
 
@@ -148,6 +158,7 @@ The deck declares:
 // lib/api/types.ts
 export interface Instance {
 	version: string;
+	revision: string;
 	started_at: string;
 	plugin_count: number;
 }
@@ -176,9 +187,9 @@ export function retryPluginRemote(pluginId: string): void;
 
 **HTTP routes.** `api.yaml` holds the body and the status codes.
 
-| Method | Path        | Access        | Permission | Realizes                                                       |
-| ------ | ----------- | ------------- | ---------- | -------------------------------------------------------------- |
-| `GET`  | `/instance` | Authenticated | none       | `SHELL-FR-001`, `SHELL-FR-002`, `SHELL-FR-003`, `SHELL-FR-004` |
+| Method | Path        | Access        | Permission | Realizes                                         |
+| ------ | ----------- | ------------- | ---------- | ------------------------------------------------ |
+| `GET`  | `/instance` | Authenticated | none       | `SHELL-FR-001` to `SHELL-FR-004`, `SHELL-FR-024` |
 
 ### 4.4 Flow
 
@@ -229,16 +240,16 @@ loads has no entry, so the message names the plugin identifier.
 ### `SHELL-DD-002`
 
 **Realizes:** `SHELL-FR-002`, `SHELL-FR-003`, `SHELL-NFR-003`
-**Decision:** The body holds `version`, `started_at`, and `plugin_count`. `started_at` is the start of the process that answers, in UTC with the `Z` suffix. The handler reads three values in memory and no dependency.
-**Rationale:** The owner chose a fixed timestamp per process. Two replicas of one rollout start within the rollout window, so two reads differ by minutes at most. A replica that restarted answers a short uptime, which is true. A read of three values in memory stays far under 100 milliseconds.
+**Decision:** The body holds `version`, `revision`, `started_at`, and `plugin_count`. `started_at` is the start of the process that answers, in UTC with the `Z` suffix. The handler reads four values in memory and no dependency.
+**Rationale:** The owner chose a fixed timestamp per process. Two replicas of one rollout start within the rollout window, so two reads differ by minutes at most. A replica that restarted answers a short uptime, which is true. A read of four values in memory stays far under 100 milliseconds.
 **Alternatives:** `uptime_seconds`, which the hub counts with its own clock and which changes on every read. The earliest start among the replicas, which needs a table, a heartbeat, and a cleanup of dead replicas.
 
 ### `SHELL-DD-003`
 
-**Realizes:** `SHELL-FR-002`
-**Decision:** `buildinfo.Version` defaults to `dev`. The builder stage of the hub image passes `-X github.com/abgeo/maroid/apps/hub/internal/buildinfo.Version=${VERSION}` beside `-s -w`. The readiness probe and the MCP server read the same variable.
-**Rationale:** The image already takes `VERSION`, and the build script passes the tag. `HEALTH-DD-003` asks both components to read the stamped value. `go run` stamps nothing and answers `dev`.
-**Alternatives:** `debug.ReadBuildInfo`. It needs `.git` in the context of the build, and it answers a commit or `(devel)`, not the tag.
+**Realizes:** `SHELL-FR-002`, `SHELL-FR-024`
+**Decision:** `buildinfo.Version` defaults to `dev`, and `buildinfo.Revision` to `unknown`. The builder stage of the hub image passes `-X github.com/abgeo/maroid/apps/hub/internal/buildinfo.Version=${VERSION}` and `-X …/buildinfo.Revision=${REVISION}` beside `-s -w`. The readiness probe and the MCP server read the same version.
+**Rationale:** The image already takes `VERSION` and `REVISION`, and the build script passes the tag and the commit. `HEALTH-DD-003` asks both components to read the stamped value. `go run` stamps nothing and answers `dev` and `unknown`.
+**Alternatives:** `debug.ReadBuildInfo`. The toolchain stamps no module version when the root of the repository holds no `go.mod`, so it answers `(devel)`. Its commit needs `.git` in the context of the build, and the context of the hub image is `apps/hub`.
 
 ### `SHELL-DD-004`
 
@@ -256,15 +267,16 @@ loads has no entry, so the message names the plugin identifier.
 
 ### `SHELL-DD-006`
 
-**Realizes:** `SHELL-FR-005`, `SHELL-FR-006`, `SHELL-FR-007`, `SHELL-NFR-002`, `SHELL-INV-001`
+**Realizes:** `SHELL-FR-005`, `SHELL-FR-006`, `SHELL-FR-007`, `SHELL-FR-024`, `SHELL-NFR-002`, `SHELL-INV-001`
 **Decision:** `watchInstance` starts in `waiting`, reads `/instance` with `AbortSignal.timeout(10_000)`, and schedules the next read 60 seconds after the end of the last one. A success sets `answers` and the body. A throw or a timeout sets `silent` and clears the body. A `null` answer (a 401) changes nothing. The status line shows:
 
-| Phase     | Dot     | Text                                                   |
-| --------- | ------- | ------------------------------------------------------ |
-| `waiting` | neutral | `waiting for the hub`                                  |
-| `answers` | success | `hub {version} · up {uptime} · {count} plugins loaded` |
-| `silent`  | error   | `hub not answering`                                    |
+| Phase     | Dot     | Text                                                              |
+| --------- | ------- | ----------------------------------------------------------------- |
+| `waiting` | neutral | `waiting for the hub`                                             |
+| `answers` | success | `hub {version} ({commit}) · up {uptime} · {count} plugins loaded` |
+| `silent`  | error   | `hub not answering`                                               |
 
+`{commit}` is the first 7 characters of `revision`. The status line leaves out the commit and its parentheses when `revision` is `unknown`.
 **Rationale:** A stop of the hub right after a read reaches the status line after 60 seconds and one read of at most 10 seconds: 70 seconds, under the 75 of `SHELL-NFR-002`. The owner chose no stale value while the hub does not answer.
 **Alternatives:** A fixed interval of 60 seconds. A slow read then overlaps the next one. The last values beside a red dot, which the owner declined.
 
@@ -319,7 +331,7 @@ loads has no entry, so the message names the plugin identifier.
 
 ## 6. Scenarios
 
-`spec-scenarios.md` holds `SHELL-SC-001` through `SHELL-SC-025`.
+`spec-scenarios.md` holds `SHELL-SC-001` through `SHELL-SC-027`.
 
 ## 7. Build plan
 
@@ -333,6 +345,7 @@ loads has no entry, so the message names the plugin identifier.
 | 6   | `failureCopy`, the root error page, and `(dashboard)/+error.svelte`.                                                                                                             | `SHELL-FR-018`, `SHELL-FR-019`                                     | [x]  |
 | 7   | `retryPluginRemote`, the load, and the page of a plugin.                                                                                                                         | `SHELL-FR-020` to `SHELL-FR-023`                                   | [x]  |
 | 8   | Lint and build the hub and the deck (`BLD-001`). Run `SHELL-SC-009` to `SHELL-SC-025` in Chrome.                                                                                 | Every row                                                          | [ ]  |
+| 9   | `buildinfo.Revision`, the hub Dockerfile, `revision` in `/instance`, and the commit in the status line. Write `SHELL-SC-026`.                                                    | `SHELL-FR-024`                                                     | [x]  |
 
 ## Retired identifiers
 
