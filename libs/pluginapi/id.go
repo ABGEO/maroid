@@ -24,14 +24,14 @@ func ParsePluginID(rawID string) *PluginID {
 		return nil
 	}
 
-	lastDot := strings.LastIndex(rawID, ".")
-	if lastDot == -1 {
+	before, after, ok := strings.CutLast(rawID, ".")
+	if !ok {
 		return &PluginID{Name: rawID}
 	}
 
 	return &PluginID{
-		Namespace: rawID[:lastDot],
-		Name:      rawID[lastDot+1:],
+		Namespace: before,
+		Name:      after,
 	}
 }
 
