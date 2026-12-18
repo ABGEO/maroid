@@ -2,6 +2,7 @@ import { apiKeys } from './api-keys';
 import { auth } from './auth';
 import { enablements } from './enablements';
 import { identities } from './identities';
+import { instance } from './instance';
 import { notifications } from './notifications';
 import { plugins } from './plugins';
 import { providers } from './providers';
@@ -29,6 +30,7 @@ export type {
 	SignOut,
 	Plugin,
 	ProviderIdentity,
+	Instance,
 	UIManifest,
 	UIEntry,
 	UIGroup,
@@ -83,6 +85,7 @@ export const api = {
 	auth,
 	enablements,
 	identities,
+	instance,
 	notifications,
 	plugins,
 	providers,

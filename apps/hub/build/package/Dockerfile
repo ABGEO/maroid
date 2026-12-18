@@ -14,11 +14,14 @@ RUN --mount=type=cache,target=/go/pkg/mod \
   --mount=type=bind,source=go.sum,target=go.sum \
   go mod download && go mod verify
 
+ARG VERSION=dev
+ARG REVISION=unknown
+
 RUN --mount=type=bind,target=. \
   --mount=type=cache,target=/go/pkg/mod \
   --mount=type=cache,target=/root/.cache \
   CGO_ENABLED=1 go build \
-    -ldflags="-s -w" \
+    -ldflags="-s -w -X github.com/abgeo/maroid/apps/hub/internal/buildinfo.Version=${VERSION} -X github.com/abgeo/maroid/apps/hub/internal/buildinfo.Revision=${REVISION}" \
     -trimpath \
     -o /usr/bin/hub \
     ./cmd

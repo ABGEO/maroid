@@ -4,7 +4,7 @@ title: Glossary
 type: glossary
 status: active
 created: 2026-09-11
-updated: 2026-12-01
+updated: 2026-12-19
 related: [LNG, ERR, RES, SPC]
 ---
 
@@ -211,6 +211,10 @@ A term identifier has the form `GLO-<term>`. The identifier is permanent.
 | `GLO-portfolio-share`            | portfolio share            | The part of a pension account in one portfolio: the percentage that the person chose, the current percentage, and the amount.                                                                                                                          |
 | `GLO-unit-price`                 | unit price                 | The price of one unit of a pension account or of one portfolio on one day, in lari. A fuel line uses the words for the price of one volume unit of fuel.                                                                                               |
 | `GLO-account-summary`            | account summary            | The asset value, the units, the gain, the withheld amount, the sum of the contributions of each source and of all sources, and the portfolio shares of a pension account.                                                                              |
+| `GLO-status-line`                | status line                | The line at the foot of every page of the deck that shows the state of the hub.                                                                                                                                                                        |
+| `GLO-instance-status`            | instance status            | The version and the commit of the hub, the start time of the hub process, and the count of the plugins it loaded.                                                                                                                                      |
+| `GLO-session-check`              | session check              | The first read of the deck, which asks the hub whether the browser holds a session.                                                                                                                                                                    |
+| `GLO-soon-entry`                 | soon entry                 | An entry of the navigation or of the user menu that the deck shows and that opens no page yet.                                                                                                                                                         |
 
 ## Retired identifiers
 

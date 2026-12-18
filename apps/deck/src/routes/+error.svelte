@@ -2,22 +2,13 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 
+	import { failureCopy } from '#lib/navigation/failure.ts';
 	import { documentTitle } from '#lib/navigation/title.ts';
 
 	const notFound = $derived(page.status === 404);
-	const title = $derived(notFound ? 'Not found' : 'Something went wrong');
-	// The router answers an address that matches no route with the bare title, which
-	// tells the person nothing the heading does not.
-	const generic = $derived(
-		!page.error?.message || page.error.message.toLowerCase() === title.toLowerCase()
-	);
-	const message = $derived(
-		generic
-			? notFound
-				? 'Nothing lives at this address.'
-				: 'Reload the page.'
-			: (page.error?.message ?? '')
-	);
+	const copy = $derived(failureCopy(page.status, page.error?.message));
+	const title = $derived(copy.title);
+	const message = $derived(copy.message);
 </script>
 
 <svelte:head><title>{documentTitle(title)}</title></svelte:head>

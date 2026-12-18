@@ -13,7 +13,14 @@ export const load: PageLoad = async ({ params, url }) => {
 		plugin,
 		path: ''
 	});
-	const route = await loadPluginRoute(plugin, url.pathname.slice(prefix.length));
 
-	return { route, pluginId: plugin };
+	try {
+		const route = await loadPluginRoute(plugin, url.pathname.slice(prefix.length));
+
+		return { route, failed: false, pluginId: plugin };
+	} catch (error) {
+		console.error('Failed to load the remote of a plugin', error);
+
+		return { route: null, failed: true, pluginId: plugin };
+	}
 };

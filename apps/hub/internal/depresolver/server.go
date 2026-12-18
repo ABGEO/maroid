@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/abgeo/maroid/apps/hub/internal/auth"
+	"github.com/abgeo/maroid/apps/hub/internal/buildinfo"
 	"github.com/abgeo/maroid/apps/hub/internal/config"
 	"github.com/abgeo/maroid/apps/hub/internal/handler"
 	"github.com/abgeo/maroid/apps/hub/internal/server"
@@ -309,6 +310,9 @@ func (c *Container) buildHandlers() (map[string]handler.Handler, error) {
 
 	return map[string]handler.Handler{
 		"health": handler.NewHealth(logger, healthService),
+		"instance": handler.NewInstance(
+			logger, verifier, identityResolver, c.PluginCatalog(), instanceBuild(),
+		),
 		"auth":   authHandler,
 		"plugin": pluginHandler,
 		"mcp":    mcpHandler,
@@ -482,4 +486,12 @@ func (c *Container) buildMCPHandler(
 		cfg, logger, oidcSvc, identityResolver, toolRegistry,
 		access.DB, access.Enablements, access.Authorizer,
 	), nil
+}
+
+func instanceBuild() handler.InstanceBuild {
+	return handler.InstanceBuild{
+		Version:   buildinfo.Version,
+		Revision:  buildinfo.Revision,
+		StartedAt: buildinfo.StartedAt(),
+	}
 }

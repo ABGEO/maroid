@@ -1,0 +1,85 @@
+# The route that SHELL adds. See `SPC-002`.
+openapi: 3.1.0
+
+x-maroid-document: hub
+
+info:
+  title: The frame of the deck
+  version: 0.1.0
+
+servers:
+  - url: /
+    description: The hub.
+
+security:
+  - sessionCookie: []
+
+paths:
+  /instance:
+    get:
+      operationId: getInstance
+      summary: Read the instance status of the hub process that answers.
+      description: >
+        Realizes `SHELL-FR-001` to `SHELL-FR-004` and `SHELL-FR-024`. Any user who signed in. An API
+        key answers `/problems/http/access-denied`, because `SEC-014` limits a key
+        to the routes of its workspace. Each hub process answers its own values,
+        so two reads behind a balancer can answer two start times. `SHELL-DD-002`.
+      parameters:
+        - $ref: "../../api/components.yaml#/components/parameters/FlowId"
+      responses:
+        "200":
+          headers:
+            X-Flow-ID:
+              $ref: "../../api/components.yaml#/components/headers/FlowId"
+          description: The instance status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instance"
+        "400":
+          $ref: "../../api/components.yaml#/components/responses/RequestInvalid"
+        "401":
+          $ref: "../../api/components.yaml#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-maroid_session
+      description: >
+        The access token that Dex issued. `SEC-005` gives this cookie as the one
+        path of a web request, and the hub reads no `Authorization` header on it.
+
+  schemas:
+    Instance:
+      type: object
+      additionalProperties: false
+      required: [version, revision, started_at, plugin_count]
+      properties:
+        version:
+          type: string
+          description: >
+            The version that the build stamped on the hub, or `dev` when the build
+            stamped none. `SHELL-DD-003`.
+          examples: ["1.4.0", dev]
+        revision:
+          type: string
+          description: >
+            The commit that the build stamped on the hub, or `unknown` when the
+            build stamped none. `SHELL-DD-003`.
+          examples: [eedc650e0d449840a57f6b7b0b5831de8be9d662, unknown]
+        started_at:
+          type: string
+          format: date-time
+          description: >
+            The start of the hub process that answers, in UTC with the `Z` suffix.
+            It does not change while the process runs.
+          examples: ["2026-12-05T08:12:44Z"]
+        plugin_count:
+          type: integer
+          minimum: 0
+          description: >
+            The count of the plugins that the hub process loaded. An entry of the
+            configuration whose flag is off loads no plugin. `PLG-010`.
+          examples: [9]

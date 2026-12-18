@@ -8,15 +8,15 @@ import (
 
 	"github.com/abgeo/maroid/apps/hub/internal/auth"
 	"github.com/abgeo/maroid/apps/hub/internal/authz"
+	"github.com/abgeo/maroid/apps/hub/internal/buildinfo"
 	"github.com/abgeo/maroid/apps/hub/internal/registry"
 	"github.com/abgeo/maroid/apps/hub/internal/workspace"
 )
 
 // The implementation that the hub reports to an MCP client at the initialization.
 const (
-	serverName    = "maroid"
-	serverTitle   = "Maroid"
-	serverVersion = "0.1.0"
+	serverName  = "maroid"
+	serverTitle = "Maroid"
 )
 
 // NewServer builds the Model Context Protocol server of the hub, with every tool
@@ -32,7 +32,7 @@ func NewServer(
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    serverName,
 		Title:   serverTitle,
-		Version: serverVersion,
+		Version: buildinfo.Version,
 	}, &mcp.ServerOptions{Logger: logger})
 
 	tools := toolRegistry.All()

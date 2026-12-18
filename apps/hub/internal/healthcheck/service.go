@@ -11,6 +11,7 @@ import (
 	"github.com/jmoiron/sqlx"
 	"github.com/openbao/openbao/api/v2"
 
+	"github.com/abgeo/maroid/apps/hub/internal/buildinfo"
 	"github.com/abgeo/maroid/apps/hub/internal/config"
 )
 
@@ -23,7 +24,6 @@ const (
 
 const (
 	component  = "maroid-hub"
-	version    = "0.1.0"
 	checkLimit = 2 * time.Second
 )
 
@@ -52,7 +52,9 @@ func New(
 	fileStore Pinger,
 	httpClient *http.Client,
 ) (*Service, error) {
-	withComponent := health.WithComponent(health.Component{Name: component, Version: version})
+	withComponent := health.WithComponent(
+		health.Component{Name: component, Version: buildinfo.Version},
+	)
 
 	liveness, err := health.New(withComponent)
 	if err != nil {
