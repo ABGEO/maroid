@@ -226,18 +226,16 @@ func startContainer(t *testing.T) string {
 	defer cancel()
 
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        baoImage,
-			ExposedPorts: []string{"8200/tcp"},
-			Env: map[string]string{
-				"BAO_DEV_ROOT_TOKEN_ID":  rootToken,
-				"BAO_DEV_LISTEN_ADDRESS": "0.0.0.0:8200",
-			},
-			WaitingFor: wait.ForHTTP("/v1/sys/health").
-				WithPort("8200/tcp").
-				WithStatusCodeMatcher(func(status int) bool { return status == http.StatusOK }).
-				WithStartupTimeout(startTimeout),
+		Image:        baoImage,
+		ExposedPorts: []string{"8200/tcp"},
+		Env: map[string]string{
+			"BAO_DEV_ROOT_TOKEN_ID":  rootToken,
+			"BAO_DEV_LISTEN_ADDRESS": "0.0.0.0:8200",
 		},
+		WaitingFor: wait.ForHTTP("/v1/sys/health").
+			WithPort("8200/tcp").
+			WithStatusCodeMatcher(func(status int) bool { return status == http.StatusOK }).
+			WithStartupTimeout(startTimeout),
 		Started: true,
 	})
 	require.NoError(t, err)
@@ -275,9 +273,13 @@ type running struct {
 	done    chan error
 }
 
-func (r *running) returned() bool {
+func (r *running) returned(t *testing.T) bool {
+	t.Helper()
+
 	select {
-	case <-r.done:
+	case err := <-r.done:
+		t.Logf("Run returned: %v", err)
+
 		return true
 	default:
 		return false
@@ -377,7 +379,7 @@ func TestSessionRegainsAccessAfterAnOutage(t *testing.T) {
 	assert.Eventually(t, func() bool {
 		return encrypt(t.Context(), run.session.Client()) == nil
 	}, 10*time.Second, 200*time.Millisecond)
-	assert.False(t, run.returned())
+	assert.False(t, run.returned(t))
 }
 
 // SSACCESS-SC-004: The session keeps running when the store refuses the login
@@ -391,7 +393,7 @@ func TestSessionKeepsRunningWhenTheStoreRefusesTheLogin(t *testing.T) {
 	st.destroySecretID(t)
 	time.Sleep(6 * time.Second)
 
-	assert.False(t, run.returned())
+	assert.False(t, run.returned(t))
 	require.Error(t, encrypt(t.Context(), run.session.Client()))
 }
 
@@ -494,7 +496,7 @@ func TestSessionIgnoresTheCancellationOfItsContext(t *testing.T) {
 	cancel()
 	time.Sleep(3 * time.Second)
 
-	assert.False(t, run.returned())
+	assert.False(t, run.returned(t))
 
 	stopCtx, stopCancel := context.WithTimeout(t.Context(), stopTimeout)
 	defer stopCancel()

@@ -141,12 +141,10 @@ func NewMembersRemain(others int) *MembersRemainProblem {
 	}
 
 	return &MembersRemainProblem{
-		Problem: problem.Problem{
-			Type:   TypeMembersRemain,
-			Title:  "The workspace holds other members.",
-			Status: http.StatusConflict,
-			Detail: fmt.Sprintf("The workspace holds %d other %s.", others, noun),
-		},
+		Type:         TypeMembersRemain,
+		Title:        "The workspace holds other members.",
+		Status:       http.StatusConflict,
+		Detail:       fmt.Sprintf("The workspace holds %d other %s.", others, noun),
 		OtherMembers: others,
 	}
 }
@@ -175,11 +173,9 @@ func NewAdministratorAllowlist() *problem.Problem {
 // one item for each field that failed.
 func NewSettingsInvalid(failures ...problem.FieldFailure) *problem.ValidationProblem {
 	return &problem.ValidationProblem{
-		Problem: problem.Problem{
-			Type:   TypeSettingsInvalid,
-			Title:  "The settings do not match the schema.",
-			Status: http.StatusUnprocessableEntity,
-		},
+		Type:   TypeSettingsInvalid,
+		Title:  "The settings do not match the schema.",
+		Status: http.StatusUnprocessableEntity,
 		Errors: failures,
 	}
 }
@@ -188,11 +184,9 @@ func NewSettingsInvalid(failures ...problem.FieldFailure) *problem.ValidationPro
 // dependency, because none failed.
 func NewNotReady(dependencies ...string) *NotReadyProblem {
 	return &NotReadyProblem{
-		Problem: problem.Problem{
-			Type:   TypeNotReady,
-			Title:  "The hub cannot serve a request.",
-			Status: http.StatusServiceUnavailable,
-		},
+		Type:         TypeNotReady,
+		Title:        "The hub cannot serve a request.",
+		Status:       http.StatusServiceUnavailable,
 		Dependencies: dependencies,
 	}
 }

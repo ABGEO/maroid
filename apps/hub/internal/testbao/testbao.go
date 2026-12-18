@@ -68,18 +68,16 @@ func StartIn(t *testing.T, namespace string) *Server {
 	defer cancel()
 
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        image,
-			ExposedPorts: []string{"8200/tcp"},
-			Env: map[string]string{
-				"BAO_DEV_ROOT_TOKEN_ID":  rootToken,
-				"BAO_DEV_LISTEN_ADDRESS": "0.0.0.0:8200",
-			},
-			WaitingFor: wait.ForHTTP("/v1/sys/health").
-				WithPort("8200/tcp").
-				WithStatusCodeMatcher(func(status int) bool { return status == http.StatusOK }).
-				WithStartupTimeout(startTimeout),
+		Image:        image,
+		ExposedPorts: []string{"8200/tcp"},
+		Env: map[string]string{
+			"BAO_DEV_ROOT_TOKEN_ID":  rootToken,
+			"BAO_DEV_LISTEN_ADDRESS": "0.0.0.0:8200",
 		},
+		WaitingFor: wait.ForHTTP("/v1/sys/health").
+			WithPort("8200/tcp").
+			WithStatusCodeMatcher(func(status int) bool { return status == http.StatusOK }).
+			WithStartupTimeout(startTimeout),
 		Started: true,
 	})
 	require.NoError(t, err)
