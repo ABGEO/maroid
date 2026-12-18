@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"time"
@@ -116,6 +117,10 @@ func decodeCursor(value string, key Key) (Cursor, error) {
 
 	if err = decoder.Decode(&cursor); err != nil {
 		return Cursor{}, fmt.Errorf("reading the cursor: %w", err)
+	}
+
+	if _, err = decoder.Token(); !errors.Is(err, io.EOF) {
+		return Cursor{}, fmt.Errorf("reading the cursor: %w", errCursorShape)
 	}
 
 	if !key(cursor.ID) || !cursor.Direction.valid() {
