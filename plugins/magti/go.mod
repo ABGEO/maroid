@@ -3,10 +3,10 @@ module github.com/abgeo/maroid/plugins/magti
 go 1.27.5
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218182658-b087ea4c159c
-	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261218182658-b087ea4c159c
-	github.com/abgeo/maroid/libs/rest v0.0.0-20261218182658-b087ea4c159c
-	github.com/abgeo/maroid/libs/testdb v0.0.0-20261218182658-b087ea4c159c
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218185710-42e0c028422f
+	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261218185710-42e0c028422f
+	github.com/abgeo/maroid/libs/rest v0.0.0-20261218185710-42e0c028422f
+	github.com/abgeo/maroid/libs/testdb v0.0.0-20261218185710-42e0c028422f
 	github.com/google/uuid v1.6.0
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/spf13/cobra v1.10.2

@@ -8,8 +8,8 @@ github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc h1:58s5YzGPNAP7+
 github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc/go.mod h1:DMNF6Kxv+EcuUvVuNkvC3f+BjEEmc/Fn9aU+qiD8zpU=
 github.com/Microsoft/go-winio v0.6.4 h1:kJF2pamtYCWXf0xAT8sAkwKC0pMl2HYBrRPHAqyUc+g=
 github.com/Microsoft/go-winio v0.6.4/go.mod h1:1xl5JXG4ze/m74GH6Dc4Mwxfc3VL5siRVQjIAlHH07U=
-github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218182658-b087ea4c159c h1:2aiTepHIhqOV4VSjgFnVy1ZRY0xIgZZV8hxE7cA4HK8=
-github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218182658-b087ea4c159c/go.mod h1:KK8AhEFASCrzyG0WHA1DInfbm3UHKmO69BvwPCjecuI=
+github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218185710-42e0c028422f h1:X6zm3nJlTWN5/ECzCQzWpmQ16qvIgxuJjrO2GIlxAxA=
+github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218185710-42e0c028422f/go.mod h1:KK8AhEFASCrzyG0WHA1DInfbm3UHKmO69BvwPCjecuI=
 github.com/bytedance/gopkg v0.1.4 h1:oZnQwnX82KAIWb7033bEwtxvTqXcYMxDBaQxo5JJHWM=
 github.com/bytedance/gopkg v0.1.4/go.mod h1:v1zWfPm21Fb+OsyXN2VAHdL6TBb2L88anLQgdyje6R4=
 github.com/bytedance/sonic v1.16.0 h1:puri8XAtl1iWvIEPbrzEn1lJ+wFF4ra1GN+lt1Y97go=
