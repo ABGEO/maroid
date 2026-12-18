@@ -4,12 +4,22 @@ export const userState = $state<{ user: User | null }>({
 	user: null
 });
 
-export async function loadUser(): Promise<void> {
+/**
+ * The result of a read of the session: a user, a refused credential that started a
+ * sign in, or a hub that did not answer.
+ */
+export type SessionCheck = 'signed-in' | 'refused' | 'failed';
+
+export async function loadUser(signal?: AbortSignal): Promise<SessionCheck> {
 	try {
-		userState.user = await api.auth.me();
+		userState.user = await api.auth.me(signal);
+
+		return userState.user === null ? 'refused' : 'signed-in';
 	} catch (error) {
 		console.error('Failed to load current user', error);
 		userState.user = null;
+
+		return 'failed';
 	}
 }
 

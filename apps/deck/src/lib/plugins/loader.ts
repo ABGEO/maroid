@@ -37,22 +37,27 @@ function manifestUrl(pluginId: string): string {
 	return `${HUB}/plugins/${encodeURIComponent(pluginId)}/ui/mf-manifest.json`;
 }
 
-function ensureRegistered(pluginId: string): string {
+function register(pluginId: string, force: boolean): string {
 	const name = sanitize(pluginId);
-	if (registered.has(name)) {
-		return name;
-	}
 
-	federation().registerRemotes([
-		{
-			name,
-			alias: name,
-			entry: manifestUrl(pluginId)
-		}
-	]);
+	federation().registerRemotes([{ name, alias: name, entry: manifestUrl(pluginId) }], { force });
 	registered.add(name);
 
 	return name;
+}
+
+function ensureRegistered(pluginId: string): string {
+	const name = sanitize(pluginId);
+
+	return registered.has(name) ? name : register(pluginId, false);
+}
+
+/**
+ * Registers the remote of the plugin again. The federation runtime keeps a remote
+ * that failed to load, so the next load would answer the same failure.
+ */
+export function retryPluginRemote(pluginId: string): void {
+	register(pluginId, true);
 }
 
 function isRouteManifest(value: unknown): value is RouteManifest {

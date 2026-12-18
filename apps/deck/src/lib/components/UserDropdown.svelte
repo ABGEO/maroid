@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 
 	import { api, signedOutUrl } from '#lib/api/index.ts';
+	import SoonEntry from '#lib/components/ui/SoonEntry.svelte';
 	import { displayName, userState } from '#lib/state/user.svelte.ts';
 	import { themeState, setTheme, type ThemePreference } from '#lib/state/theme.svelte.ts';
 
@@ -51,7 +53,7 @@
 		</div>
 		<div class="hidden pr-1 text-left leading-tight sm:block">
 			<div class="text-[12px] font-semibold">{name}</div>
-			<div class="text-base-content/50 font-mono text-[10px]">self-hosted · maroid.local</div>
+			<div class="text-base-content/50 font-mono text-[10px]">{page.url.hostname}</div>
 		</div>
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
@@ -109,8 +111,8 @@
 					Profile
 				</a>
 			</li>
-			<li>
-				<a>
+			<SoonEntry label="Settings">
+				{#snippet icon()}
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="14"
@@ -123,9 +125,8 @@
 						<path d="M4 4h16v4H4zM4 12h16v8H4z" />
 						<path d="M8 6h.01M8 14h.01" />
 					</svg>
-					Settings
-				</a>
-			</li>
+				{/snippet}
+			</SoonEntry>
 		</ul>
 
 		<div class="border-base-300 mt-1 border-t px-3 py-2">

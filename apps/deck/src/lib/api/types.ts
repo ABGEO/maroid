@@ -413,3 +413,13 @@ export interface Candidate {
 	first_name?: string;
 	last_name?: string;
 }
+
+/** The instance status that the hub process answers. */
+export interface Instance {
+	/** The version that the build stamped on the hub, or `dev`. */
+	version: string;
+	/** The start of the hub process that answered, in UTC. */
+	started_at: string;
+	/** The count of the plugins that the hub process loaded. */
+	plugin_count: number;
+}

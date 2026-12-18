@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+	import { version } from '$app/env';
 	import { resolve } from '$app/paths';
 
 	import UserDropdown from '#lib/components/UserDropdown.svelte';
@@ -30,7 +31,7 @@
 			</div>
 			<div class="hidden leading-tight sm:block">
 				<div class="text-[15px] font-semibold tracking-tight">Maroid</div>
-				<div class="text-base-content/50 -mt-0.5 font-mono text-[10px]">deck · v0.1.0</div>
+				<div class="text-base-content/50 -mt-0.5 font-mono text-[10px]">deck · {version}</div>
 			</div>
 		</a>
 

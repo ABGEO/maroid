@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
 	import type { PluginHost } from '@maroid/plugin-sdk';
@@ -7,7 +7,8 @@
 	import type { PageProps } from './$types';
 	import { createFileClient, createPluginClient } from '#lib/api/index.ts';
 	import { pluginCan } from '#lib/permissions.ts';
-	import { uiOf } from '#lib/plugins/capabilities.ts';
+	import { displayNameOf, uiOf } from '#lib/plugins/capabilities.ts';
+	import { retryPluginRemote } from '#lib/plugins/loader.ts';
 	import { entriesOf } from '#lib/plugins/navigation.ts';
 	import { knownPlugin } from '#lib/state/plugins.svelte.ts';
 	import { pageTitle } from '#lib/state/title.svelte.ts';
@@ -23,6 +24,17 @@
 		});
 	}
 	let target: HTMLElement | undefined = $state();
+	let mountFailed = $state(false);
+	let retrying = $state(false);
+
+	const pluginName = $derived(displayNameOf(knownPlugin(data.pluginId), data.pluginId));
+
+	async function retry(): Promise<void> {
+		retrying = true;
+		retryPluginRemote(data.pluginId);
+		await invalidateAll();
+		retrying = false;
+	}
 
 	const api = $derived(createPluginClient(data.workspace.id, data.pluginId));
 	const files = $derived(createFileClient(data.workspace.id, data.pluginId));
@@ -61,6 +73,10 @@
 
 	$effect(() => {
 		const route = data.route;
+		if (data.failed) {
+			return;
+		}
+
 		if (route === null) {
 			pageTitle.value = 'Not found';
 
@@ -73,16 +89,40 @@
 			return;
 		}
 
-		const unmount = route.mount(target, { host, params: route.params });
+		const element = target;
+		let unmount: (() => void) | undefined;
+
+		try {
+			unmount = route.mount(element, { host, params: route.params });
+		} catch (error) {
+			console.error('Failed to open the page of a plugin', error);
+			element.replaceChildren();
+			mountFailed = true;
+		}
 
 		return () => {
-			unmount();
+			unmount?.();
+			mountFailed = false;
 			pageTitle.value = null;
 		};
 	});
 </script>
 
-{#if data.route === null}
+{#if data.failed}
+	<div role="alert" class="alert alert-error alert-soft max-w-2xl">
+		<span>The page of {pluginName} did not load.</span>
+		<button class="btn btn-sm" disabled={retrying} onclick={() => void retry()}>
+			{#if retrying}
+				<span class="loading loading-spinner loading-xs"></span>
+			{/if}
+			Try again
+		</button>
+	</div>
+{:else if mountFailed}
+	<div role="alert" class="alert alert-error alert-soft max-w-2xl">
+		<span>The page of {pluginName} failed to open.</span>
+	</div>
+{:else if data.route === null}
 	<header class="page-header">
 		<div>
 			<h1 class="page-title">Not found</h1>

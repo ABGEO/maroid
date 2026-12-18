@@ -7,6 +7,7 @@
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
 
+	import { watchInstance } from '#lib/state/instance.svelte.ts';
 	import { loadPlugins, pluginState } from '#lib/state/plugins.svelte.ts';
 	import { loadWorkspaces, workspaceState } from '#lib/state/workspaces.svelte.ts';
 
@@ -60,6 +61,8 @@
 	$effect(() => {
 		document.documentElement.style.overflow = !wide.current && overlayOpen ? 'hidden' : '';
 	});
+
+	$effect(() => watchInstance());
 
 	$effect(() => {
 		if (pluginState.status === 'idle') {

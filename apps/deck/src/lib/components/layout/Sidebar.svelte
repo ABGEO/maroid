@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import SoonEntry from '#lib/components/ui/SoonEntry.svelte';
 	import { enabledState, loadEnabled } from '#lib/state/plugins.svelte.ts';
 	import { userState } from '#lib/state/user.svelte.ts';
 	import { actingWorkspaceId, isMember, workspaceState } from '#lib/state/workspaces.svelte.ts';
@@ -171,8 +172,8 @@
 					<span class="is-drawer-close:hidden">Overview</span>
 				</a>
 			</li>
-			<li>
-				<a href="#">
+			<SoonEntry label="Alerts" folds>
+				{#snippet icon()}
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="16"
@@ -187,9 +188,8 @@
 						<path d="M12 9v8" />
 						<circle cx="12" cy="20" r="2" />
 					</svg>
-					<span class="is-drawer-close:hidden">Alerts</span>
-				</a>
-			</li>
+				{/snippet}
+			</SoonEntry>
 			<!-- @todo: move to a dedicated component -->
 			{#if !hasNoWorkspace && showsPluginsGroup}
 				<li>
