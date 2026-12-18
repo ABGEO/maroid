@@ -17,9 +17,9 @@
 	"dependencies": {
 		"@maroid/plugin-sdk": "workspace:*",
 		"@maroid/theme": "workspace:*",
-		"@uppy/aws-s3": "6.3.1",
-		"@uppy/core": "6.3.2",
-		"@uppy/svelte": "6.0.1",
+		"@uppy/aws-s3": "6.4.0",
+		"@uppy/core": "6.4.0",
+		"@uppy/svelte": "6.1.0",
 		"d3-scale": "4.0.3",
 		"d3-shape": "3.2.1",
 		"daisyui": "^5.5.19"
