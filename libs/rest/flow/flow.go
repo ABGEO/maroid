@@ -29,6 +29,7 @@ const flowIDKey contextKey = 0
 // version 7 when the request carries none.
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		//nolint:canonicalheader // the guidelines name X-Flow-ID, and Get canonicalizes it.
 		value := boundFlowID(r.Header.Get(Header))
 		if value == "" {
 			identifier, err := uuid.NewV7()
@@ -41,6 +42,7 @@ func Middleware(next http.Handler) http.Handler {
 			value = identifier.String()
 		}
 
+		//nolint:canonicalheader // the guidelines name X-Flow-ID, and Set canonicalizes it.
 		w.Header().Set(Header, value)
 
 		next.ServeHTTP(w, r.WithContext(WithID(r.Context(), value)))
