@@ -106,12 +106,10 @@ func NewPlantResponse(plant *model.Plant, files map[string]pluginapi.File) Plant
 	}
 
 	return PlantResponse{
-		PlantReference: PlantReference{
-			ID:          plant.ID,
-			DisplayID:   plant.DisplayID(),
-			CommonName:  plant.CommonName,
-			Environment: NewEnvironmentReference(&plant.Environment),
-		},
+		ID:             plant.ID,
+		DisplayID:      plant.DisplayID(),
+		CommonName:     plant.CommonName,
+		Environment:    NewEnvironmentReference(&plant.Environment),
 		ScientificName: plant.ScientificName,
 		AcquiredOn:     acquiredOn,
 		CareNotes:      plant.CareNotes,
