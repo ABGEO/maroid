@@ -3,9 +3,9 @@ module github.com/abgeo/maroid/plugins/telasi
 go 1.27.5
 
 require (
-	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261206143511-db5e73ba7938
-	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261206143511-db5e73ba7938
-	github.com/abgeo/maroid/libs/testdb v0.0.0-20261206143511-db5e73ba7938
+	github.com/abgeo/maroid/libs/pluginapi v0.0.0-20261218182658-b087ea4c159c
+	github.com/abgeo/maroid/libs/pluginconfig v0.0.0-20261218182658-b087ea4c159c
+	github.com/abgeo/maroid/libs/testdb v0.0.0-20261218182658-b087ea4c159c
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/stretchr/testify v1.12.1
 	resty.dev/v3 v3.0.0-rc.4
