@@ -11,7 +11,7 @@
 	"dependencies": {
 		"@maroid/plugin-sdk": "workspace:*",
 		"@maroid/ui": "workspace:*",
-		"fullcalendar": "7.1.5",
+		"fullcalendar": "7.2.0",
 		"leaflet": "1.9.4",
 		"leaflet.markercluster": "2.0.0",
 		"temporal-polyfill": "1.0.9"
