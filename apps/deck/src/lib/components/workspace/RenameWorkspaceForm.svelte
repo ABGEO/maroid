@@ -3,6 +3,8 @@
 
 	import { ApiError, PROBLEM_TYPE, api, type Workspace } from '#lib/api/index.ts';
 	import Alert from '#lib/components/ui/Alert.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { loadWorkspaces } from '#lib/state/workspaces.svelte.ts';
 
 	interface Props {
@@ -16,10 +18,23 @@
 
 	let name = $derived(workspace.name);
 	let saving = $state(false);
-	let outcome = $state<{ kind: 'success' | 'error'; text: string } | null>(null);
+	let failure = $state<string | null>(null);
+
+	let keptTag = $state<string | undefined>(undefined);
 
 	const length = $derived([...name].length);
 	const valid = $derived(length >= 1 && length <= MAX_NAME);
+
+	trackForm<{ name: string }>({
+		key: 'rename-workspace',
+		dirty: () => name.trim() !== workspace.name,
+		draft: () => ({ name }),
+		tag: () => etag,
+		restore: (values, tag) => {
+			name = values.name;
+			keptTag = tag;
+		}
+	});
 
 	function failureMessage(error: unknown): string {
 		if (error instanceof ApiError && error.problem !== null) {
@@ -41,26 +56,27 @@
 		}
 
 		saving = true;
-		outcome = null;
+		failure = null;
 
 		try {
-			const renamed = await api.workspaces.rename(workspace.id, name, etag);
+			const renamed = await api.workspaces.rename(workspace.id, name, keptTag ?? etag);
+			keptTag = undefined;
 			if (renamed === null) {
 				return;
 			}
 
+			notify(`The workspace is renamed to ${renamed.name}.`);
 			await Promise.all([invalidateAll(), loadWorkspaces()]);
-			outcome = { kind: 'success', text: 'Saved.' };
 		} catch (error) {
-			outcome = { kind: 'error', text: failureMessage(error) };
+			failure = failureMessage(error);
 		} finally {
 			saving = false;
 		}
 	}
 </script>
 
-{#if outcome}
-	<Alert kind={outcome.kind} class="mb-6"><span>{outcome.text}</span></Alert>
+{#if failure}
+	<Alert kind="error" class="mb-6"><span>{failure}</span></Alert>
 {/if}
 
 <form class="panel max-w-md p-5" onsubmit={submit}>

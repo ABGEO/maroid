@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+
 	import type { Schema, UiSchemaRoot } from '@sjsf/form';
 
 	import {
@@ -14,8 +16,10 @@
 	} from '#lib/api/index.ts';
 	import SchemaForm from '#lib/components/settings/SchemaForm.svelte';
 	import { failuresUnder } from '#lib/notifications/form.ts';
-	import { toInput, uiSchemaFor } from '#lib/settings/form.ts';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
+	import { toInput, uiSchemaFor, withoutSecrets } from '#lib/settings/form.ts';
 	import { fieldsOf } from '#lib/settings/schema.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		workspaceId: string;
@@ -35,6 +39,7 @@
 	let revision = $state(0);
 	let saving = $state(false);
 	let failure = $state<string | null>(null);
+	let opened = $state(false);
 
 	const intent = createWriteIntent();
 
@@ -44,6 +49,36 @@
 	const schema = $derived((kind?.destination_schema ?? {}) as Schema);
 	const uiSchema = $derived<UiSchemaRoot>(uiSchemaFor(fields, values));
 
+	interface Draft {
+		providerId: string;
+		destination: SettingsValues;
+	}
+
+	trackForm<Draft>({
+		get key() {
+			const target = topic === null ? '' : `new:${topic.plugin_id}:${topic.topic_id}`;
+
+			return `notification-route:${editing?.id ?? target}`;
+		},
+		dirty: () =>
+			opened &&
+			(providerId !== (editing?.provider_id ?? providers[0]?.id ?? '') ||
+				(child?.changed() ?? false)),
+		draft: () => ({
+			providerId,
+			destination: child ? withoutSecrets(fields, child.current()) : {}
+		}),
+		restore: (kept) => void restore(kept),
+		ready: () => opened && child !== undefined
+	});
+
+	async function restore(kept: Draft): Promise<void> {
+		providerId = kept.providerId;
+		revision += 1;
+		await tick();
+		child?.fill({ ...values, ...kept.destination });
+	}
+
 	/** Opens the dialog for a new route of the topic, or for a change of the given route. */
 	export function open(of: NotificationTopic, route?: NotificationRoute): void {
 		topic = of;
@@ -52,6 +87,7 @@
 		values = route?.destination ?? {};
 		failure = null;
 		revision += 1;
+		opened = true;
 		dialog?.showModal();
 	}
 
@@ -99,6 +135,7 @@
 				await api.notifications.changeRoute(workspaceId, editing.id, { destination });
 			}
 
+			notify(`The route of ${topic.name} is saved.`);
 			close();
 			onsaved();
 		} catch (error) {
@@ -133,7 +170,7 @@
 	</div>
 {/snippet}
 
-<dialog bind:this={dialog} class="modal">
+<dialog bind:this={dialog} class="modal" onclose={() => (opened = false)}>
 	<div class="modal-box">
 		<h3 class="text-lg font-semibold">
 			{editing === null ? 'Route' : 'Change the route of'}

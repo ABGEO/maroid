@@ -63,3 +63,16 @@ export function toInput(fields: SettingsField[], value: SettingsValues): Setting
 
 	return input;
 }
+
+/** Answers the values without the fields of kind secret, for a copy that leaves the form. */
+export function withoutSecrets(fields: SettingsField[], value: SettingsValues): SettingsValues {
+	const kept = { ...value };
+
+	for (const field of fields) {
+		if (field.kind === 'secret') {
+			delete kept[field.key];
+		}
+	}
+
+	return kept;
+}

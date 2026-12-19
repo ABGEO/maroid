@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+
 	import { ConfirmDialog } from '@maroid/ui';
 
 	import {
@@ -15,9 +17,11 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Section from '#lib/components/ui/Section.svelte';
 	import SkeletonList from '#lib/components/ui/SkeletonList.svelte';
+	import { draftKeys } from '#lib/forms/unsaved.svelte.ts';
 	import { describeDestination } from '#lib/notifications/form.ts';
 	import { PERMISSION, holds } from '#lib/permissions.ts';
 	import { displayNameOf } from '#lib/plugins/capabilities.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { knownPlugin } from '#lib/state/plugins.svelte.ts';
 
 	import type { PageProps } from './$types';
@@ -28,7 +32,7 @@
 	let kinds = $state<NotificationProviderKind[]>([]);
 	let providers = $state<NotificationProvider[]>([]);
 	let topics = $state<NotificationTopic[]>([]);
-	let outcomes = $state<Record<string, { kind: 'success' | 'error'; text: string }>>({});
+	let testFailures = $state<Record<string, string>>({});
 	let busy = $state<string | null>(null);
 	let actionFailure = $state<string | null>(null);
 
@@ -62,6 +66,12 @@
 		return providers.find((one) => one.id === providerId);
 	}
 
+	function topicNameOf(route: NotificationRoute): string {
+		return (
+			topics.find((topic) => topic.routes.some((one) => one.id === route.id))?.name ?? 'a topic'
+		);
+	}
+
 	function routeCountOf(providerId: string): number {
 		return routeCounts.get(providerId) ?? 0;
 	}
@@ -90,19 +100,73 @@
 			providers = providerList;
 			topics = topicList;
 			status = 'ready';
+			void tick().then(reopenDraft);
 		} catch (error) {
 			console.error('Failed to load the notifications', error);
 			status = 'error';
 		}
 	}
 
+	const PROVIDER_DRAFT = 'notification-provider:';
+	const ROUTE_DRAFT = 'notification-route:';
+	const NEW_ROUTE = 'new:';
+
+	/** Opens the dialog of a draft that came back after a sign in, so the dialog takes it. */
+	function reopenDraft(): void {
+		const [providerKey] = draftKeys(PROVIDER_DRAFT);
+
+		if (providerKey !== undefined) {
+			const id = providerKey.slice(PROVIDER_DRAFT.length);
+			const provider = providerOf(id);
+
+			if (id === 'new' || provider !== undefined) {
+				providerDialog?.open(provider);
+			}
+
+			return;
+		}
+
+		const [routeKey] = draftKeys(ROUTE_DRAFT);
+		if (routeKey === undefined) {
+			return;
+		}
+
+		const target = routeKey.slice(ROUTE_DRAFT.length);
+
+		if (target.startsWith(NEW_ROUTE)) {
+			const [pluginId, ...rest] = target.slice(NEW_ROUTE.length).split(':');
+			const topic = topics.find(
+				(one) => one.plugin_id === pluginId && one.topic_id === rest.join(':')
+			);
+
+			if (topic !== undefined) {
+				routeDialog?.open(topic);
+			}
+
+			return;
+		}
+
+		const topic = topics.find((one) => one.routes.some((route) => route.id === target));
+		const route = topic?.routes.find((one) => one.id === target);
+
+		if (topic !== undefined && route !== undefined) {
+			routeDialog?.open(topic, route);
+		}
+	}
+
 	/** Runs one change of the page, and reloads the lists after it. */
-	async function act(key: string, change: () => Promise<void>, fallback: string): Promise<void> {
+	async function act(
+		key: string,
+		change: () => Promise<void>,
+		done: string,
+		fallback: string
+	): Promise<void> {
 		busy = key;
 		actionFailure = null;
 
 		try {
 			await change();
+			notify(done);
 			await load();
 		} catch (error) {
 			actionFailure = reasonOf(error, fallback);
@@ -119,6 +183,7 @@
 					enabled: !provider.enabled
 				});
 			},
+			`${provider.name} is ${provider.enabled ? 'off' : 'on'}.`,
 			'The provider stays as it was. Try again.'
 		);
 	}
@@ -138,6 +203,7 @@
 		await act(
 			provider.id,
 			() => api.notifications.removeProvider(workspaceId, provider.id),
+			`${provider.name} is removed.`,
 			'The provider stays. Try again.'
 		);
 	}
@@ -148,6 +214,7 @@
 			async () => {
 				await api.notifications.changeRoute(workspaceId, route.id, { enabled: !route.enabled });
 			},
+			`The route of ${topicNameOf(route)} is ${route.enabled ? 'off' : 'on'}.`,
 			'The route stays as it was. Try again.'
 		);
 	}
@@ -165,6 +232,7 @@
 		await act(
 			route.id,
 			() => api.notifications.removeRoute(workspaceId, route.id),
+			`The route of ${topicNameOf(route)} is removed.`,
 			'The route stays. Try again.'
 		);
 	}
@@ -174,7 +242,8 @@
 
 		try {
 			await api.notifications.testRoute(workspaceId, route.id);
-			outcomes[route.id] = { kind: 'success', text: 'Sent. Check the destination.' };
+			delete testFailures[route.id];
+			notify('The test message is sent. Check the destination.');
 		} catch (error) {
 			const service = kindOf(providerOf(route.provider_id)?.kind ?? '')?.name ?? 'The service';
 			let text = reasonOf(error, 'Sending failed. Try again.');
@@ -185,7 +254,7 @@
 				text = `${service} did not answer.`;
 			}
 
-			outcomes[route.id] = { kind: 'error', text };
+			testFailures[route.id] = text;
 		} finally {
 			busy = null;
 		}
@@ -336,15 +405,8 @@
 										<span class="meta">
 											{describeDestination(route.destination, kindOf(provider?.kind ?? ''))}
 										</span>
-										{#if outcomes[route.id]}
-											<span
-												class={[
-													'block text-xs',
-													outcomes[route.id].kind === 'success' ? 'text-success' : 'text-error'
-												]}
-											>
-												{outcomes[route.id].text}
-											</span>
+										{#if testFailures[route.id]}
+											<span class="text-error block text-xs">{testFailures[route.id]}</span>
 										{/if}
 									</span>
 									<span class="flex flex-wrap items-center gap-2">

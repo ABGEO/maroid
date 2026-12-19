@@ -3,7 +3,9 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
 	import PasswordFields from '#lib/components/users/PasswordFields.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
 	import { fieldErrors, passwordProblem } from '#lib/providers/form.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		username?: string;
@@ -15,7 +17,6 @@
 	let newPassword = $state('');
 	let repeatedPassword = $state('');
 	let changing = $state(false);
-	let notice = $state<string | null>(null);
 	let failure = $state<string | null>(null);
 	let currentFailure = $state<string | null>(null);
 
@@ -25,6 +26,13 @@
 	const canChange = $derived(
 		currentPassword !== '' && newPassword !== '' && problem === null && !changing
 	);
+
+	trackForm<never>({
+		key: 'profile-password',
+		dirty: () => currentPassword !== '' || newPassword !== '' || repeatedPassword !== '',
+		draft: () => null,
+		restore: () => {}
+	});
 
 	function failureMessage(error: unknown): string {
 		if (error instanceof ApiError && error.is(PROBLEM_TYPE.notReady)) {
@@ -38,7 +46,6 @@
 		event.preventDefault();
 
 		changing = true;
-		notice = null;
 		failure = null;
 		currentFailure = null;
 
@@ -48,7 +55,7 @@
 			currentPassword = '';
 			newPassword = '';
 			repeatedPassword = '';
-			notice = 'The new password works from the next sign in.';
+			notify('The new password works from the next sign in.');
 		} catch (error) {
 			if (fieldErrors(error)['/current_password']) {
 				currentFailure = 'This is not your current password.';
@@ -63,9 +70,6 @@
 
 <form onsubmit={submit}>
 	<Panel>
-		{#if notice}
-			<Alert kind="success"><span class="text-sm">{notice}</span></Alert>
-		{/if}
 		{#if failure}
 			<Alert kind="error"><span class="text-sm">{failure}</span></Alert>
 		{/if}

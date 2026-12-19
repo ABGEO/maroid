@@ -10,6 +10,8 @@
 	import CopyField from '#lib/components/ui/CopyField.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
 	import SkeletonList from '#lib/components/ui/SkeletonList.svelte';
+	import { draftKeys } from '#lib/forms/unsaved.svelte.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { timeZone } from '#lib/state/user.svelte.ts';
 	import { workspaceById } from '#lib/state/workspaces.svelte.ts';
 
@@ -40,6 +42,7 @@
 	function created(key: CreatedApiKey): void {
 		creating = false;
 		fresh = key;
+		notify(`The API key ${key.name} is created.`);
 		void pager.reload();
 	}
 
@@ -58,6 +61,7 @@
 
 		try {
 			await api.apiKeys.revoke(key.id);
+			notify(`The API key ${key.name} is revoked.`);
 			await pager.reload();
 		} catch (error) {
 			console.error('Failed to revoke the key', error);
@@ -69,6 +73,12 @@
 
 	onMount(() => {
 		void pager.reload();
+	});
+
+	$effect(() => {
+		if (draftKeys('api-key').length > 0) {
+			creating = true;
+		}
 	});
 </script>
 

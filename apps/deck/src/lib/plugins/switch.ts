@@ -1,4 +1,8 @@
 import { ApiError, PROBLEM_TYPE, api } from '#lib/api/index.ts';
+import { displayNameOf } from '#lib/plugins/capabilities.ts';
+import { notify } from '#lib/state/notices.svelte.ts';
+import { knownPlugin } from '#lib/state/plugins.svelte.ts';
+import { workspaceById } from '#lib/state/workspaces.svelte.ts';
 
 /**
  * Turns a plugin on or off in a workspace. Answers null when the hub accepts the
@@ -15,6 +19,10 @@ export async function switchPlugin(
 		} else {
 			await api.enablements.disable(workspaceId, pluginId);
 		}
+
+		const plugin = displayNameOf(knownPlugin(pluginId), pluginId);
+		const workspace = workspaceById(workspaceId)?.name ?? 'this workspace';
+		notify(`${plugin} is ${on ? 'on' : 'off'} for ${workspace}.`);
 
 		return null;
 	} catch (error) {

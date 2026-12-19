@@ -3,6 +3,7 @@
 
 	import { ApiError, PROBLEM_TYPE, api } from '#lib/api/index.ts';
 	import Alert from '#lib/components/ui/Alert.svelte';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Target {
 		id: string;
@@ -62,10 +63,11 @@
 		removing = true;
 		failure = null;
 
-		const workspaceId = target.id;
+		const { id: workspaceId, name } = target;
 
 		try {
 			await api.workspaces.remove(workspaceId);
+			notify(`${name} is removed.`);
 		} catch (error) {
 			failure = failureOf(error);
 

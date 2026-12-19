@@ -2,6 +2,8 @@
 	import { ApiError, PROBLEM_TYPE, api, type Tagged, type UserRecord } from '#lib/api/index.ts';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { loadUser } from '#lib/state/user.svelte.ts';
 
 	interface Props {
@@ -18,11 +20,23 @@
 	const saved = $derived(self?.value.time_zone ?? '');
 	let zone = $derived(saved);
 	let saving = $state(false);
-	let notice = $state<string | null>(null);
 	let failure = $state<string | null>(null);
 	let fieldFailure = $state<string | null>(null);
+	let keptTag = $state<string | undefined>(undefined);
 
 	const changed = $derived(self !== null && zone.trim() !== '' && zone.trim() !== saved);
+
+	trackForm<{ zone: string }>({
+		key: 'profile-time-zone',
+		dirty: () => self !== null && zone.trim() !== saved,
+		draft: () => ({ zone }),
+		tag: () => self?.etag,
+		restore: (values, tag) => {
+			zone = values.zone;
+			keptTag = tag;
+		},
+		ready: () => self !== null
+	});
 
 	function showFailure(error: unknown): void {
 		if (error instanceof ApiError && error.fields.some((one) => one.pointer === ZONE_POINTER)) {
@@ -35,19 +49,19 @@
 	}
 
 	async function write(value: string, done: string): Promise<void> {
-		notice = null;
 		failure = null;
 		fieldFailure = null;
 		saving = true;
 
 		try {
-			const tagged = await api.users.changeSelf({ time_zone: value }, self?.etag);
+			const tagged = await api.users.changeSelf({ time_zone: value }, keptTag ?? self?.etag);
+			keptTag = undefined;
 			if (tagged !== null) {
 				onchanged(tagged);
 			}
 
+			notify(done);
 			await loadUser();
-			notice = done;
 		} catch (error) {
 			showFailure(error);
 		} finally {
@@ -63,9 +77,6 @@
 
 <form onsubmit={submit}>
 	<Panel>
-		{#if notice}
-			<Alert kind="success"><span class="text-sm">{notice}</span></Alert>
-		{/if}
 		{#if failure}
 			<Alert kind="error"><span class="text-sm">{failure}</span></Alert>
 		{/if}

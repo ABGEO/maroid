@@ -4,7 +4,8 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
 	import { displayNameOf } from '#lib/plugins/capabilities.ts';
-	import { pluginState } from '#lib/state/plugins.svelte.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
+	import { knownPlugin, pluginState } from '#lib/state/plugins.svelte.ts';
 	import { userFailureMessage } from '#lib/users/failure.ts';
 
 	interface Props {
@@ -32,9 +33,13 @@
 				await api.users.allowPlugin(user.id, pluginId, intent.keyFor({ plugin_id: pluginId }));
 				intent.settle();
 				allowed = [...allowed, pluginId];
+				notify(`${displayNameOf(knownPlugin(pluginId), pluginId)} is allowed for ${name}.`);
 			} else {
 				await api.users.disallowPlugin(user.id, pluginId);
 				allowed = allowed.filter((id) => id !== pluginId);
+				notify(
+					`${displayNameOf(knownPlugin(pluginId), pluginId)} is no longer allowed for ${name}.`
+				);
 			}
 		} catch (error) {
 			failure = userFailureMessage(error, 'The allowlist stays as it was. Try again.');

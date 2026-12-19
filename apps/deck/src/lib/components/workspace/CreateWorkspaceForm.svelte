@@ -3,6 +3,8 @@
 	import { resolve } from '$app/paths';
 
 	import { ApiError, api, createWriteIntent, isProblem } from '#lib/api/index.ts';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { loadWorkspaces } from '#lib/state/workspaces.svelte.ts';
 
 	const MAX_NAME = 64;
@@ -12,9 +14,19 @@
 	let name = $state('');
 	let submitting = $state(false);
 	let failure = $state<string | null>(null);
+	let done = $state(false);
 
 	const length = $derived([...name].length);
 	const valid = $derived(length >= 1 && length <= MAX_NAME);
+
+	trackForm<{ name: string }>({
+		key: 'create-workspace',
+		dirty: () => !done && name.trim() !== '',
+		draft: () => ({ name }),
+		restore: (values) => {
+			name = values.name;
+		}
+	});
 
 	function failureMessage(error: unknown): string {
 		if (error instanceof ApiError && isProblem(error.body)) {
@@ -41,6 +53,8 @@
 			}
 
 			intent.settle();
+			done = true;
+			notify(`${created.name} is created.`);
 			await loadWorkspaces();
 			await goto(resolve('/(dashboard)/w/[workspace]', { workspace: created.id }));
 		} catch (error) {

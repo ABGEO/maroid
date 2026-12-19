@@ -7,7 +7,9 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
 	import PasswordFields from '#lib/components/users/PasswordFields.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
 	import { failureMessage, passwordProblem } from '#lib/providers/form.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		userId: string;
@@ -24,9 +26,17 @@
 	let password = $state('');
 	let repeated = $state('');
 	let busy = $state(false);
-	let notice = $state<string | null>(null);
 	let failure = $state<string | null>(null);
 	let confirmDialog = $state<ReturnType<typeof ConfirmDialog>>();
+
+	trackForm<never>({
+		get key() {
+			return `local-account:${userId}`;
+		},
+		dirty: () => email.trim() !== '' || password !== '' || repeated !== '',
+		draft: () => null,
+		restore: () => {}
+	});
 
 	const account = $derived(identities.find((one) => one.provider === LOCAL_PROVIDER));
 
@@ -38,10 +48,10 @@
 	): Promise<void> {
 		busy = true;
 		failure = null;
-		notice = null;
 
 		try {
 			await send();
+			notify(done);
 
 			const held = await api.users.identities(userId);
 			if (held !== null) {
@@ -50,7 +60,6 @@
 
 			password = '';
 			repeated = '';
-			notice = done;
 		} catch (error) {
 			failure = failureMessage(error, fallback);
 		} finally {
@@ -122,9 +131,6 @@
 </script>
 
 <Panel>
-	{#if notice}
-		<Alert kind="success"><span class="text-sm">{notice}</span></Alert>
-	{/if}
 	{#if failure}
 		<Alert kind="error"><span class="text-sm">{failure}</span></Alert>
 	{/if}

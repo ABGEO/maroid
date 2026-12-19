@@ -5,6 +5,7 @@
 	import FieldError from '#lib/components/providers/FieldError.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
 	import { timeZone } from '#lib/state/user.svelte.ts';
 	import { landingWorkspace, workspaceState } from '#lib/state/workspaces.svelte.ts';
 
@@ -28,6 +29,15 @@
 	let busy = $state(false);
 	let failure = $state<string | null>(null);
 	let fieldErrors = $state<Record<string, string>>({});
+
+	trackForm<{ name: string; workspaceId: string; expiry: string; customDate: string }>({
+		key: 'api-key',
+		dirty: () => name.trim() !== '' || expiry !== '30' || customDate !== '',
+		draft: () => ({ name, workspaceId, expiry, customDate }),
+		restore: (values) => {
+			({ name, workspaceId, expiry, customDate } = values);
+		}
+	});
 
 	const chosen = $derived(workspaceState.workspaces.find((one) => one.id === workspaceId));
 	const tomorrow = $derived(daysAfter(today(timeZone()), 1));

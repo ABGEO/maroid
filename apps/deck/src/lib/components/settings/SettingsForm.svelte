@@ -3,16 +3,19 @@
 
 	import { ApiError, PROBLEM_TYPE, api, type SettingsValues } from '#lib/api/index.ts';
 	import SchemaForm from '#lib/components/settings/SchemaForm.svelte';
-	import { toInput, uiSchemaFor } from '#lib/settings/form.ts';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
+	import { toInput, uiSchemaFor, withoutSecrets } from '#lib/settings/form.ts';
 	import { fieldsOf, missingFields, type SettingsField } from '#lib/settings/schema.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		workspaceId: string;
 		pluginId: string;
+		pluginName: string;
 		readonly?: boolean;
 	}
 
-	let { workspaceId, pluginId, readonly = false }: Props = $props();
+	let { workspaceId, pluginId, pluginName, readonly = false }: Props = $props();
 
 	let status = $state<'loading' | 'ready' | 'absent' | 'error'>('loading');
 	let schema = $state<Schema>({});
@@ -22,10 +25,23 @@
 	let missing = $state<string[]>([]);
 	let failure = $state<string | null>(null);
 	let saving = $state(false);
-	let saved = $state(false);
 	let revision = $state(0);
 	let etag = $state<string | undefined>(undefined);
 	let child = $state<ReturnType<typeof SchemaForm>>();
+
+	trackForm<SettingsValues>({
+		get key() {
+			return `settings:${pluginId}`;
+		},
+		dirty: () => !readonly && status === 'ready' && (child?.changed() ?? false),
+		draft: () => (child ? withoutSecrets(fields, child.current()) : null),
+		tag: () => etag,
+		restore: (kept, tag) => {
+			child?.fill({ ...values, ...kept });
+			etag = tag;
+		},
+		ready: () => status === 'ready' && child !== undefined
+	});
 
 	/** The detail names this occurrence, and the title names the type. */
 	function reasonOf(error: unknown, fallback: string): string {
@@ -69,13 +85,12 @@
 
 	async function save(value: SettingsValues): Promise<void> {
 		saving = true;
-		saved = false;
 		failure = null;
 
 		try {
 			await api.settings.save(workspaceId, pluginId, toInput(fields, value), etag);
+			notify(`The settings of ${pluginName} are saved.`);
 			await load(workspaceId, pluginId);
-			saved = true;
 		} catch (error) {
 			if (error instanceof ApiError && error.is(PROBLEM_TYPE.settingsInvalid)) {
 				child?.showFieldErrors(error.fields);
@@ -124,9 +139,6 @@
 			>
 				Reset
 			</button>
-			{#if saved}
-				<span class="text-success text-sm">Saved.</span>
-			{/if}
 		</div>
 	{/if}
 {/snippet}

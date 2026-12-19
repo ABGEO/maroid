@@ -311,6 +311,7 @@ Add a row before you create the file or the directory.
 | `BOTMENU`  | `features/botmenu/`  | The commands of the bot, the bot menu, the bot actions of the plugins, and the start links.               | Approved |
 | `APIKEY`   | `features/apikey/`   | The API keys that a user creates to call the hub from a script.                                           | Approved |
 | `SHELL`    | `features/shell/`    | The frame of the deck around every page: the status line, the unavailable entries, and its failures.      | Approved |
+| `FEEDBACK` | `features/feedback/` | The result notice of an action, the guard of unsaved input, and the draft that survives a sign in.        | Approved |
 
 ## Retired identifiers
 

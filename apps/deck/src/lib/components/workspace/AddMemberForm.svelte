@@ -8,7 +8,10 @@
 		type Role
 	} from '#lib/api/index.ts';
 	import Alert from '#lib/components/ui/Alert.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
 	import { ROLES, roleLabel } from '#lib/permissions.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
+	import { workspaceById } from '#lib/state/workspaces.svelte.ts';
 	import { personName } from '#lib/users/name.ts';
 
 	interface Props {
@@ -25,6 +28,15 @@
 	let role = $state<Role>('viewer');
 	let busy = $state(false);
 	let failure = $state<string | null>(null);
+
+	trackForm<{ chosen: string; role: Role }>({
+		key: 'add-member',
+		dirty: () => chosen !== '',
+		draft: () => ({ chosen, role }),
+		restore: (values) => {
+			({ chosen, role } = values);
+		}
+	});
 
 	function failureMessage(error: unknown): string {
 		if (error instanceof ApiError && error.problem !== null) {
@@ -60,6 +72,11 @@
 			}
 
 			intent.settle();
+
+			const member = candidates.find((one) => one.user_id === chosen);
+			const workspace = workspaceById(workspaceId)?.name ?? 'the workspace';
+			notify(`${member ? personName(member) : 'The person'} is a member of ${workspace}.`);
+
 			chosen = '';
 			role = 'viewer';
 			await onadded();
