@@ -8,6 +8,7 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
 	import { failureMessage } from '#lib/providers/form.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		provider: Provider;
@@ -72,6 +73,7 @@
 
 		try {
 			await api.providers.remove(provider.id);
+			notify(`${provider.name} is removed.`);
 			await goto(resolve('admin/providers'));
 		} catch (error) {
 			failure = failureMessage(error, 'The provider stays. Try again.');

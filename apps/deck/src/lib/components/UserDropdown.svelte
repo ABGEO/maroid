@@ -4,6 +4,7 @@
 
 	import { api, signedOutUrl } from '#lib/api/index.ts';
 	import SoonEntry from '#lib/components/ui/SoonEntry.svelte';
+	import { confirmLeave, discardUnsaved, hasUnsavedInput } from '#lib/forms/unsaved.svelte.ts';
 	import { displayName, userState } from '#lib/state/user.svelte.ts';
 	import { themeState, setTheme, type ThemePreference } from '#lib/state/theme.svelte.ts';
 
@@ -20,10 +21,15 @@
 	let signingOut = $state(false);
 
 	async function signOut(): Promise<void> {
+		if (hasUnsavedInput() && !(await confirmLeave())) {
+			return;
+		}
+
 		signingOut = true;
 
 		try {
 			const result = await api.auth.logout(signedOutUrl());
+			discardUnsaved();
 			window.location.href = result?.redirect ?? signedOutUrl();
 		} catch (error) {
 			console.error('Failed to sign out', error);

@@ -6,7 +6,9 @@
 		Content,
 		Form,
 		createForm,
+		getValueSnapshot,
 		setFormContext,
+		setValue,
 		updateErrors,
 		type Schema,
 		type UiSchemaRoot,
@@ -52,6 +54,23 @@
 	});
 
 	setFormContext(form);
+
+	const initial = JSON.stringify(getValueSnapshot(form));
+
+	/** Answers whether the values differ from the values that the form opened with. */
+	export function changed(): boolean {
+		return JSON.stringify(getValueSnapshot(form)) !== initial;
+	}
+
+	/** Answers the values that the form shows. */
+	export function current(): SettingsValues {
+		return getValueSnapshot(form) as SettingsValues;
+	}
+
+	/** Puts the values in the form. */
+	export function fill(value: SettingsValues): void {
+		setValue(form, value);
+	}
 
 	onDestroy(() => {
 		form.submission.abort();

@@ -6,6 +6,7 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
 	import SkeletonList from '#lib/components/ui/SkeletonList.svelte';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { userState } from '#lib/state/user.svelte.ts';
 
 	interface Props {
@@ -50,6 +51,9 @@
 
 		try {
 			await api.identities.detach(provider);
+
+			const name = identities.find((one) => one.provider === provider)?.name ?? provider;
+			notify(`${name} is no longer connected to your profile.`);
 			await onreload();
 		} catch (error) {
 			failure = failureMessage(error);

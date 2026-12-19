@@ -13,7 +13,9 @@
 	import CreateUserForm from '#lib/components/users/CreateUserForm.svelte';
 	import InvitationNotice from '#lib/components/users/InvitationNotice.svelte';
 	import UserRow from '#lib/components/users/UserRow.svelte';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { loadUser, userState } from '#lib/state/user.svelte.ts';
+	import { changeNotice } from '#lib/users/change.ts';
 	import { userFailureMessage } from '#lib/users/failure.ts';
 	import { personName } from '#lib/users/name.ts';
 
@@ -46,6 +48,7 @@
 
 	async function created(result: InvitedUser): Promise<void> {
 		invitation = { name: personName(result.user), invitation: result.invitation };
+		notify(`${invitation.name} is invited.`);
 		await load();
 	}
 
@@ -60,6 +63,7 @@
 			}
 
 			inviteIntent.settle();
+			notify(`A new invitation for ${personName(user)} is ready.`);
 			invitation = { name: personName(user), invitation: issued };
 		} catch (error) {
 			banner = userFailureMessage(error, 'Creating the invitation failed. Try again.');
@@ -74,6 +78,7 @@
 
 		try {
 			await api.users.change(user.id, update);
+			notify(changeNotice(personName(user), update));
 
 			if (user.id === selfId) {
 				await loadUser();

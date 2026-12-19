@@ -6,6 +6,8 @@
 	import Footer from '#lib/components/layout/Footer.svelte';
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
+	import Alert from '#lib/components/ui/Alert.svelte';
+	import { restoredState } from '#lib/forms/unsaved.svelte.ts';
 
 	import { watchInstance } from '#lib/state/instance.svelte.ts';
 	import { loadPlugins, pluginState } from '#lib/state/plugins.svelte.ts';
@@ -97,6 +99,13 @@
 			</div>
 
 			<section class="px-4 pt-6 pb-8 sm:px-8 sm:pt-8">
+				{#if restoredState.shown}
+					<Alert kind="info" class="mb-6">
+						<span class="text-sm">
+							The changes that you typed before the sign in are back. They are not saved yet.
+						</span>
+					</Alert>
+				{/if}
 				{@render children?.()}
 			</section>
 		</main>

@@ -4,7 +4,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
-	import { loadUser } from '#lib/state/user.svelte.ts';
+	import { loadDrafts } from '#lib/forms/unsaved.svelte.ts';
+	import { loadUser, userState } from '#lib/state/user.svelte.ts';
 
 	let { children } = $props();
 
@@ -30,6 +31,10 @@
 		}
 
 		if (result === 'signed-in') {
+			if (userState.user !== null) {
+				loadDrafts(userState.user.id);
+			}
+
 			// The loads of the page ran while the hub did not answer, so they hold a failure.
 			try {
 				if (failedBefore) {

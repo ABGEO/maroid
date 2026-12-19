@@ -26,6 +26,7 @@
 	<SettingsForm
 		workspaceId={data.workspace.id}
 		pluginId={data.pluginId}
+		pluginName={name}
 		readonly={!holds(data.workspace, PERMISSION.settingsWrite)}
 	/>
 </div>

@@ -5,6 +5,8 @@ import { createClient, type ApiClient } from '@maroid/api-client';
 import type { FileClient, FileRecord, UploadTicket } from '@maroid/plugin-sdk';
 
 import { RETURN_ADDRESS_PARAMETER, returnAddressOf } from '#lib/auth/return-address.ts';
+import { keepDrafts } from '#lib/forms/unsaved.svelte.ts';
+import { muteNotices } from '#lib/state/notices.svelte.ts';
 
 import type { Handoff } from './types';
 
@@ -61,10 +63,12 @@ function redirectToAuth(): void {
 	}
 
 	isRedirecting = true;
+	muteNotices();
 
 	// The router runs the load of a route before it changes the address of the
 	// window, so a 401 in a load fires while the window shows the previous page.
 	const open = navigating.to?.url ?? new URL(window.location.href);
+	keepDrafts(open);
 	void startSignIn(returnAddressOf(open)).then((address) => {
 		window.location.href = address;
 	});

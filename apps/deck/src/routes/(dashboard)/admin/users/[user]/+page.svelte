@@ -16,7 +16,9 @@
 	import PluginAllowlist from '#lib/components/users/PluginAllowlist.svelte';
 	import UserAccess from '#lib/components/users/UserAccess.svelte';
 	import UserBadges from '#lib/components/users/UserBadges.svelte';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { loadUser, userState } from '#lib/state/user.svelte.ts';
+	import { changeNotice } from '#lib/users/change.ts';
 	import { userFailureMessage } from '#lib/users/failure.ts';
 	import { personName } from '#lib/users/name.ts';
 
@@ -75,6 +77,8 @@
 				user = changed;
 			}
 
+			notify(changeNotice(name, update));
+
 			if (isSelf) {
 				await loadUser();
 			}
@@ -131,7 +135,7 @@
 		{/if}
 
 		<Section title="Name">
-			<NameForm record={user} disabled={busy} onsave={saveNames} />
+			<NameForm record={user} disabled={busy} formKey="user-name:{userId}" onsave={saveNames} />
 		</Section>
 
 		<Section title="Access">

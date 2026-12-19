@@ -7,7 +7,9 @@
 	import OptionsField from '#lib/components/providers/OptionsField.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
 	import { failureMessage, fieldErrors, parseOptions, parseScopes } from '#lib/providers/form.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		taken: Set<string>;
@@ -36,6 +38,31 @@
 	let userIdKey = $state('');
 	let scopes = $state('');
 	let options = $state('');
+	let added = $state(false);
+
+	interface Draft {
+		preset: ProviderPreset;
+		id: string;
+		name: string;
+		issuer: string;
+		clientId: string;
+		userIdKey: string;
+		scopes: string;
+		options: string;
+	}
+
+	trackForm<Draft>({
+		key: 'add-provider',
+		dirty: () =>
+			!added &&
+			[id, name, issuer, clientId, clientSecret, userIdKey, scopes, options].some(
+				(value) => value.trim() !== ''
+			),
+		draft: () => ({ preset, id, name, issuer, clientId, userIdKey, scopes, options }),
+		restore: (values) => {
+			({ preset, id, name, issuer, clientId, userIdKey, scopes, options } = values);
+		}
+	});
 
 	function input(): NewProvider | null {
 		if (preset === 'local') {
@@ -94,6 +121,8 @@
 			intent.settle();
 
 			if (created !== null) {
+				added = true;
+				notify(`${created.name} is added.`);
 				await goto(resolve('/(dashboard)/admin/providers/[provider]', { provider: created.id }));
 			}
 		} catch (error) {

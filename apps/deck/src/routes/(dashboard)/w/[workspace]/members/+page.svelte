@@ -15,8 +15,10 @@
 	import SkeletonList from '#lib/components/ui/SkeletonList.svelte';
 	import AddMemberForm from '#lib/components/workspace/AddMemberForm.svelte';
 	import MemberRow from '#lib/components/workspace/MemberRow.svelte';
-	import { PERMISSION, holds } from '#lib/permissions.ts';
+	import { PERMISSION, holds, roleLabel } from '#lib/permissions.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 	import { userState } from '#lib/state/user.svelte.ts';
+	import { personName } from '#lib/users/name.ts';
 	import { loadWorkspaces } from '#lib/state/workspaces.svelte.ts';
 
 	import type { PageProps } from './$types';
@@ -76,6 +78,7 @@
 
 		try {
 			await api.workspaces.changeRole(workspaceId, member.user_id, role);
+			notify(`${personName(member)} is now ${roleLabel(role)}.`);
 
 			if (member.user_id === selfId) {
 				await Promise.all([invalidateAll(), loadWorkspaces()]);
@@ -95,13 +98,17 @@
 		try {
 			await api.workspaces.removeMember(workspaceId, member.user_id);
 
+			const workspace = data.workspace.name;
+
 			if (member.user_id === selfId) {
+				notify(`You left ${workspace}.`);
 				await loadWorkspaces();
 				await goto(resolve(''));
 
 				return;
 			}
 
+			notify(`${personName(member)} is removed from ${workspace}.`);
 			await load();
 		} catch (error) {
 			banner = failureMessage(error, 'The membership stays. Try again.');

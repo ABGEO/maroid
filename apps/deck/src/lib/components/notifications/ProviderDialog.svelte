@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+
 	import type { Schema, UiSchemaRoot } from '@sjsf/form';
 
 	import {
@@ -12,8 +14,10 @@
 	} from '#lib/api/index.ts';
 	import SchemaForm from '#lib/components/settings/SchemaForm.svelte';
 	import { failuresUnder } from '#lib/notifications/form.ts';
-	import { toInput, uiSchemaFor } from '#lib/settings/form.ts';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
+	import { toInput, uiSchemaFor, withoutSecrets } from '#lib/settings/form.ts';
 	import { fieldsOf } from '#lib/settings/schema.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		workspaceId: string;
@@ -35,6 +39,7 @@
 	let saving = $state(false);
 	let nameError = $state<string | null>(null);
 	let failure = $state<string | null>(null);
+	let opened = $state(false);
 
 	const intent = createWriteIntent();
 
@@ -43,6 +48,38 @@
 	const schema = $derived((kind?.provider_schema ?? {}) as Schema);
 	const uiSchema = $derived<UiSchemaRoot>(uiSchemaFor(fields, values));
 	const nameLength = $derived([...name.trim()].length);
+
+	interface Draft {
+		kindId: string;
+		name: string;
+		fields: SettingsValues;
+	}
+
+	trackForm<Draft>({
+		get key() {
+			return `notification-provider:${editing?.id ?? 'new'}`;
+		},
+		dirty: () =>
+			opened &&
+			(name.trim() !== (editing?.name ?? '') ||
+				kindId !== (editing?.kind ?? kinds[0]?.id ?? '') ||
+				(child?.changed() ?? false)),
+		draft: () => ({
+			kindId,
+			name,
+			fields: child ? withoutSecrets(fields, child.current()) : {}
+		}),
+		restore: (kept) => void restore(kept),
+		ready: () => opened && child !== undefined
+	});
+
+	async function restore(kept: Draft): Promise<void> {
+		kindId = kept.kindId;
+		name = kept.name;
+		revision += 1;
+		await tick();
+		child?.fill({ ...values, ...kept.fields });
+	}
 
 	/** Opens the dialog for a new provider, or for a change of the given one. */
 	export function open(provider?: NotificationProvider): void {
@@ -53,6 +90,7 @@
 		nameError = null;
 		failure = null;
 		revision += 1;
+		opened = true;
 		dialog?.showModal();
 	}
 
@@ -109,6 +147,7 @@
 				});
 			}
 
+			notify(`${name.trim()} is saved.`);
 			close();
 			onsaved();
 		} catch (error) {
@@ -147,7 +186,7 @@
 	</div>
 {/snippet}
 
-<dialog bind:this={dialog} class="modal">
+<dialog bind:this={dialog} class="modal" onclose={() => (opened = false)}>
 	<div class="modal-box">
 		<h3 class="text-lg font-semibold">
 			{editing === null ? 'Add a notification provider' : `Change ${editing.name}`}

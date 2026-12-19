@@ -4,6 +4,7 @@
 	import OptionsField from '#lib/components/providers/OptionsField.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
 	import {
 		failureMessage,
 		fieldErrors,
@@ -12,6 +13,7 @@
 		parseOptions,
 		parseScopes
 	} from '#lib/providers/form.ts';
+	import { notify } from '#lib/state/notices.svelte.ts';
 
 	interface Props {
 		provider: Provider;
@@ -22,7 +24,6 @@
 	let { provider, etag, onsaved }: Props = $props();
 
 	let busy = $state(false);
-	let saved = $state(false);
 	let failure = $state<string | null>(null);
 	let errors = $state<Record<string, string>>({});
 
@@ -33,6 +34,33 @@
 	let options = $derived(optionsText(provider.options));
 
 	const takesClient = $derived(provider.preset === 'telegram' || provider.preset === 'oidc');
+
+	let keptTag = $state<string | undefined>(undefined);
+
+	interface Draft {
+		name: string;
+		clientId: string;
+		scopes: string;
+		options: string;
+	}
+
+	trackForm<Draft>({
+		get key() {
+			return `provider:${provider.id}`;
+		},
+		dirty: () =>
+			name.trim() !== provider.name ||
+			clientId.trim() !== (provider.client_id ?? '') ||
+			clientSecret !== '' ||
+			scopes.trim() !== (provider.scopes ?? []).join(' ') ||
+			options !== optionsText(provider.options),
+		draft: () => ({ name, clientId, scopes, options }),
+		tag: () => etag,
+		restore: (values, tag) => {
+			({ name, clientId, scopes, options } = values);
+			keptTag = tag;
+		}
+	});
 
 	/** Answers the merge patch of the fields that the administrator changed. */
 	function changes(): ProviderChange | null {
@@ -73,7 +101,6 @@
 
 		errors = {};
 		failure = null;
-		saved = false;
 
 		const change = changes();
 		if (change === null) {
@@ -83,10 +110,11 @@
 		busy = true;
 
 		try {
-			await api.providers.change(provider.id, change, etag);
+			await api.providers.change(provider.id, change, keptTag ?? etag);
+			keptTag = undefined;
 			clientSecret = '';
+			notify(`${name.trim()} is saved.`);
 			await onsaved();
-			saved = true;
 		} catch (error) {
 			errors = fieldErrors(error);
 			failure = failureMessage(error, 'The provider stays as it was. Try again.');
@@ -107,10 +135,6 @@
 	<Panel>
 		{#if failure}
 			<Alert kind="error"><span class="text-sm">{failure}</span></Alert>
-		{:else if saved}
-			<Alert kind="success">
-				<span class="text-sm">Saved. The next sign in reads the change.</span>
-			</Alert>
 		{/if}
 
 		<label class="flex flex-col gap-1">

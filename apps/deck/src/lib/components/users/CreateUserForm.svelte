@@ -3,6 +3,7 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Panel from '#lib/components/ui/Panel.svelte';
 	import PluginPicker from '#lib/components/users/PluginPicker.svelte';
+	import { trackForm } from '#lib/forms/unsaved.svelte.ts';
 	import { pluginState } from '#lib/state/plugins.svelte.ts';
 	import { userFailureMessage } from '#lib/users/failure.ts';
 
@@ -20,6 +21,26 @@
 	let allowedPlugins = $state<string[]>([]);
 	let busy = $state(false);
 	let failure = $state<string | null>(null);
+
+	interface Draft {
+		firstName: string;
+		lastName: string;
+		administrator: boolean;
+		allowedPlugins: string[];
+	}
+
+	trackForm<Draft>({
+		key: 'create-user',
+		dirty: () =>
+			firstName.trim() !== '' ||
+			lastName.trim() !== '' ||
+			administrator ||
+			allowedPlugins.length > 0,
+		draft: () => ({ firstName, lastName, administrator, allowedPlugins }),
+		restore: (values) => {
+			({ firstName, lastName, administrator, allowedPlugins } = values);
+		}
+	});
 
 	async function submit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
